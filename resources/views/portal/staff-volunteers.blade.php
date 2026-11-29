@@ -15,12 +15,12 @@
 <!-- Subsystem Header -->
 <div class="page-header-card">
     <div>
-        
+
         <h1 class="page-title">{{ $isStaff ? 'Staff Schedules & Volunteers' : 'Staff, Volunteers & Work Schedules' }}</h1>
         <p class="page-desc">
-            {{ $isStaff 
-                ? 'Review your caregiving shifts, coordinate with on-duty staff across wings, log volunteer activity hours, and check daily shift handovers.' 
-                : 'Register employees and volunteers, monitor child safeguarding & pediatric CPR certifications, schedule daily caregiving duty rosters, and track volunteer community hours.' }}
+            {{ $isStaff
+                ? 'Check your shifts, coordinate with staff on duty, and log volunteer hours.'
+                : 'Add staff and volunteers, track CPR and safeguarding expiry dates, and assign shifts.' }}
         </p>
     </div>
     <div class="header-action-group">
@@ -74,7 +74,7 @@
             </div>
         </div>
         <div class="metric-val" style="color: #10b981;">232 hrs</div>
-        <div class="metric-sub">Verified community service logged</div>
+        <div class="metric-sub">Logged volunteer hours</div>
     </div>
 
     <div class="metric-card">
@@ -95,7 +95,7 @@
         <i class="fas fa-users"></i> Staff & Volunteers Directory (5)
     </button>
     <button class="tab-btn" data-tab="tab_credentials">
-        <i class="fas fa-award"></i> Safeguarding & Training & Qualifications
+        <i class="fas fa-award"></i> Safeguarding & Qualifications
     </button>
     <button class="tab-btn" data-tab="tab_roster">
         <i class="fas fa-calendar-check"></i> Duty & Shift Rostering
@@ -442,7 +442,7 @@
                         <td style="font-size: 12px; color: #64748b;">2026-10-17</td>
                         <td><span class="badge badge-success" style="font-weight: 800;">3.5 hrs</span></td>
                         <td>Mr. David Tan</td>
-                        <td style="font-style: italic; font-size: 12px; color: #64748b;">"Excellent rapport with Maya and Elijah on algebra worksheets."</td>
+                        <td style="font-style: italic; font-size: 12px; color: #64748b;">"Worked through algebra worksheets with Maya and Elijah."</td>
                     </tr>
                     <tr>
                         <td><strong>Dr. Kevin Zhao</strong></td>
@@ -464,12 +464,12 @@
         <div class="modal-header">
             <div>
                 <h3 class="modal-title">Register Staff or Volunteer</h3>
-                <p class="modal-sub">Add staff & Volunteers to human resources directory.</p>
+                <p class="modal-sub">Add a staff member or volunteer to the directory.</p>
             </div>
             <button class="modal-close-btn" onclick="closeModal('modal_register_personnel')">&times;</button>
         </div>
 
-        <form onsubmit="event.preventDefault(); closeModal('modal_register_personnel'); showPortalToast('Personnel registered successfully!', true);">
+        <form onsubmit="event.preventDefault(); closeModal('modal_register_personnel'); showPortalToast('Added staff record.', true);">
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Full Name *</label>
@@ -535,7 +535,7 @@
     <div class="portal-modal" style="max-width: 480px;">
         <div class="modal-header">
             <div>
-                <h3 class="modal-title">Log Volunteer Service Attendance</h3>
+                <h3 class="modal-title">Log Volunteer Hours</h3>
                 <p class="modal-sub">Record hours and supervisor feedback.</p>
             </div>
             <button class="modal-close-btn" onclick="closeModal('modal_volunteer_hours')">&times;</button>
@@ -585,12 +585,12 @@
         <div class="modal-header">
             <div>
                 <h3 class="modal-title">Schedule a Shift</h3>
-                <p class="modal-sub">Assign caregiving, tutoring or kitchen shift.</p>
+                <p class="modal-sub">Assign a caregiving, tutoring, or kitchen shift.</p>
             </div>
             <button class="modal-close-btn" onclick="closeModal('modal_assign_shift')">&times;</button>
         </div>
 
-        <form onsubmit="event.preventDefault(); closeModal('modal_assign_shift'); showPortalToast('Duty shift assigned!', true);">
+        <form onsubmit="event.preventDefault(); closeModal('modal_assign_shift'); showPortalToast('Saved shift to roster.', true);">
             <div class="form-group">
                 <label class="form-label">Duty Activity</label>
                 <input type="text" class="form-control" placeholder="e.g. Dining Hall Lunch Prep" required>

@@ -10,7 +10,7 @@
         <meta name="development-revision" content="{{ route('development.revision') }}">
     @endenv
     <title>HopeHaven | Orphanage & Child Care</title>
-    <meta name="description" content="HopeHaven Orphanage Management System - Providing shelter, education, healthcare, and loving guidance to vulnerable children.">
+    <meta name="description" content="HopeHaven provides housing, schooling, and medical care for children in our homes.">
     
     <link rel="stylesheet" href="{{ asset('css/design-utilities.css') }}?v={{ substr(hash_file('sha256', public_path('css/design-utilities.css')), 0, 12) }}">
     <!-- Animate.css for signature template 2 entrance animations -->
@@ -48,7 +48,7 @@
         <table id="header_table">
             <tr>
                 <td id="logo">
-                    <a href="{{ route('volunteer.register') }}" aria-label="HopeHaven — register as a volunteer" style="color: inherit; text-decoration: none;">
+                    <a href="{{ route('volunteer.register') }}" aria-label="HopeHaven, register as a volunteer" style="color: inherit; text-decoration: none;">
                         <span class="logo-name">HopeHaven</span><span class="logo-dot" aria-hidden="true">.</span>
                         <span class="logo-sub">Orphanage & Child Care</span>
                     </a>
@@ -87,15 +87,15 @@
     <div id="top_part">
         <div id="about" class="animated slideInLeft" style="animation-delay: 1.4s;">
             <span class="hero-tag">
-                <i class="fas fa-hand-holding-heart"></i> Good humans. Real impact.
+                <i class="fas fa-hand-holding-heart"></i> Community child care
             </span>
-            <h1>Small acts.<br><span>Brighter futures.</span></h1>
+            <h1>Safe homes for<br><span>growing children</span></h1>
             <p class="hero-description">
-                A safe home. A chance to learn. Someone who cares. Together, we help children build the future they deserve.
+                We give children stable housing, full-time schooling, and caregivers who stay through graduation.
             </p>
             <div class="hero-btn-group">
-                <a href="#programs" class="btn_one">Explore our impact <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
-                <a href="#contact" class="btn_two">Be part of the good <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                <a href="#programs" class="btn_one">See our programs <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+                <a href="#contact" class="btn_two">Volunteer or donate <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
 
             <table>
@@ -119,10 +119,10 @@
             </table>
         </div>
         <div id="rightImage" class="animated jackInTheBox" style="animation-delay: 1.6s;">
-            <span class="studio-photo-sticker" aria-hidden="true">A little care.<br>A lot of possibility. <i class="fas fa-asterisk"></i></span>
+            <span class="studio-photo-sticker" aria-hidden="true">Care you can<br>count on <i class="fas fa-asterisk"></i></span>
             <div class="hero-overlay-card">
-                <h3>148 Children in Active Care</h3>
-                <p>100% of public donations directly fund child healthcare, nutrition, and schooling programs with clear records of how funds are used.</p>
+                <h3>148 Children in Care</h3>
+                <p>Public donations pay for medical visits, meals, and tuition. We publish spending records for each program.</p>
             </div>
         </div>
     </div>
@@ -135,8 +135,8 @@
             </div>
             <div class="home-event-copy">
                 <span class="home-event-eyebrow">EVENTS</span>
-                <h2 id="events-heading">Good days, together.</h2>
-                <p>Visits, activities and ways to give back.</p>
+                <h2 id="events-heading">Campus visits and events</h2>
+                <p>Join a weekend tutoring session or visit the home.</p>
                 <div class="home-event-status"><span aria-hidden="true"></span> No upcoming events yet</div>
             </div>
             <a href="#contact" class="home-event-link">Ask about events <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
@@ -144,9 +144,9 @@
     </section>
     <section id="rightMap" aria-labelledby="care-locations-heading">
             <div class="care-locations-intro">
-                <span class="hero-tag"><i class="fas fa-location-dot" aria-hidden="true"></i> A COMMUNITY OF CARE</span>
-                <h2 id="care-locations-heading">Find a place.<br>Make a difference.</h2>
-                <p>Care starts close to home. Explore sanctuaries around Malaysia and discover where your time and kindness can help.</p>
+                <span class="hero-tag"><i class="fas fa-location-dot" aria-hidden="true"></i> CARE LOCATIONS</span>
+                <h2 id="care-locations-heading">Find a children's home<br>near you</h2>
+                <p>Browse children's homes across Malaysia to find where you can volunteer or donate.</p>
             </div>
             <div class="malaysia-map-card">
                 <div class="map-card-header">
@@ -169,7 +169,7 @@
                     <div id="malaysia_places_map" class="live-map-canvas malaysia-map-height" data-api-key="{{ config('services.google_maps.browser_key') }}" style="width:100%;" aria-label="Orphanage locations across Malaysia"></div>
                 @endif
                 <iframe id="live_orphanage_map" @if(config('services.google_maps.browser_key')) hidden @endif class="live-map-canvas malaysia-map-height" title="Google Maps orphanage search in Malaysia" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen style="width:100%;border:0;" src="https://www.google.com/maps?q=orphanages%20in%20Malaysia&amp;output=embed&amp;ll=4.2,109.5&amp;z=5"></iframe>
-                <p id="orphanage_map_status" role="status" style="font-size:12px;color:#65765d;margin:12px 0;">Google search preview only. Nationwide location loading is not connected yet.</p>
+                <p id="orphanage_map_status" role="status" style="font-size:12px;color:#65765d;margin:12px 0;">Showing a Google Maps search preview. We have not connected the nationwide home directory yet.</p>
 
                 <!-- Nearest / Selected Orphanage Info Bar -->
                 <div class="map-nearest-bar" id="nearest_orphanage_bar">
@@ -191,55 +191,55 @@
             </div>
     </section>
 
-    <div class="studio-values" aria-label="Our care priorities"><span>Care that shows up.</span><span><i class="fas fa-asterisk" aria-hidden="true"></i> A place to belong</span><span><i class="fas fa-asterisk" aria-hidden="true"></i> Room to grow</span><span><i class="fas fa-asterisk" aria-hidden="true"></i> People who care</span></div>
+    <div class="studio-values" aria-label="Our care priorities"><span>Daily care</span><span><i class="fas fa-asterisk" aria-hidden="true"></i> Stable housing</span><span><i class="fas fa-asterisk" aria-hidden="true"></i> Full schooling</span><span><i class="fas fa-asterisk" aria-hidden="true"></i> Trained house parents</span></div>
     <!-- Programs & Care Pillars Section -->
     <div id="programs">
         <div class="section-title-wrap">
             <h1 class="section-header">programs</h1>
-            <p class="section-subtitle">Holistic development pillars designed to nurture every child's physical, emotional, and academic potential.</p>
+            <p class="section-subtitle">Six core programs cover health, schooling, and life after graduation.</p>
         </div>
         <div class="programs-grid">
             <div class="program-card">
                 <div class="program-icon-box">
                     <i class="fas fa-utensils"></i>
                 </div>
-                <h3>Nutritional & Medical Care</h3>
-                <p>Three freshly cooked balanced meals daily, pediatric check-ups, regular dental visits, and clean, modern dormitories.</p>
+                <h3>Meals & Medical Care</h3>
+                <p>Kitchen staff cook three balanced meals each day. Pediatricians and dentists run scheduled checkups on campus.</p>
             </div>
             <div class="program-card">
                 <div class="program-icon-box">
                     <i class="fas fa-graduation-cap"></i>
                 </div>
-                <h3>Education & STEM Academy</h3>
-                <p>Enrolling all children in accredited K-12 schools, providing evening tutoring, computer literacy labs, and higher education scholarships.</p>
+                <h3>Schooling & STEM</h3>
+                <p>We enroll residents in accredited K-12 schools, run evening tutoring in our computer lab, and fund university scholarships.</p>
             </div>
             <div class="program-card">
                 <div class="program-icon-box">
                     <i class="fas fa-heart-pulse"></i>
                 </div>
-                <h3>Emotional & Mental Wellness</h3>
-                <p>Licensed child psychologists and trauma counselors providing safe, empathetic support to help heal from early-life hardship.</p>
+                <h3>Counseling & Mental Health</h3>
+                <p>Licensed child psychologists and trauma counselors meet with residents one on one to work through grief and past trauma.</p>
             </div>
             <div class="program-card">
                 <div class="program-icon-box">
                     <i class="fas fa-palette"></i>
                 </div>
-                <h3>Arts, Sports & Recreation</h3>
-                <p>Igniting creativity through painting, theater, choir singing, and competitive soccer to build self-esteem and lasting friendships.</p>
+                <h3>Arts & Sports</h3>
+                <p>Children paint, perform in theater, sing in choir, and play weekend soccer matches with local teams.</p>
             </div>
             <div class="program-card">
                 <div class="program-icon-box">
                     <i class="fas fa-tools"></i>
                 </div>
-                <h3>Life Skills & Independence</h3>
-                <p>Practical workshops in personal finance, vocational trades, cooking, and career mentorship for teenagers transitioning into adulthood.</p>
+                <h3>Life Skills & Job Prep</h3>
+                <p>Teenagers learn budgeting, cooking, and vocational trades while working with career mentors before leaving campus.</p>
             </div>
             <div class="program-card">
                 <div class="program-icon-box">
                     <i class="fas fa-people-roof"></i>
                 </div>
-                <h3>Kinship & Foster Reintegration</h3>
-                <p>Whenever safe and viable, our social workers work to reconnect children with loving extended relatives and screened foster families.</p>
+                <h3>Family & Foster Placement</h3>
+                <p>Our social workers screen relatives and foster families to reunite children with family when placement is safe.</p>
             </div>
         </div>
     </div>
@@ -248,31 +248,31 @@
     <div id="work">
         <div class="section-title-wrap">
             <h1 class="section-header">gallery</h1>
-            <p class="section-subtitle">Click any photograph to magnify and explore everyday life, studies, and smiles at our home.</p>
+            <p class="section-subtitle">Select a photo to enlarge it and see classrooms, workshops, and daily routines at HopeHaven.</p>
         </div>
         <div id="photos">
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Interactive STEM & Reading Classrooms')" src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=800&q=80" alt="Education Classroom">
+                <img onclick="magnify(this.src, 'STEM and reading classroom')" src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=800&q=80" alt="Education Classroom">
                 <span class="gallery-badge">Education & STEM</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Creative Watercolor & Expression Workshop')" src="https://images.unsplash.com/photo-1596495578065-6e0763fa1178?auto=format&fit=crop&w=800&q=80" alt="Creative Arts">
+                <img onclick="magnify(this.src, 'Afternoon watercolor class')" src="https://images.unsplash.com/photo-1596495578065-6e0763fa1178?auto=format&fit=crop&w=800&q=80" alt="Creative Arts">
                 <span class="gallery-badge">Arts & Music</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Outdoor Athletics & Friendship')" src="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80" alt="Sports & Play">
+                <img onclick="magnify(this.src, 'Weekend soccer practice')" src="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80" alt="Sports & Play">
                 <span class="gallery-badge">Recreation & Sports</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Communal Study and Teamwork')" src="https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=800&q=80" alt="Group Study">
+                <img onclick="magnify(this.src, 'Evening group study hall')" src="https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=800&q=80" alt="Group Study">
                 <span class="gallery-badge">Collaborative Study</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Graduation Day & Milestone Achievements')" src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80" alt="Academic Graduation">
+                <img onclick="magnify(this.src, 'High school graduation day')" src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80" alt="Academic Graduation">
                 <span class="gallery-badge">Graduation & Success</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Joyful Daily Life and Community Care')" src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=800&q=80" alt="Joyful Moments">
+                <img onclick="magnify(this.src, 'Campus courtyard after school')" src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=800&q=80" alt="Joyful Moments">
                 <span class="gallery-badge">Family & Care</span>
             </div>
         </div>
@@ -282,18 +282,18 @@
     <div id="bio">
         <div class="section-title-wrap">
             <h1 class="section-header">our story</h1>
-            <p class="section-subtitle">Dedicated guardians creating a safe harbor of warmth, dignity, and endless possibilities.</p>
+            <p class="section-subtitle">House parents, teachers, and social workers running family-style homes.</p>
         </div>
         <div class="bio-content-grid">
             <div class="bio-text">
                 <p>
-                    HopeHaven was established over a decade ago with a simple yet profound premise: every child, regardless of birth circumstances or loss, deserves unconditional safety, nutritious meals, access to great education, and the joyful freedom of childhood.
+                    We opened HopeHaven ten years ago so orphaned and displaced children can grow up in a stable home with hot meals and full-time schooling.
                 </p>
                 <p>
-                    Rather than a cold institutional setting, our campus is structured around small family-style cottages guided by trained house parents and certified child caregivers. We combine loving daily routines with specialized psychosocial therapy, medical care, and mentorship that carries our youths into university or rewarding careers.
+                    Our campus groups children into small family-style cottages led by trained house parents. Caregivers handle meals and school runs, while counselors and mentors help older teens prepare for university or trade work.
                 </p>
                 <p>
-                    All operations are monitored by an independent advisory board, ensuring clear records of how funds are used, rigorous child protection protocols, and compassionate excellence.
+                    An independent advisory board audits our accounts each year and enforces written child protection rules across campus.
                 </p>
             </div>
             <div class="bio-stats-grid">
@@ -323,7 +323,7 @@
     <div id="contact">
         <div class="section-title-wrap">
             <h1 class="section-header">contact</h1>
-            <p class="section-subtitle">Send an inquiry, schedule a volunteer visit, or request child sponsorship details.</p>
+            <p class="section-subtitle">Write to schedule a volunteer visit or ask about child sponsorship.</p>
         </div>
         <table>
             <tr>
@@ -402,7 +402,7 @@
     <!-- Footer matching template 2 -->
     <div id="footer">
         <div>
-            HopeHaven Orphanage Management System &copy; {{ date('Y') }} • Dedicated with love to every child
+            HopeHaven Orphanage &copy; {{ date('Y') }} • Child care and education
         </div>
         <div class="footer-links">
             <a href="#top_part">Home</a>
@@ -445,7 +445,7 @@
             frame.src = url.toString();
             frame.title = 'Google Maps: ' + label;
             document.getElementById('nearest_hub_name').textContent = label;
-            document.getElementById('nearest_hub_dist').textContent = 'Explore listings, contact details and directions';
+            document.getElementById('nearest_hub_dist').textContent = 'View listings and directions';
             document.getElementById('nearest_hub_dir').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
         }
         document.querySelectorAll('#state_filter_tabs .state-tab').forEach(function (button) {
@@ -456,21 +456,21 @@
                 });
                 const region = button.dataset.region;
                 search('orphanages in ' + region + (region === 'Malaysia' ? '' : ', Malaysia'), 'Orphanages in ' + region);
-                status.textContent = 'Google Maps results for ' + region + '. Zoom and move the map to explore; listings are not an exhaustive registry.';
+                status.textContent = 'Google Maps results for ' + region + '. Zoom or pan to browse; Google Maps may miss smaller homes.';
             });
         });
         document.getElementById('btn_locate_user').addEventListener('click', function () {
             const button = this;
-            if (!navigator.geolocation) { status.textContent = 'Location is unavailable. Use All Malaysia instead.'; return; }
+            if (!navigator.geolocation) { status.textContent = 'Your browser blocked location access. Select All Malaysia to browse.'; return; }
             button.disabled = true;
             document.getElementById('locate_btn_text').textContent = 'Locating…';
             navigator.geolocation.getCurrentPosition(function (position) {
                 const coordinates = position.coords.latitude + ',' + position.coords.longitude;
                 search('orphanages near ' + coordinates + ' Malaysia', 'Orphanages near your location', coordinates);
                 document.querySelectorAll('#state_filter_tabs .state-tab').forEach(function (tab) { tab.classList.remove('active'); tab.setAttribute('aria-pressed', 'false'); });
-                status.textContent = 'Showing Google Maps results near your location. Confirm visiting arrangements directly with the home.';
+                status.textContent = 'Showing Google Maps results near you. Contact the home to confirm visiting hours.';
                 finish();
-            }, function () { status.textContent = 'Could not access your location. Use All Malaysia instead.'; finish(); }, {timeout: 10000});
+            }, function () { status.textContent = 'We could not read your location. Select All Malaysia to browse.'; finish(); }, {timeout: 10000});
             function finish() { button.disabled = false; document.getElementById('locate_btn_text').textContent = 'Near Me'; }
         });
         search('orphanages in Malaysia', 'Orphanages in Malaysia');
