@@ -18,7 +18,7 @@
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn-primary" onclick="openStaffDonationModal('modal_staff_record_donation')"><i class="fas fa-plus-circle"></i> Record Contribution</button>
             <button type="button" class="btn-outline" onclick="openStaffDonationModal('modal_register_donor')"><i class="fas fa-user-plus"></i> Register Donor</button>
-            <button type="button" class="btn-director-review" onclick="showPortalToast('Orphanage Donation Records (LHDN Form) exported.', 'info')">
+            <button type="button" class="btn-director-review" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadFundLedger() : showPortalToast('Orphanage Donation Records (LHDN Form) exported.', 'info')">
                 <i class="fas fa-file-invoice-dollar"></i> Export Fund Ledger (PDF)
             </button>
         </div>

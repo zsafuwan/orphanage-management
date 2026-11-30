@@ -16,6 +16,41 @@
         if (!response.ok) throw new Error(response.status === 422 ? Object.values(result.errors || {}).flat().join(' ') : response.status === 403 ? 'Database access is available on this computer only.' : 'Could not save or load database records. Please try again.');
         return result;
     };
+    function parseMedicalTreatmentMeta(rawTreatment) {
+        const raw = String(rawTreatment || '');
+        const getField = label => {
+            const m = raw.match(new RegExp(label + ':\\s*([^|]+)', 'i'));
+            return m ? m[1].trim() : null;
+        };
+        const hasStructured = /Blood:|Immunization:|Allergies:|Prescriptions:|Doctor:/i.test(raw);
+        return {
+            bloodType: getField('Blood') || 'Not recorded',
+            immunization: getField('Immunization') || 'Not recorded',
+            allergies: getField('Allergies') || (hasStructured ? 'Not recorded' : (raw || 'Not recorded')),
+            medications: getField('Prescriptions') || (hasStructured ? '' : raw),
+            clinicDoctor: getField('Doctor') || 'Not recorded',
+            notes: getField('Notes') || ''
+        };
+    }
+
+    function parseAcademicMeta(followups, educationId) {
+        const list = Array.isArray(followups) ? followups : [];
+        const tag = `[ACADEMIC #${educationId}]`;
+        const matchRow = list.find(item => String(item.Followup_Remarks || '').includes(tag))
+            || [...list].reverse().find(item => String(item.Followup_Remarks || '').startsWith('[ACADEMIC'));
+        const raw = String(matchRow?.Followup_Remarks || '');
+        const getField = label => {
+            const m = raw.match(new RegExp(label + ':\\s*([^|]+)', 'i'));
+            return m ? m[1].trim() : '';
+        };
+        return {
+            school: getField('School'),
+            examName: getField('Exam'),
+            examDate: getField('ExamDate'),
+            remarks: getField('Remarks')
+        };
+    }
+
     const db = window.HopeHavenDatabase = {
         data: {},
         save: (resource, data) => api('/care-data/' + resource, data),
@@ -27,17 +62,35 @@
                 const medical = data.medical.filter(item => String(item.Child_Id) === id).reverse();
                 const appointment = data.appointment.filter(item => String(item.Child_Id) === id && item.Appointment_Date >= today()).sort((a,b) => a.Appointment_Date.localeCompare(b.Appointment_Date))[0];
                 const education = data.education.filter(item => String(item.Child_Id) === id).reverse();
-                const papers = education.map(item => ({
-                    id: item.Education_Id, examName: 'Academic results', term: item.Academic_Year, date: '',
-                    overallScore: item.Child_Result === null ? undefined : Number(item.Child_Result), status: 'Recorded',
-                    subjects: data['subject-result'].filter(result => result.Education_Id === item.Education_Id).map(result => ({name: data.subject.find(subject => subject.Subject_Id === result.Subject_Id)?.Subject_Name || '', score: result.Subject_Score === null ? undefined : Number(result.Subject_Score), grade: result.Subject_Grade || ''}))
-                }));
+                const childFollowups = data.followup.filter(item => String(item.Child_Id) === id);
+                const papers = education.map(item => {
+                    const meta = parseAcademicMeta(childFollowups, item.Education_Id);
+                    return {
+                        id: item.Education_Id, examName: meta.examName || 'Academic results', term: item.Academic_Year, date: meta.examDate || '',
+                        remarks: meta.remarks || '',
+                        overallScore: item.Child_Result === null ? undefined : Number(item.Child_Result), status: 'Recorded',
+                        subjects: data['subject-result'].filter(result => result.Education_Id === item.Education_Id).map(result => ({name: data.subject.find(subject => subject.Subject_Id === result.Subject_Id)?.Subject_Name || '', score: result.Subject_Score === null ? undefined : Number(result.Subject_Score), grade: result.Subject_Grade || ''}))
+                    };
+                });
+                const latestAcadMeta = parseAcademicMeta(childFollowups, education[0]?.Education_Id);
+                const parsedMed = parseMedicalTreatmentMeta(medical[0]?.Medical_Treatment);
+                const latestFollowup = childFollowups.filter(item => !String(item.Followup_Remarks || '').startsWith('[ACADEMIC')).slice(-1)[0]?.Followup_Remarks || '';
                 return {
                     id, name: row.Child_Name, gender: row.Child_Gender, dob: row.Child_Date_Of_Birth,
                     age: store.calculateAge(row.Child_Date_Of_Birth), preferredName: row.Child_Name.split(' ')[0],
                     dorm: data.orphanage.find(home => home.Orphanage_Id === row.Orphanage_Id)?.Orphanage_Name || '',
-                    orphanageId: row.Orphanage_Id, room: '', school: 'Not recorded', grade: 'Not recorded', status: 'Registered', admissionDate: '', avatar: row.Child_Photo_Path ? '/care-data/child/' + id + '/photo?v=' + encodeURIComponent(row.Child_Photo_Path.split('/').pop()) : '/favicon.svg',
-                    basicMedical: {bloodType:'Not recorded', allergies:'Not recorded', immunization:'Not recorded', clinicDoctor:'Not recorded', condition: medical[0]?.Medical_Diagnosis || 'Not recorded', medications: medical[0]?.Medical_Treatment || '', medicalNotes: medical[0]?.Medical_Treatment || '', nextClinicDate: appointment?.Appointment_Date || '', nextClinicSpecialty: appointment?.Appointment_Purpose || ''},
+                    orphanageId: row.Orphanage_Id, room: '', school: latestAcadMeta.school || 'Not recorded', grade: 'Not recorded', status: 'Registered', admissionDate: '', avatar: row.Child_Photo_Path ? '/care-data/child/' + id + '/photo?v=' + encodeURIComponent(row.Child_Photo_Path.split('/').pop()) : '/favicon.svg',
+                    basicMedical: {
+                        bloodType: parsedMed.bloodType,
+                        allergies: parsedMed.allergies,
+                        immunization: parsedMed.immunization,
+                        clinicDoctor: parsedMed.clinicDoctor !== 'Not recorded' ? parsedMed.clinicDoctor : (appointment?.Appointment_Purpose || 'Not recorded'),
+                        condition: medical[0]?.Medical_Diagnosis || 'Not recorded',
+                        medications: parsedMed.medications,
+                        medicalNotes: parsedMed.notes || latestFollowup || parsedMed.medications || '',
+                        nextClinicDate: appointment?.Appointment_Date || '',
+                        nextClinicSpecialty: appointment?.Appointment_Purpose || ''
+                    },
                     academic: {gpa:'Not recorded', academicStanding:'Not recorded', attendance: education[0]?.Child_Attendance ?? undefined, overallScore: papers[0]?.overallScore, paperResults: papers},
                     timeline: [...medical.map(item => ({date:item.Medical_Record_Date,title:item.Medical_Diagnosis,detail:item.Medical_Treatment || '',category:'medical'})), ...data.followup.filter(item => String(item.Child_Id) === id).map(item => ({date:item.Followup_Date,title:'Follow-up',detail:item.Followup_Remarks || '',category:'followup'}))]
                 };
@@ -57,11 +110,14 @@
     });
     function populateOrphanages() {
         ['reg_child_dorm','staff_add_dorm'].forEach(id => {
-            const select = document.getElementById(id); if (!select) return;
-            const selected = select.value; select.replaceChildren(new Option('Choose an orphanage', ''));
-            db.data.orphanage?.forEach(row => select.add(new Option(row.Orphanage_Name, String(row.Orphanage_Id))));
-            select.value = selected; select.required = true;
-            const label = select.closest('.form-group,.staff-field-group')?.querySelector('label'); if (label) label.textContent = 'Orphanage *';
+            const el = document.getElementById(id); if (!el) return;
+            el.required = true;
+            const label = el.closest('.form-group,.staff-field-group')?.querySelector('label'); if (label) label.textContent = 'Orphanage *';
+            if (el.tagName === 'SELECT') {
+                const selected = el.value; el.replaceChildren(new Option('Choose an orphanage', ''));
+                db.data.orphanage?.forEach(row => el.add(new Option(row.Orphanage_Name, String(row.Orphanage_Id))));
+                el.value = selected;
+            }
         });
     }
     function notify(message, success = false) {
@@ -80,7 +136,15 @@
     async function admission(form, prefix) {
         if (!window.HopeHavenChildPhoto.ready(form)) throw new Error('Please finish selecting a valid child photo.');
         const data = new FormData();
-        Object.entries({Child_Name:value(prefix+'name'), Child_Gender:value(prefix+'gender'), Child_Date_Of_Birth:value(prefix+'dob'), Orphanage_Id:value(prefix+'dorm'), Medical_Diagnosis:value(prefix+'condition')}).forEach(([key,item])=>data.append(key,item));
+        Object.entries({
+            Child_Name:value(prefix+'name'),
+            Child_Gender:value(prefix+'gender'),
+            Child_Date_Of_Birth:value(prefix+'dob'),
+            Orphanage_Id:value(prefix+'dorm'),
+            Medical_Diagnosis:value(prefix+'condition'),
+            Known_Allergies:value(prefix+'allergies'),
+            Intake_Notes:value(prefix+'notes')
+        }).forEach(([key,item])=>data.append(key,item));
         const photo = window.HopeHavenChildPhoto.getFile(form);
         if (photo) data.append('photo', photo);
         await db.save('intake', data);
@@ -95,17 +159,49 @@
         });
         const year = value(staff ? 'staff_paper_term' : 'paper_term');
         const attendance = value(staff ? 'staff_paper_attendance' : 'paper_attendance_input');
+        const schoolName = value(staff ? 'staff_paper_school' : 'paper_school_name');
+        const examName = value(staff ? 'staff_paper_exam_name' : 'paper_exam_name');
+        const examDate = value(staff ? 'staff_paper_date' : 'paper_exam_date');
+        const remarks = value(staff ? 'staff_paper_remarks' : 'paper_remarks_input');
         if (attendance !== '' && (!Number.isInteger(Number(attendance)) || Number(attendance) < 0 || Number(attendance) > 366)) {
             throw new Error('School attendance must be a whole number from 0 to 366 days.');
         }
-        await db.save('paper', {Child_Id:value(staff ? 'staff_paper_child_select' : 'paper_child_select'), Academic_Year:year, subjects,
-            ...(attendance !== '' ? {Child_Attendance:Number(attendance)} : {})});
+        await db.save('paper', {
+            Child_Id:value(staff ? 'staff_paper_child_select' : 'paper_child_select'),
+            Academic_Year:year,
+            subjects,
+            ...(attendance !== '' ? {Child_Attendance:Number(attendance)} : {}),
+            ...(schoolName ? {School_Name: schoolName} : {}),
+            ...(examName ? {Exam_Name: examName} : {}),
+            ...(examDate ? {Exam_Date: examDate} : {}),
+            ...(remarks ? {Remarks: remarks} : {})
+        });
     }
     async function medical(form, staff) {
+        const blood = value(staff ? 'staff_med_blood' : 'med_blood_type');
+        const imm = value(staff ? 'staff_med_immunization' : 'med_immunization_select');
+        const allergies = value(staff ? 'staff_med_allergies' : 'med_allergies_input');
+        const rx = value(staff ? 'staff_med_prescriptions' : 'med_prescriptions_input');
+        const clinicDate = value(staff ? 'staff_med_clinic_date' : 'med_next_clinic_date');
+        const doctor = value(staff ? 'staff_med_doctor' : 'med_doctor_input');
+        const notes = value(staff ? 'staff_med_notes' : 'med_notes_input');
+
+        const parts = [];
+        if (rx) parts.push(`Prescriptions: ${rx}`);
+        if (allergies) parts.push(`Allergies: ${allergies}`);
+        if (blood) parts.push(`Blood: ${blood}`);
+        if (imm) parts.push(`Immunization: ${imm}`);
+        if (doctor) parts.push(`Doctor: ${doctor}`);
+        if (notes) parts.push(`Notes: ${notes}`);
+
         await db.save('medical', {
             Child_Id:value(staff ? 'staff_med_child_select' : 'med_child_select'),
-            Medical_Record_Date:today(), Medical_Diagnosis:value(staff ? 'staff_med_condition' : 'med_condition_input'),
-            Medical_Treatment:value(staff ? 'staff_med_prescriptions' : 'med_prescriptions_input') || null
+            Medical_Record_Date:today(),
+            Medical_Diagnosis:value(staff ? 'staff_med_condition' : 'med_condition_input'),
+            Medical_Treatment:parts.length ? parts.join(' | ') : (rx || null),
+            ...(clinicDate ? {Next_Clinic_Date: clinicDate} : {}),
+            ...(doctor ? {Clinic_Doctor: doctor} : {}),
+            ...(notes ? {Care_Notes: notes} : {})
         });
     }
     document.addEventListener('submit', async event => {
@@ -153,7 +249,7 @@
             const info = document.createElement('p'); info.textContent='Only enabled fields are saved. Additional details require matching database columns.'; info.style.cssText='padding:12px;color:#52613e';
             modal.querySelector('form')?.prepend(info);
         });
-        const unavailable = ['reg_child_callname','reg_child_school','reg_child_grade','reg_child_blood','reg_child_allergies','reg_child_notes','staff_add_callname','staff_add_school','staff_add_grade','staff_add_blood','staff_add_allergies','staff_add_notes','paper_exam_name','paper_exam_date','paper_remarks_input','staff_paper_exam_name','staff_paper_date','staff_paper_remarks','med_blood_type','med_allergies_input','med_immunization_select','med_next_clinic_date','med_doctor_input','med_notes_input','staff_med_blood','staff_med_allergies','staff_med_immunization','staff_med_clinic_date','staff_med_doctor','staff_med_notes','update_grade_standing','director_edu_remark'];
+        const unavailable = ['update_grade_standing','director_edu_remark'];
         unavailable.forEach(id => {
             const field = document.getElementById(id); if (!field) return;
             field.disabled = true; field.required = false; field.title = 'Unavailable: no matching column in the existing database.';

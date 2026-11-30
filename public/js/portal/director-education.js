@@ -142,6 +142,10 @@ async function saveStudentGradeUpdate() {
  * Print Student Transcript
  */
 function printStudentTranscript() {
+    if (window.HopeHavenPdf) {
+        window.HopeHavenPdf.downloadStudentTranscript(activePortfolioStudent);
+        return;
+    }
     if (typeof showPortalToast === 'function') {
         showPortalToast(`Generating Official Academic Transcript for ${activePortfolioStudent}...`, 'info');
     } else {

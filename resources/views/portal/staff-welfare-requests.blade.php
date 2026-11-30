@@ -155,13 +155,6 @@
 
         <form onsubmit="handleStaffSubmitRequestForm(event)">
             <div class="form-group">
-                <label class="form-label">Beneficiary Resident Child *</label>
-                <select id="req_child_select" class="form-control" required>
-                    <!-- Populated dynamically from HopeHavenChildStore -->
-                </select>
-            </div>
-
-            <div class="form-group">
                 <label class="form-label">Request Title *</label>
                 <input type="text" id="req_title_input" class="form-control" placeholder="e.g. Specialized Vision Eyeglasses & Scratch-Resistant Lenses" required>
             </div>

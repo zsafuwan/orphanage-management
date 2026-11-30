@@ -157,6 +157,10 @@ function copyStaffCredentials() {
  * Print Staff Credential Slip
  */
 function printStaffCredentialSlip() {
+    if (window.HopeHavenPdf) {
+        window.HopeHavenPdf.downloadStaffCredentialSlip(lastRegisteredStaff);
+        return;
+    }
     if (typeof showPortalToast === 'function') {
         showPortalToast('Printing official Director Staff Accreditation Slip (PDF)...', 'info');
     } else {

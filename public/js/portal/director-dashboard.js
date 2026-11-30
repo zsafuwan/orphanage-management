@@ -303,6 +303,10 @@ function closeDirectorModal(modalId) {
  * Download Official Tax Receipt
  */
 function downloadOfficialTaxReceipt() {
+    if (window.HopeHavenPdf) {
+        window.HopeHavenPdf.downloadDonationReceiptFromProofModal();
+        return;
+    }
     if (typeof showPortalToast === 'function') {
         showPortalToast(`Generating LHDN Tax Exemption Receipt for ${activeProofDonor}...`, 'info');
     } else {
@@ -366,6 +370,10 @@ function quickApproveRequisition(reqId, itemName, buttonEl) {
  * Trigger export of quarterly directorate report
  */
 function exportDirectorateReport() {
+    if (window.HopeHavenPdf) {
+        window.HopeHavenPdf.downloadExecutiveReport('Directorate');
+        return;
+    }
     if (typeof showPortalToast === 'function') {
         showPortalToast('Generating Q4 2026 Executive Orphanage Management Audit (PDF)... Ready in seconds.', 'info');
     } else {

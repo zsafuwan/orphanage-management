@@ -21,7 +21,15 @@ class CareRecordController extends Controller
         [$table, $key] = $records->definition($resource);
         $data = $request->validate($records->rules($resource));
         $id = $request->validate(['record_id' => 'nullable|integer|min:1'])['record_id'] ?? null;
-        $row = DB::transaction(function () use ($table, $key, $data, $id) {
+        $extra = $resource === 'medical'
+            ? $request->validate([
+                'Next_Clinic_Date' => 'nullable|date_format:Y-m-d',
+                'Clinic_Doctor' => 'nullable|string|max:150',
+                'Care_Notes' => 'nullable|string',
+            ])
+            : [];
+
+        $row = DB::transaction(function () use ($table, $key, $data, $id, $resource, $extra) {
             if ($key && $id) {
                 abort_unless(DB::table($table)->where($key, $id)->exists(), 404);
                 DB::table($table)->where($key, $id)->update($data);
@@ -31,6 +39,24 @@ class CareRecordController extends Controller
                 DB::table($table)->upsert([$data], ['Education_Id', 'Subject_Id'], ['Subject_Score', 'Subject_Grade']);
 
                 return $data;
+            }
+
+            if ($resource === 'medical' && ! empty($data['Child_Id'])) {
+                $childId = (int) $data['Child_Id'];
+                if (! empty($extra['Next_Clinic_Date'])) {
+                    DB::table('Health_Appointment')->insert([
+                        'Child_Id' => $childId,
+                        'Appointment_Date' => $extra['Next_Clinic_Date'],
+                        'Appointment_Purpose' => trim((string) ($extra['Clinic_Doctor'] ?? '')) ?: ('Clinic Review: '.$data['Medical_Diagnosis']),
+                    ]);
+                }
+                if (! empty($extra['Care_Notes'])) {
+                    DB::table('Welfare_FollowUp')->insert([
+                        'Child_Id' => $childId,
+                        'Followup_Date' => $data['Medical_Record_Date'] ?? now()->toDateString(),
+                        'Followup_Remarks' => trim((string) $extra['Care_Notes']),
+                    ]);
+                }
             }
 
             return DB::table($table)->where($key, $id)->first();
@@ -45,6 +71,10 @@ class CareRecordController extends Controller
             'Child_Id' => $records->rules('education')['Child_Id'],
             'Academic_Year' => 'required|string|max:9',
             'Child_Attendance' => 'nullable|integer|between:0,366',
+            'School_Name' => 'nullable|string|max:150',
+            'Exam_Name' => 'nullable|string|max:150',
+            'Exam_Date' => 'nullable|date_format:Y-m-d',
+            'Remarks' => 'nullable|string',
             'subjects' => 'required|array|min:1',
             'subjects.*.name' => 'required|string|max:100|distinct',
             'subjects.*.score' => 'required|numeric|between:0,100',
@@ -61,6 +91,27 @@ class CareRecordController extends Controller
                 $id ??= DB::table('Subject')->insertGetId(['Subject_Name' => $subject['name']], 'Subject_Id');
                 DB::table('Subject_Result')->insert(['Education_Id' => $education, 'Subject_Id' => $id, 'Subject_Score' => $subject['score'], 'Subject_Grade' => $subject['grade'] ?? null]);
             }
+
+            $metaParts = [];
+            if (! empty($data['School_Name'])) {
+                $metaParts[] = 'School: '.trim($data['School_Name']);
+            }
+            if (! empty($data['Exam_Name'])) {
+                $metaParts[] = 'Exam: '.trim($data['Exam_Name']);
+            }
+            if (! empty($data['Exam_Date'])) {
+                $metaParts[] = 'ExamDate: '.trim($data['Exam_Date']);
+            }
+            if (! empty($data['Remarks'])) {
+                $metaParts[] = 'Remarks: '.trim($data['Remarks']);
+            }
+            if (! empty($metaParts)) {
+                DB::table('Welfare_FollowUp')->insert([
+                    'Child_Id' => $data['Child_Id'],
+                    'Followup_Date' => $data['Exam_Date'] ?? now()->toDateString(),
+                    'Followup_Remarks' => '[ACADEMIC #'.$education.'] '.implode(' | ', $metaParts),
+                ]);
+            }
         });
 
         return response()->json(['saved' => true]);
@@ -68,17 +119,67 @@ class CareRecordController extends Controller
 
     public function intake(Request $request, CareRecords $records, ChildPhotos $photos)
     {
-        $data = $request->validate([...$records->rules('child'), 'Medical_Diagnosis' => 'nullable|string', 'photo' => ChildPhotos::RULES]);
+        $childRules = $records->rules('child');
+        $childRules['Orphanage_Id'] = ['required', 'string', 'max:150'];
+        $data = $request->validate([
+            ...$childRules,
+            'Medical_Diagnosis' => 'nullable|string',
+            'Known_Allergies' => 'nullable|string',
+            'Intake_Notes' => 'nullable|string',
+            'photo' => ChildPhotos::RULES,
+        ]);
         unset($data['photo']);
         $path = $request->hasFile('photo') ? $photos->store($request->file('photo')) : null;
         try {
             $id = DB::transaction(function () use ($data, $path) {
-                $diagnosis = $data['Medical_Diagnosis'] ?? null;
-                unset($data['Medical_Diagnosis']);
+                $rawOrphanage = trim((string) $data['Orphanage_Id']);
+                if (ctype_digit($rawOrphanage) && DB::table('Orphanage')->where('Orphanage_Id', (int) $rawOrphanage)->exists()) {
+                    $orphanageId = (int) $rawOrphanage;
+                } else {
+                    $existingHome = DB::table('Orphanage')
+                        ->whereRaw('LOWER("Orphanage_Name") = LOWER(?)', [$rawOrphanage])
+                        ->first();
+                    if ($existingHome) {
+                        $orphanageId = (int) $existingHome->Orphanage_Id;
+                    } else {
+                        $orgId = DB::table('Organization')->orderBy('Organization_Id')->value('Organization_Id');
+                        if (! $orgId) {
+                            $orgId = DB::table('Organization')->insertGetId([
+                                'Organization_Name' => 'HopeHaven Orphanage Foundation',
+                                'Organization_Address' => 'Malaysia',
+                                'Organization_ConNum' => '+60 3-1234 5678',
+                                'Organization_Email' => 'care@hopehaven.org',
+                            ], 'Organization_Id');
+                        }
+                        $orphanageId = (int) DB::table('Orphanage')->insertGetId([
+                            'Orphanage_Name' => mb_substr($rawOrphanage, 0, 150),
+                            'Orphanage_Address' => 'HopeHaven Campus',
+                            'Organization_Id' => $orgId,
+                        ], 'Orphanage_Id');
+                    }
+                }
+                $data['Orphanage_Id'] = $orphanageId;
+
+                $diagnosis = trim((string) ($data['Medical_Diagnosis'] ?? ''));
+                $allergies = trim((string) ($data['Known_Allergies'] ?? ''));
+                $notes = trim((string) ($data['Intake_Notes'] ?? ''));
+                unset($data['Medical_Diagnosis'], $data['Known_Allergies'], $data['Intake_Notes']);
                 $data['Child_Photo_Path'] = $path;
                 $id = DB::table('Child')->insertGetId($data, 'Child_Id');
-                if ($diagnosis) {
-                    DB::table('Medical_Record')->insert(['Child_Id' => $id, 'Medical_Diagnosis' => $diagnosis, 'Medical_Record_Date' => now()->toDateString()]);
+                if ($diagnosis !== '' || $allergies !== '') {
+                    DB::table('Medical_Record')->insert([
+                        'Child_Id' => $id,
+                        'Medical_Diagnosis' => $diagnosis !== '' ? $diagnosis : 'Healthy',
+                        'Medical_Treatment' => $allergies !== '' ? ('Allergies: '.$allergies) : null,
+                        'Medical_Record_Date' => now()->toDateString(),
+                    ]);
+                }
+                if ($notes !== '') {
+                    DB::table('Welfare_FollowUp')->insert([
+                        'Child_Id' => $id,
+                        'Followup_Date' => now()->toDateString(),
+                        'Followup_Remarks' => $notes,
+                    ]);
                 }
 
                 return $id;

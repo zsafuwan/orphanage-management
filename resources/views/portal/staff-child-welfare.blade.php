@@ -645,15 +645,9 @@
         <div class="staff-modal-body" style="max-height: 80vh; overflow-y: auto;">
             <form onsubmit="handleStaffAddChildSubmit(event)">
                 @include('portal.partials.child-photo-upload')
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-                    <div class="staff-field-group">
-                        <label class="staff-field-label">Full Name *</label>
-                        <input type="text" id="staff_add_name" class="staff-input-control" placeholder="e.g. Gabriel Joseph Santos" required>
-                    </div>
-                    <div class="staff-field-group">
-                        <label class="staff-field-label">Preferred Name</label>
-                        <input type="text" id="staff_add_callname" class="staff-input-control" placeholder="e.g. Gabe">
-                    </div>
+                <div class="staff-field-group">
+                    <label class="staff-field-label">Full Name *</label>
+                    <input type="text" id="staff_add_name" class="staff-input-control" placeholder="e.g. Gabriel Joseph Santos" required>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
@@ -670,40 +664,9 @@
                     </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-                    <div class="staff-field-group">
-                        <label class="staff-field-label">Orphanage</label>
-                        <select id="staff_add_dorm" class="staff-input-control">
-                            <option value="Ward Alpha">Ward Alpha (Ground Floor)</option>
-                            <option value="Ward Beta">Ward Beta (First Floor)</option>
-                            <option value="St. Clare Cottage">St. Clare Cottage (Girls)</option>
-                            <option value="St. Francis Boys Hall">St. Francis Boys Hall</option>
-                        </select>
-                    </div>
-                    <div class="staff-field-group">
-                        <label class="staff-field-label">School Name</label>
-                        <input type="text" id="staff_add_school" class="staff-input-control" value="Hope Junior Academy" placeholder="School Name">
-                    </div>
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-                    <div class="staff-field-group">
-                        <label class="staff-field-label">Grade / Class Level</label>
-                        <input type="text" id="staff_add_grade" class="staff-input-control" value="Grade 3" placeholder="e.g. Grade 3">
-                    </div>
-                    <div class="staff-field-group">
-                        <label class="staff-field-label">Blood Type</label>
-                        <select id="staff_add_blood" class="staff-input-control">
-                            <option value="O+">O+ (Positive)</option>
-                            <option value="A+">A+ (Positive)</option>
-                            <option value="B+">B+ (Positive)</option>
-                            <option value="AB+">AB+ (Positive)</option>
-                            <option value="O-">O- (Negative)</option>
-                            <option value="A-">A- (Negative)</option>
-                            <option value="B-">B- (Negative)</option>
-                            <option value="AB-">AB- (Negative)</option>
-                        </select>
-                    </div>
+                <div class="staff-field-group">
+                    <label class="staff-field-label">Orphanage *</label>
+                    <input type="text" id="staff_add_dorm" class="staff-input-control" placeholder="e.g. Rumah Anak Yatim Kasih" required>
                 </div>
 
                 <div class="staff-field-group">
@@ -718,7 +681,7 @@
 
                 <div class="staff-field-group">
                     <label class="staff-field-label">Caregiver Duty Intake Notes</label>
-                    <textarea id="staff_add_notes" class="staff-input-control" rows="2" placeholder="Dietary instructions, daily routine notes..."></textarea>
+                    <textarea id="staff_add_notes" class="staff-textarea-control" rows="2" style="padding: 12px 14px;" placeholder="Dietary instructions, daily routine notes..."></textarea>
                 </div>
 
                 <div class="staff-modal-footer-btns">
@@ -754,6 +717,11 @@
                     <select id="staff_paper_child_select" class="staff-input-control" required>
                         <!-- Populated dynamically -->
                     </select>
+                </div>
+
+                <div class="staff-field-group">
+                    <label class="staff-field-label" for="staff_paper_school">School Name</label>
+                    <input type="text" id="staff_paper_school" class="staff-input-control" value="Hope Junior Academy" placeholder="e.g. Hope Junior Academy">
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
@@ -803,7 +771,7 @@
 
                 <div class="staff-field-group">
                     <label class="staff-field-label">Staff Appraisal Remarks</label>
-                    <textarea id="staff_paper_remarks" class="staff-input-control" rows="2" placeholder="Keyed in by Nurse Mary. Good progress in coursework..."></textarea>
+                    <textarea id="staff_paper_remarks" class="staff-textarea-control" rows="2" style="padding: 12px 14px;" placeholder="Keyed in by Nurse Mary. Good progress in coursework..."></textarea>
                 </div>
 
                 <div class="staff-modal-footer-btns">
@@ -892,7 +860,7 @@
 
                 <div class="staff-field-group">
                     <label class="staff-field-label">Staff Caregiver on Duty Instructions</label>
-                    <textarea id="staff_med_notes" class="staff-input-control" rows="2" placeholder="Specific care instructions for shift staff..."></textarea>
+                    <textarea id="staff_med_notes" class="staff-textarea-control" rows="2" style="padding: 12px 14px;" placeholder="Specific care instructions for shift staff..."></textarea>
                 </div>
 
                 <div class="staff-modal-footer-btns">
@@ -956,9 +924,12 @@
                 </div>
             </div>
 
-            <div class="staff-modal-footer-btns" style="margin-top: 18px;">
+            <div class="staff-modal-footer-btns" style="margin-top: 18px; display: flex; justify-content: flex-end; gap: 10px;">
                 <button type="button" class="staff-btn-cancel" onclick="closeStaffModal('modal_staff_child_dossier')">
                     Close PDF
+                </button>
+                <button type="button" class="btn-primary" style="background: #059669; border-color: #059669; color: #ffffff; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer;" onclick="window.HopeHavenPdf && window.HopeHavenPdf.downloadChildDossier(window.activeStaffDossierChildId)">
+                    <i class="fas fa-file-pdf"></i> Download PDF
                 </button>
             </div>
         </div>
@@ -1545,6 +1516,7 @@
         if (!window.HopeHavenChildStore) return;
         var child = window.HopeHavenChildStore.getById(childId);
         if (!child) return;
+        window.activeStaffDossierChildId = child.id;
 
         var med = child.basicMedical || {};
         var acad = child.academic || {};

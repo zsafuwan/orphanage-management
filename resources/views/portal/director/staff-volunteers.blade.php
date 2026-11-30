@@ -19,7 +19,7 @@
             <a href="{{ route('director.register-staff') }}" class="btn-director-approve" style="text-decoration: none; padding: 8px 16px;">
                 <i class="fas fa-user-plus"></i> Register New Staff
             </a>
-            <button type="button" class="btn-director-review" onclick="showPortalToast('Sanctuary Staff Vetting Register (JKM Audit) exported.', 'info')">
+            <button type="button" class="btn-director-review" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadStaffComplianceLedger() : showPortalToast('Sanctuary Staff Vetting Register (JKM Audit) exported.', 'info')">
                 <i class="fas fa-file-shield"></i> Export Staff Compliance Ledger
             </button>
         </div>

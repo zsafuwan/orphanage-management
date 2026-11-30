@@ -632,8 +632,12 @@
         stream.scrollTop = stream.scrollHeight;
     }
 
-    // Export report simulation
+    // Export report
     function exportSanctuaryReport() {
+        if (window.HopeHavenPdf) {
+            window.HopeHavenPdf.downloadExecutiveReport('Admin');
+            return;
+        }
         var toast = $("#portal_toast");
         toast.html('<i class="fas fa-file-excel" style="color:#10b981; font-size:16px;"></i> Generating orphanage 2026 Comprehensive Report (PDF/XLSX)...').css("display", "flex");
         setTimeout(function() {

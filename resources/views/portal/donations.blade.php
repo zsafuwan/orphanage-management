@@ -202,7 +202,7 @@
                 <span class="badge" style="background: #e0f2fe; color: #0284c7; font-weight: 700;">
                     <i class="fas fa-check-circle"></i> ISO-26000 Non-Profit Standard Compliant
                 </span>
-                <button class="btn-outline btn-sm" onclick="showPortalToast('Multi-orphanage liquidity dataset exported as CSV audit report!', true)">
+                <button class="btn-outline btn-sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadFundLedger() : showPortalToast('Multi-orphanage liquidity dataset exported as CSV audit report!', true)">
                     <i class="fas fa-download"></i> Export Graph Data
                 </button>
             </div>
@@ -435,7 +435,7 @@
                         <td><strong>8.4 mos</strong></td>
                         <td><span class="badge badge-success">32.2% Surplus</span></td>
                         <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="showPortalToast('HopeHaven Detailed Q3 Audit Ledger opened.', true)">
+                            <button class="btn-outline btn-sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadOrphanageAudit('HopeHaven Orphanage', '$145,200', '$98,400', '+$46,800', '8.4 Months') : showPortalToast('HopeHaven Detailed Q3 Audit Ledger opened.', true)">
                                 <i class="fas fa-file-invoice-dollar"></i> Audit
                             </button>
                         </td>
@@ -454,7 +454,7 @@
                         <td><strong>9.1 mos</strong></td>
                         <td><span class="badge badge-success">28.3% Surplus</span></td>
                         <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="showPortalToast('St. Jude Children Home audit PDF loaded.', true)">
+                            <button class="btn-outline btn-sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadOrphanageAudit('St. Jude Childrens Home', '$128,500', '$92,100', '+$36,400', '9.1 Months') : showPortalToast('St. Jude Children Home audit PDF loaded.', true)">
                                 <i class="fas fa-file-invoice-dollar"></i> Audit
                             </button>
                         </td>
@@ -473,7 +473,7 @@
                         <td><strong>6.8 mos</strong></td>
                         <td><span class="badge badge-success">24.7% Surplus</span></td>
                         <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="showPortalToast('Grace Care Centre financial records retrieved.', true)">
+                            <button class="btn-outline btn-sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadOrphanageAudit('Grace Orphan Care Centre', '$112,000', '$84,300', '+$27,700', '6.8 Months') : showPortalToast('Grace Care Centre financial records retrieved.', true)">
                                 <i class="fas fa-file-invoice-dollar"></i> Audit
                             </button>
                         </td>
@@ -492,7 +492,7 @@
                         <td><strong>5.9 mos</strong></td>
                         <td><span class="badge badge-info">22.4% Surplus</span></td>
                         <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="showPortalToast('Darul Aitam Care Foundation audit verified.', true)">
+                            <button class="btn-outline btn-sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadOrphanageAudit('Darul Aitam Care Foundation', '$96,400', '$74,800', '+$21,600', '5.9 Months') : showPortalToast('Darul Aitam Care Foundation audit verified.', true)">
                                 <i class="fas fa-file-invoice-dollar"></i> Audit
                             </button>
                         </td>
@@ -511,7 +511,7 @@
                         <td><strong>5.2 mos</strong></td>
                         <td><span class="badge badge-info">19.5% Surplus</span></td>
                         <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="showPortalToast('Sunshine Haven Village records fetched.', true)">
+                            <button class="btn-outline btn-sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadOrphanageAudit('Sunshine Haven Village', '$84,700', '$68,200', '+$16,500', '5.2 Months') : showPortalToast('Sunshine Haven Village records fetched.', true)">
                                 <i class="fas fa-file-invoice-dollar"></i> Audit
                             </button>
                         </td>
@@ -530,7 +530,7 @@
                         <td><strong>4.6 mos</strong></td>
                         <td><span class="badge badge-secondary">14.9% Surplus</span></td>
                         <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="showPortalToast('Peace Memorial Orphanage ledger opened.', true)">
+                            <button class="btn-outline btn-sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadOrphanageAudit('Peace Memorial Orphanage', '$72,300', '$61,500', '+$10,800', '4.6 Months') : showPortalToast('Peace Memorial Orphanage ledger opened.', true)">
                                 <i class="fas fa-file-invoice-dollar"></i> Audit
                             </button>
                         </td>
@@ -1131,7 +1131,7 @@
 
         <div class="modal-footer">
             <button type="button" class="btn-outline" onclick="closeModal('modal_view_receipt')">Close</button>
-            <button type="button" class="btn-primary" onclick="window.print()"><i class="fas fa-print"></i> Print Receipt</button>
+            <button type="button" class="btn-primary" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadReceiptFromAdminModal() : window.print()"><i class="fas fa-file-pdf"></i> Download Receipt (PDF)</button>
         </div>
     </div>
 </div>

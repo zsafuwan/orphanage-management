@@ -857,6 +857,10 @@
 
     // 11. Export PDF function
     function exportProfileDossier() {
+        if (window.HopeHavenPdf) {
+            window.HopeHavenPdf.downloadProfileDossier();
+            return;
+        }
         showPortalToast('Generating encrypted staff & Volunteers PDF (PDF format)...', true);
         setTimeout(function() {
             showPortalToast('Staff & Volunteers PDF PDF downloaded successfully!', true);

@@ -112,7 +112,7 @@
 
         <div class="modal-footer">
             <button type="button" class="btn-outline" onclick="closeStaffDonationModal('modal_staff_view_receipt')">Close</button>
-            <button type="button" class="btn-primary" onclick="window.print()"><i class="fas fa-print"></i> Print Official Receipt</button>
+            <button type="button" class="btn-primary" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadReceiptFromStaffModal() : window.print()"><i class="fas fa-file-pdf"></i> Download Official Receipt (PDF)</button>
         </div>
     </div>
 </div>

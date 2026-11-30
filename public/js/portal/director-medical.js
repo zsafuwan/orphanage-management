@@ -167,6 +167,10 @@ async function saveClinicalNote() {
  * Print Health Passport
  */
 function printHealthPassport() {
+    if (window.HopeHavenPdf) {
+        window.HopeHavenPdf.downloadHealthPassport(window.HopeHavenSelectedChildId || activeDossierChild);
+        return;
+    }
     if (typeof showPortalToast === 'function') {
         showPortalToast(`Generating Ministry of Health (KKM) Child Health Passport for ${activeDossierChild}...`, 'info');
     } else {

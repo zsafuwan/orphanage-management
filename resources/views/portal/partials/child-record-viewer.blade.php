@@ -56,6 +56,12 @@
             </section>
         </div>
 
-        <footer class="record-viewer-footer"><span><i class="fas fa-shield-heart" aria-hidden="true"></i> Care records, kept together.</span><button type="button" onclick="closeModal('modal_child_dossier')">Close Record <i class="fas fa-check" aria-hidden="true"></i></button></footer>
+        <footer class="record-viewer-footer">
+            <span><i class="fas fa-shield-heart" aria-hidden="true"></i> Care records, kept together.</span>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <button type="button" onclick="window.HopeHavenPdf && window.HopeHavenPdf.downloadChildDossier(window.ChildWelfareUI?.activeDossierChildId)" style="background: #0f766e; color: #ffffff;"><i class="fas fa-file-pdf" aria-hidden="true"></i> Download PDF</button>
+                <button type="button" onclick="closeModal('modal_child_dossier')">Close Record <i class="fas fa-check" aria-hidden="true"></i></button>
+            </div>
+        </footer>
     </div>
 </div>

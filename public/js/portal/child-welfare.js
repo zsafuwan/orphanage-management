@@ -925,6 +925,7 @@
         openDossierModal: function(childId, tabId) {
             const child = window.HopeHavenChildStore.getById(childId);
             if (!child) return;
+            this.activeDossierChildId = child.id;
 
             const med = child.basicMedical || {};
             const acad = child.academic || {};

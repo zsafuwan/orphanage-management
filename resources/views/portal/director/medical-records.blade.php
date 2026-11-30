@@ -17,7 +17,7 @@
             <p>Review health records and appointments.</p>
         </div>
         <div>
-            <button type="button" class="btn-dossier" onclick="showPortalToast('Orphanage Medical Report (KKM Form 12) downloaded.', 'info')">
+            <button type="button" class="btn-dossier" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadHealthRegister() : showPortalToast('Orphanage Medical Report (KKM Form 12) downloaded.', 'info')">
                 <i class="fas fa-file-medical"></i> Export Health Register (PDF)
             </button>
         </div>

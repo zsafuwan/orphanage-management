@@ -1,7 +1,11 @@
 @extends('layouts.portal')
 
-@section('title', 'Campus Events & Homepage Publishing')
-@section('breadcrumb', 'Workspace | Campus Events')
+@php
+    $isStaff = request()->routeIs('dashboard.staff') || request()->routeIs('staff.*') || request()->routeIs('*.staff') || request('view') === 'staff' || request('role') === 'staff';
+@endphp
+
+@section('title', $isStaff ? 'Campus Events & Homepage Publishing' : 'Events & Homepage Overview')
+@section('breadcrumb', $isStaff ? 'Workspace | Campus Events' : 'Events & Homepage')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/portal/welfare-requests.css') }}?v={{ substr(hash_file('sha256', public_path('css/portal/welfare-requests.css')), 0, 12) }}">
@@ -11,15 +15,17 @@
 
 @section('content')
 
-<!-- Staff Events Hero Header -->
-<div class="staff-welfare-hero">
+<!-- Staff / Admin Events Hero Header -->
+<div class="{{ $isStaff ? 'staff-welfare-hero' : 'admin-welfare-hero' }}">
     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
         <div style="max-width: 700px;">
             <h1 style="font-size: 24px; font-weight: 800; margin: 0 0 8px 0; letter-spacing: -0.5px;">
-                Campus Events & Homepage Publisher
+                {{ $isStaff ? 'Campus Events & Homepage Publisher' : 'Events & Homepage Overview' }}
             </h1>
             <p style="font-size: 13.5px; opacity: 0.92; margin: 0; line-height: 1.5;">
-                Create and manage orphanage community events, tutoring sessions, medical clinics, and donor visits using live data from all 5 connected databases. Published events automatically appear on the public homepage.
+                {{ $isStaff
+                    ? 'Create and manage orphanage community events, tutoring sessions, medical clinics, and donor visits. Published events automatically appear on the public homepage.'
+                    : 'Review all orphanage community events created by staff and currently displayed on the public homepage.' }}
             </p>
         </div>
 
@@ -27,9 +33,11 @@
             <a href="{{ route('home') }}#events" target="_blank" class="btn-outline" style="background: rgba(255,255,255,0.14); color: #ffffff; border-color: rgba(255,255,255,0.35); font-weight: 700; text-decoration: none;">
                 <i class="fas fa-external-link-alt"></i> View on Homepage
             </a>
+            @if($isStaff)
             <button type="button" class="btn-primary" style="background: #ffffff; color: #1e40af; border-color: #ffffff; font-weight: 700;" onclick="document.getElementById('event_title_input')?.focus()">
                 <i class="fas fa-calendar-plus"></i> Create New Event
             </button>
+            @endif
         </div>
     </div>
 </div>
@@ -97,10 +105,11 @@
     </div>
 </div>
 
-<!-- Main Workspace Grid: Left Create Event Form | Right Live Events List -->
-<div style="display: grid; grid-template-columns: minmax(340px, 1.05fr) minmax(360px, 1.35fr); gap: 24px; align-items: start;">
+<!-- Main Workspace Grid: Staff sees Create Form + List | Admin sees only the Events Created by Staff -->
+<div style="display: grid; grid-template-columns: {{ $isStaff ? 'minmax(340px, 1.05fr) minmax(360px, 1.35fr)' : 'minmax(0, 1fr)' }}; gap: 24px; align-items: start;">
 
-    <!-- Left Column: Create Event Form pulling options from all 5 databases -->
+    @if($isStaff)
+    <!-- Left Column (Staff Only): Create Event Form -->
     <div class="portal-card" style="padding: 24px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0;">
             <div>
@@ -215,8 +224,9 @@
             </div>
         </form>
     </div>
+    @endif
 
-    <!-- Right Column: Published Events Directory & Homepage Preview -->
+    <!-- Published Events Directory & Homepage Preview -->
     <div>
         <div class="filter-bar staff-record-filters" style="margin-bottom: 16px;">
             <div class="search-box-wrapper">

@@ -1,6 +1,20 @@
 {
     "approval-history": [
         {
+            "Approval_Id": 3,
+            "Decision": "Approved",
+            "Decision_Date": "2026-11-30 03:31:24",
+            "User_Id": 5,
+            "Request_Id": 4
+        },
+        {
+            "Approval_Id": 2,
+            "Decision": "Approved",
+            "Decision_Date": "2026-11-30 03:30:36",
+            "User_Id": 5,
+            "Request_Id": 1
+        },
+        {
             "Approval_Id": 1,
             "Decision": "Approved",
             "Decision_Date": "2026-11-20 10:30:00",
@@ -52,6 +66,18 @@
     ],
     "notification": [
         {
+            "Notification_Id": 5,
+            "Message": "WR #4 Approved by Sister Grace (Executive Director) | Fund: Sanctuary Emergency Healthcare Endowment | Remarks: Approved unconditionally for beneficiary welfare.",
+            "Status": "Unread",
+            "User_Id": 5
+        },
+        {
+            "Notification_Id": 4,
+            "Message": "WR #1 Approved by Sister Grace (Executive Director) | Fund: Sanctuary Emergency Healthcare Endowment | Remarks: Approved unconditionally for beneficiary welfare.",
+            "Status": "Unread",
+            "User_Id": 5
+        },
+        {
             "Notification_Id": 1,
             "Message": "Your welfare request is pending.",
             "Status": "Unread",
@@ -88,8 +114,8 @@
             "Request_Id": 1,
             "Item_Id": 1,
             "Quantity_Requested": 10,
-            "Quantity_Approved": 0,
-            "Quantity_Fulfilled": 0
+            "Quantity_Approved": 10,
+            "Quantity_Fulfilled": 10
         },
         {
             "Request_Item_Id": 2,
@@ -112,11 +138,16 @@
             "Request_Id": 4,
             "Item_Id": 4,
             "Quantity_Requested": 12,
-            "Quantity_Approved": 10,
-            "Quantity_Fulfilled": 5
+            "Quantity_Approved": 12,
+            "Quantity_Fulfilled": 12
         }
     ],
     "user": [
+        {
+            "User_Id": 5,
+            "Username": "Sister Grace (Executive Director)",
+            "Role": "Admin"
+        },
         {
             "User_Id": 1,
             "Username": "admin01",
@@ -142,7 +173,7 @@
         {
             "Request_Id": 1,
             "Request_Date": "2026-11-19 09:30:00",
-            "Status": "Pending",
+            "Status": "Approved",
             "Orphanage_Id": 1,
             "User_Id": 2
         },
@@ -163,7 +194,7 @@
         {
             "Request_Id": 4,
             "Request_Date": "2026-11-19 09:35:00",
-            "Status": "Pending",
+            "Status": "Approved",
             "Orphanage_Id": 1,
             "User_Id": 2
         }

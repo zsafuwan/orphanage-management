@@ -186,15 +186,9 @@
 
         <form onsubmit="handleRegisterNewChildForm(event)">
             @include('portal.partials.child-photo-upload')
-            <div class="form-row">
-                <div class="form-group">
-                    <label class="form-label">Full Name *</label>
-                    <input type="text" id="reg_child_name" class="form-control" placeholder="e.g. Gabriel Joseph Santos" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Preferred Name</label>
-                    <input type="text" id="reg_child_callname" class="form-control" placeholder="e.g. Gabe">
-                </div>
+            <div class="form-group">
+                <label class="form-label">Full Name *</label>
+                <input type="text" id="reg_child_name" class="form-control" placeholder="e.g. Gabriel Joseph Santos" required>
             </div>
 
             <div class="form-row">
@@ -211,38 +205,9 @@
                 </div>
             </div>
 
-            <div class="form-row">
-                <div class="form-group">
-                    <label class="form-label">Orphanage</label>
-                    <select id="reg_child_dorm" class="form-control">
-                        <option value="St. Clare Cottage">St. Clare Cottage (Girls)</option>
-                        <option value="St. Francis Boys Hall">St. Francis Boys Hall</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">School Name</label>
-                    <input type="text" id="reg_child_school" class="form-control" placeholder="e.g. Hope Junior Academy" value="Hope Junior Academy">
-                </div>
-            </div>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label class="form-label">School Grade / Class Level</label>
-                    <input type="text" id="reg_child_grade" class="form-control" placeholder="e.g. Grade 3" value="Grade 3">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Blood Type</label>
-                    <select id="reg_child_blood" class="form-control">
-                        <option value="O+">O+ (Positive)</option>
-                        <option value="A+">A+ (Positive)</option>
-                        <option value="B+">B+ (Positive)</option>
-                        <option value="AB+">AB+ (Positive)</option>
-                        <option value="O-">O- (Negative)</option>
-                        <option value="A-">A- (Negative)</option>
-                        <option value="B-">B- (Negative)</option>
-                        <option value="AB-">AB- (Negative)</option>
-                    </select>
-                </div>
+            <div class="form-group">
+                <label class="form-label">Orphanage *</label>
+                <input type="text" id="reg_child_dorm" class="form-control" placeholder="e.g. Rumah Anak Yatim Kasih" required>
             </div>
 
             <div class="form-group">
@@ -257,7 +222,7 @@
 
             <div class="form-group">
                 <label class="form-label">Intake & Care Notes</label>
-                <textarea id="reg_child_notes" class="form-control" rows="2" placeholder="Document background, emotional adjustment notes, special care needs..."></textarea>
+                <textarea id="reg_child_notes" class="form-control" rows="2" style="padding: 12px 14px;" placeholder="Document background, emotional adjustment notes, special care needs..."></textarea>
             </div>
 
             <div class="modal-footer">
@@ -287,6 +252,11 @@
                 <select id="paper_child_select" class="form-control" required>
                     <!-- Options populated dynamically -->
                 </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="paper_school_name">School Name</label>
+                <input type="text" id="paper_school_name" class="form-control" placeholder="e.g. Hope Junior Academy" value="Hope Junior Academy">
             </div>
 
             <div class="form-row">
@@ -337,7 +307,7 @@
 
             <div class="form-group">
                 <label class="form-label">Teacher & Staff Appraisal Remarks</label>
-                <textarea id="paper_remarks_input" class="form-control" rows="2" placeholder="e.g. Demonstrated great effort in mathematics. Needs continuing guidance in English grammar and vocabulary."></textarea>
+                <textarea id="paper_remarks_input" class="form-control" rows="2" style="padding: 12px 14px;" placeholder="e.g. Demonstrated great effort in mathematics. Needs continuing guidance in English grammar and vocabulary."></textarea>
             </div>
 
             <div class="modal-footer">
@@ -421,7 +391,7 @@
 
             <div class="form-group">
                 <label class="form-label">Care Instructions</label>
-                <textarea id="med_notes_input" class="form-control" rows="2" placeholder="Document special dietary instructions, physical sports precautions, emergency protocol..."></textarea>
+                <textarea id="med_notes_input" class="form-control" rows="2" style="padding: 12px 14px;" placeholder="Document special dietary instructions, physical sports precautions, emergency protocol..."></textarea>
             </div>
 
             <div class="modal-footer">

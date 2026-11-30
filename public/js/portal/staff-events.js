@@ -344,12 +344,13 @@
             return matchesStatus && (!search || textBlob.includes(search));
         });
 
+        const isStaffView = Boolean(document.getElementById('staff_create_event_form'));
         if (filtered.length === 0) {
             container.innerHTML = `
                 <div class="portal-card" style="padding: 40px; text-align: center; color: #94a3b8;">
                     <i class="fas fa-calendar-xmark" style="font-size: 32px; margin-bottom: 12px; color: #cbd5e1;"></i>
                     <h4 style="font-size: 15px; color: #475569; margin-bottom: 4px;">No events found</h4>
-                    <p style="font-size: 12.5px; margin: 0;">Use the form on the left to publish a new event to the homepage.</p>
+                    <p style="font-size: 12.5px; margin: 0;">${isStaffView ? 'Use the form on the left to publish a new event to the homepage.' : 'No campus events have been created by staff yet.'}</p>
                 </div>
             `;
             return;
@@ -412,9 +413,11 @@
                     <footer class="support-card-footer" style="margin-top: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <span><i class="fas fa-database" aria-hidden="true"></i> MySQL Event #${esc(ev.Event_ID)}</span>
                         <div style="display: flex; gap: 8px;">
-                            <button type="button" class="btn-outline btn-sm" style="padding: 4px 10px; font-size: 11.5px;" onclick="editStaffEvent(${Number(ev.Event_ID)})">
-                                <i class="fas fa-pen"></i> Edit
-                            </button>
+                            ${isStaffView ? `
+                                <button type="button" class="btn-outline btn-sm" style="padding: 4px 10px; font-size: 11.5px;" onclick="editStaffEvent(${Number(ev.Event_ID)})">
+                                    <i class="fas fa-pen"></i> Edit
+                                </button>
+                            ` : ''}
                             <a href="/#events" target="_blank" class="btn-primary btn-sm" style="padding: 4px 10px; font-size: 11.5px; text-decoration: none;">
                                 <i class="fas fa-eye"></i> Homepage
                             </a>
@@ -426,10 +429,12 @@
     };
 
     document.addEventListener('DOMContentLoaded', () => {
+        if (!document.getElementById('staff_events_list_container')) return;
         const form = document.getElementById('staff_create_event_form');
-        if (!form) return;
 
-        window.resetStaffEventForm();
+        if (form) {
+            window.resetStaffEventForm();
+        }
         populateCrossDatabaseSelects();
         window.renderStaffEventsList();
 
@@ -446,6 +451,8 @@
                 populateCrossDatabaseSelects();
             });
         }
+
+        if (!form) return;
 
         form.addEventListener('submit', async e => {
             e.preventDefault();
