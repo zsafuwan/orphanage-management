@@ -138,8 +138,9 @@
                 <h2 id="events-heading">Campus visits and events</h2>
                 <p>Join a weekend tutoring session or visit the home.</p>
                 <div class="home-event-status"><span aria-hidden="true"></span> No upcoming events yet</div>
+                <div id="home_events_list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 18px;"></div>
             </div>
-            <a href="#contact" class="home-event-link">Ask about events <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            <a href="{{ route('volunteer.register') }}" class="home-event-link">Join an event <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </div>
     </section>
     <section id="rightMap" aria-labelledby="care-locations-heading">
@@ -321,77 +322,94 @@
 
     <!-- Contact & Inquiry Section matching template 2 -->
     <div id="contact">
+        <div class="contact-layout">
+        <div class="contact-info-col">
         <div class="section-title-wrap">
             <h1 class="section-header">contact</h1>
             <p class="section-subtitle">Write to schedule a volunteer visit or ask about child sponsorship.</p>
         </div>
-        <table>
-            <tr>
-                <td>
-                    <div id="inner_div">
-                        <table id="inner_table">
-                            <tr>
-                                <td>
-                                    <i class="fas fa-phone"></i> &nbsp; +1 (800) 467-3428
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <i class="fas fa-at"></i> &nbsp; care@hopehaven-orphanage.org
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <i class="fas fa-clock"></i> &nbsp; Visiting: Mon - Sat (9:00 AM - 4:00 PM)
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <i class="fas fa-map-marker-alt"></i>
-                                    <div id="address">
-                                        HopeHaven Orphanage Campus,<br>
-                                        742 Blossom Lane, Haven Valley,<br>
-                                        California, USA
-                                    </div>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <a class="social" href="#contact"><i class="fab fa-facebook"></i></a>
-                                    <a class="social" href="#contact"><i class="fab fa-twitter"></i></a>
-                                    <a class="social" href="#contact"><i class="fab fa-instagram"></i></a>
-                                    <a class="social" href="#contact"><i class="fab fa-youtube"></i></a>
-                                    <a class="social" href="#contact"><i class="fab fa-linkedin-in"></i></a>
-                                </td>
-                            </tr>
-                        </table>
-                    </div>
-                </td>
-                <td>
-                    <form id="inquiry_form" action="#" method="POST">
-                        @csrf
-                        <input type="text" name="name" placeholder="your name" required>
-                        <input type="email" name="email" placeholder="your email" required>
-                        <input type="tel" name="phone" placeholder="phone number (optional)">
-                        
-                        <select name="inquiry_type" required>
-                            <option value="" disabled selected>select inquiry type</option>
-                            <option value="sponsor">Child Sponsorship</option>
-                            <option value="volunteer">Volunteer Application</option>
-                            <option value="donation">Material / Food Donation</option>
-                            <option value="visit">Schedule a Campus Visit</option>
-                            <option value="general">General Inquiry</option>
-                        </select>
-
-                        <textarea name="message" placeholder="your message or inquiry details" required rows="5"></textarea>
-                        
-                        <div class="form-submit-row">
-                            <button class="btn_one" type="submit">send message</button>
+        <div id="inner_div">
+            <table id="inner_table">
+                <tr>
+                    <td>
+                        <i class="fas fa-phone"></i> &nbsp; +1 (800) 467-3428
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <i class="fas fa-at"></i> &nbsp; care@hopehaven-orphanage.org
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <i class="fas fa-clock"></i> &nbsp; Visiting: Mon - Sat (9:00 AM - 4:00 PM)
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <i class="fas fa-map-marker-alt"></i>
+                        <div id="address">
+                            HopeHaven Orphanage Campus,<br>
+                            742 Blossom Lane, Haven Valley,<br>
+                            California, USA
                         </div>
-                    </form>
-                </td>
-            </tr>
-        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <a class="social" href="#contact"><i class="fab fa-facebook"></i></a>
+                        <a class="social" href="#contact"><i class="fab fa-twitter"></i></a>
+                        <a class="social" href="#contact"><i class="fab fa-instagram"></i></a>
+                        <a class="social" href="#contact"><i class="fab fa-youtube"></i></a>
+                        <a class="social" href="#contact"><i class="fab fa-linkedin-in"></i></a>
+                    </td>
+                </tr>
+            </table>
+        </div>
+        </div>
+
+        @php
+            $contactMembers = [
+                [
+                    'image' => 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&h=400&auto=format&fit=crop&crop=faces&q=85',
+                    'name' => 'Member One',
+                    'email' => 'member1@hopehaven.org',
+                ],
+                [
+                    'image' => 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&auto=format&fit=crop&crop=faces&q=85',
+                    'name' => 'Member Two',
+                    'email' => 'member2@hopehaven.org',
+                ],
+                [
+                    'image' => 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&auto=format&fit=crop&crop=faces&q=85',
+                    'name' => 'Member Three',
+                    'email' => 'member3@hopehaven.org',
+                ],
+                [
+                    'image' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=400&auto=format&fit=crop&crop=faces&q=85',
+                    'name' => 'Member Four',
+                    'email' => 'member4@hopehaven.org',
+                ],
+                [
+                    'image' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&h=400&auto=format&fit=crop&crop=faces&q=85',
+                    'name' => 'Member Five',
+                    'email' => 'member5@hopehaven.org',
+                ],
+            ];
+        @endphp
+
+        <div class="contact-team-grid" aria-label="Contact team directory">
+            @foreach($contactMembers as $member)
+                <article class="contact-member-card">
+                    <div class="contact-member-photo">
+                        <img src="{{ $member['image'] }}" alt="{{ $member['name'] }}" loading="lazy">
+                    </div>
+                    <h3 class="contact-member-name">{{ $member['name'] }}</h3>
+                    <a class="contact-member-email" href="mailto:{{ $member['email'] }}">{{ $member['email'] }}</a>
+                </article>
+            @endforeach
+        </div>
+        </div>
     </div>
 
 

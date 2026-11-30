@@ -119,9 +119,36 @@ class StaffVolunteerRecords
         ],
     ];
 
+    private ?string $resolvedConnection = null;
+
     public function db()
     {
-        return DB::connection(self::CONNECTION);
+        if ($this->resolvedConnection) {
+            return DB::connection($this->resolvedConnection);
+        }
+
+        try {
+            $conn = DB::connection(self::CONNECTION);
+            $conn->getPdo();
+            $this->resolvedConnection = self::CONNECTION;
+
+            return $conn;
+        } catch (\Throwable $e) {
+            $host = config('database.connections.'.self::CONNECTION.'.host');
+            if ($host && $host !== '127.0.0.1' && $host !== 'localhost') {
+                config(['database.connections.mysql_local_fallback' => array_merge(
+                    config('database.connections.'.self::CONNECTION, []),
+                    ['host' => '127.0.0.1']
+                )]);
+                $localConn = DB::connection('mysql_local_fallback');
+                $localConn->getPdo();
+                $this->resolvedConnection = 'mysql_local_fallback';
+
+                return $localConn;
+            }
+
+            throw $e;
+        }
     }
 
     public function definition(string $resource): array
@@ -136,24 +163,74 @@ class StaffVolunteerRecords
         return $this->definition($resource)[2];
     }
 
+    public const BACKUP_KEY = 'mysql_orphanage_system';
+
+    public static function defaultSnapshot(): array
+    {
+        return [
+            'staff' => [
+                ['Staff_Id' => 1, 'Name' => 'Sister Teresa Maria', 'Position' => 'Senior Social Worker', 'Contact_Number' => '+60 12-345 6789', 'Orphanage_Id' => 1, 'User_Id' => 2],
+                ['Staff_Id' => 2, 'Name' => 'Brother Luke Montgomery', 'Position' => 'Lead House Parent', 'Contact_Number' => '+60 17-890 1234', 'Orphanage_Id' => 1, 'User_Id' => 4],
+                ['Staff_Id' => 3, 'Name' => 'Mr. David Tan', 'Position' => 'STEM & Academic Tutor', 'Contact_Number' => '+60 19-456 7890', 'Orphanage_Id' => 2, 'User_Id' => 3],
+            ],
+            'volunteer' => [
+                ['Volunteer_Id' => 1, 'Name' => 'Elena Rostova', 'Contact_Number' => '+60 11-2233 4455', 'Email' => 'elena.rostova@volunteer.org'],
+                ['Volunteer_Id' => 2, 'Name' => 'Dr. Kevin Zhao', 'Contact_Number' => '+60 16-778 8990', 'Email' => 'k.zhao@pediatrics.org'],
+            ],
+            'duty' => [
+                ['Duty_Id' => 1, 'Duty_name' => 'Morning Ward Check & Breakfast Supervision'],
+                ['Duty_Id' => 2, 'Duty_name' => 'Afternoon Study Hall & Homework Mentoring'],
+            ],
+            'duty-assignment' => [
+                ['Staff_Id' => 1, 'Duty_Id' => 1, 'Assignment_date' => '2026-11-30'],
+                ['Staff_Id' => 3, 'Duty_Id' => 2, 'Assignment_date' => '2026-11-30'],
+            ],
+            'qualification' => [
+                ['Qualification_id' => 1, 'Qualification_name' => 'Licensed Child Social Worker (LCSW)'],
+                ['Qualification_id' => 2, 'Qualification_name' => 'Bachelor of Education (STEM)'],
+            ],
+            'staff-qualification' => [
+                ['Staff_Qualification_Id' => 1, 'Year_Obtained' => 2023, 'Qualification_Id' => 1, 'Staff_Id' => 1],
+                ['Staff_Qualification_Id' => 2, 'Year_Obtained' => 2024, 'Qualification_Id' => 2, 'Staff_Id' => 3],
+            ],
+            'training' => [
+                ['Training_Id' => 1, 'Training_Name' => 'Pediatric CPR & First Aid Certification', 'Training_Date' => '2026-10-15', 'Trainer_Name' => 'Malaysian Red Crescent'],
+            ],
+            'training-record' => [
+                ['Training_Record_Id' => 1, 'Training_Id' => 1, 'Staff_Id' => 1, 'Volunteer_Id' => null, 'Completion_Date' => '2026-10-15', 'Status' => 'Completed'],
+            ],
+            'volunteer-attendance' => [
+                ['Attendance_Id' => 1, 'Activity' => 'Weekend Math Tutoring Session (4 hrs · Signed: Mr. David Tan)', 'Attendance_Date' => '2026-11-28', 'Event_Id' => null, 'Volunteer_Id' => 1],
+            ],
+            'event' => [],
+            'event-registration' => [],
+        ];
+    }
+
     public function snapshot(): array
     {
-        $conn = $this->db();
-        $result = [];
+        try {
+            $conn = $this->db();
+            $result = [];
 
-        foreach (self::TABLES as $resource => [$table, $key]) {
-            $query = $conn->table($table);
-            if ($key) {
-                $query->orderBy($key, 'desc');
-            } elseif ($table === 'duty_assignment') {
-                $query->orderBy('Assignment_date', 'desc')->orderBy('Duty_Id', 'desc');
-            } elseif ($table === 'event_registration') {
-                $query->orderBy('Registered_At', 'desc');
+            foreach (self::TABLES as $resource => [$table, $key]) {
+                $query = $conn->table($table);
+                if ($key) {
+                    $query->orderBy($key, 'desc');
+                } elseif ($table === 'duty_assignment') {
+                    $query->orderBy('Assignment_date', 'desc')->orderBy('Duty_Id', 'desc');
+                } elseif ($table === 'event_registration') {
+                    $query->orderBy('Registered_At', 'desc');
+                }
+                $result[$resource] = $query->get();
             }
-            $result[$resource] = $query->get();
-        }
 
-        return $result;
+            LocalBackupStore::write(self::BACKUP_KEY, $result);
+
+            return $result;
+        } catch (\Throwable $e) {
+            return LocalBackupStore::read(self::BACKUP_KEY, self::defaultSnapshot());
+        }
     }
 
     public function findOrCreateStaff(string $name, ?string $position = null, ?string $phone = null): int

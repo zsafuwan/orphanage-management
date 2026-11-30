@@ -58,9 +58,36 @@ class DonationRecords
         ],
     ];
 
+    private ?string $resolvedConnection = null;
+
     public function db()
     {
-        return DB::connection(self::CONNECTION);
+        if ($this->resolvedConnection) {
+            return DB::connection($this->resolvedConnection);
+        }
+
+        try {
+            $conn = DB::connection(self::CONNECTION);
+            $conn->getPdo();
+            $this->resolvedConnection = self::CONNECTION;
+
+            return $conn;
+        } catch (\Throwable $e) {
+            $host = config('database.connections.'.self::CONNECTION.'.host');
+            if ($host && $host !== '127.0.0.1' && $host !== 'localhost') {
+                config(['database.connections.mariadb_local_fallback' => array_merge(
+                    config('database.connections.'.self::CONNECTION, []),
+                    ['host' => '127.0.0.1']
+                )]);
+                $localConn = DB::connection('mariadb_local_fallback');
+                $localConn->getPdo();
+                $this->resolvedConnection = 'mariadb_local_fallback';
+
+                return $localConn;
+            }
+
+            throw $e;
+        }
     }
 
     public function definition(string $resource): array
@@ -75,16 +102,50 @@ class DonationRecords
         return $this->definition($resource)[2];
     }
 
+    public const BACKUP_KEY = 'mariadb_iowrms_db';
+
+    public static function defaultSnapshot(): array
+    {
+        return [
+            'donor' => [
+                ['Donor_Id' => 1, 'Donor_name' => 'Tan Sri Dr. Jeffrey Cheah', 'Contact_number' => '+60 3-5639 8888', 'Email' => 'foundation@sunway.com.my'],
+                ['Donor_Id' => 2, 'Donor_name' => 'Yayasan Hasanah Grants', 'Contact_number' => '+60 3-2272 6288', 'Email' => 'grants@hasanah.org.my'],
+                ['Donor_Id' => 3, 'Donor_name' => 'Hajah Faridah Binti Mansor', 'Contact_number' => '+60 12-881 9200', 'Email' => 'faridah.mansor@gmail.com'],
+            ],
+            'donation' => [
+                ['Donation_Id' => 1, 'Donation_Date' => '2026-10-19', 'Donation_Type' => 'Monetary', 'Amount' => 10000.00, 'Donor_Id' => 1],
+                ['Donation_Id' => 2, 'Donation_Date' => '2026-10-15', 'Donation_Type' => 'Education Grant', 'Amount' => 8000.00, 'Donor_Id' => 2],
+            ],
+            'donation-item' => [
+                ['Donation_Item_Id' => 1, 'Item_name' => 'Emergency Pediatric Medical Care Fund', 'Quantity' => 1, 'Donation_id' => 1],
+                ['Donation_Item_Id' => 2, 'Item_name' => 'Secondary & SPM Exam Grants', 'Quantity' => 1, 'Donation_id' => 2],
+            ],
+            'donation-allocation' => [
+                ['Allocation_Id' => 1, 'Donation_Item_Id' => 1, 'Orphanage_Id' => 1, 'Allocation_date' => '2026-10-19', 'Quantity_Allocated' => 1],
+            ],
+            'donation-receipt' => [
+                ['Receipt_id' => 1, 'Receipt_date' => '2026-10-19', 'Receipt_reference' => 'RCP-2026-0881', 'Donation_Id' => 1],
+                ['Receipt_id' => 2, 'Receipt_date' => '2026-10-15', 'Receipt_reference' => 'RCP-2026-0882', 'Donation_Id' => 2],
+            ],
+        ];
+    }
+
     public function snapshot(): array
     {
-        $conn = $this->db();
-        $result = [];
+        try {
+            $conn = $this->db();
+            $result = [];
 
-        foreach (self::TABLES as $resource => [$table, $key]) {
-            $result[$resource] = $conn->table($table)->orderBy($key, 'desc')->get();
+            foreach (self::TABLES as $resource => [$table, $key]) {
+                $result[$resource] = $conn->table($table)->orderBy($key, 'desc')->get();
+            }
+
+            LocalBackupStore::write(self::BACKUP_KEY, $result);
+
+            return $result;
+        } catch (\Throwable $e) {
+            return LocalBackupStore::read(self::BACKUP_KEY, self::defaultSnapshot());
         }
-
-        return $result;
     }
 
     public function findOrCreateDonor(string $name, ?string $contact = null, ?string $email = null): int

@@ -1,0 +1,171 @@
+{
+    "approval-history": [
+        {
+            "Approval_Id": 1,
+            "Decision": "Approved",
+            "Decision_Date": "2026-11-20 10:30:00",
+            "User_Id": 1,
+            "Request_Id": 2
+        }
+    ],
+    "inventory": [
+        {
+            "Item_Id": 5,
+            "Name": "Pediatric Anti-Reflective Frame",
+            "Quantity": 20,
+            "Minimum_Stock": 5,
+            "Orphanage_Id": 1,
+            "Category_Id": null
+        },
+        {
+            "Item_Id": 1,
+            "Name": "Beras 10KG",
+            "Quantity": 50,
+            "Minimum_Stock": 10,
+            "Orphanage_Id": 1,
+            "Category_Id": null
+        },
+        {
+            "Item_Id": 2,
+            "Name": "Minyak Masak 5KG",
+            "Quantity": 30,
+            "Minimum_Stock": 5,
+            "Orphanage_Id": 1,
+            "Category_Id": null
+        },
+        {
+            "Item_Id": 3,
+            "Name": "Susu Tepung",
+            "Quantity": 20,
+            "Minimum_Stock": 5,
+            "Orphanage_Id": 2,
+            "Category_Id": null
+        },
+        {
+            "Item_Id": 4,
+            "Name": "Baju Sekolah",
+            "Quantity": 40,
+            "Minimum_Stock": 10,
+            "Orphanage_Id": 2,
+            "Category_Id": null
+        }
+    ],
+    "notification": [
+        {
+            "Notification_Id": 1,
+            "Message": "Your welfare request is pending.",
+            "Status": "Unread",
+            "User_Id": 2
+        },
+        {
+            "Notification_Id": 2,
+            "Message": "Your welfare request has been approved.",
+            "Status": "Read",
+            "User_Id": 3
+        },
+        {
+            "Notification_Id": 3,
+            "Message": "New welfare request submitted.",
+            "Status": "Unread",
+            "User_Id": 4
+        }
+    ],
+    "orphanage": [
+        {
+            "Orphanage_Id": 1,
+            "Name": "Rumah Anak Yatim Kasih",
+            "Address": "Melaka"
+        },
+        {
+            "Orphanage_Id": 2,
+            "Name": "Rumah Kebajikan Harapan",
+            "Address": "Kuala Lumpur"
+        }
+    ],
+    "request-item": [
+        {
+            "Request_Item_Id": 1,
+            "Request_Id": 1,
+            "Item_Id": 1,
+            "Quantity_Requested": 10,
+            "Quantity_Approved": 0,
+            "Quantity_Fulfilled": 0
+        },
+        {
+            "Request_Item_Id": 2,
+            "Request_Id": 2,
+            "Item_Id": 2,
+            "Quantity_Requested": 5,
+            "Quantity_Approved": 5,
+            "Quantity_Fulfilled": 5
+        },
+        {
+            "Request_Item_Id": 3,
+            "Request_Id": 3,
+            "Item_Id": 3,
+            "Quantity_Requested": 8,
+            "Quantity_Approved": 0,
+            "Quantity_Fulfilled": 0
+        },
+        {
+            "Request_Item_Id": 4,
+            "Request_Id": 4,
+            "Item_Id": 4,
+            "Quantity_Requested": 12,
+            "Quantity_Approved": 10,
+            "Quantity_Fulfilled": 5
+        }
+    ],
+    "user": [
+        {
+            "User_Id": 1,
+            "Username": "admin01",
+            "Role": "Admin"
+        },
+        {
+            "User_Id": 2,
+            "Username": "staff01",
+            "Role": "Staff"
+        },
+        {
+            "User_Id": 3,
+            "Username": "manager01",
+            "Role": "Manager"
+        },
+        {
+            "User_Id": 4,
+            "Username": "staff02",
+            "Role": "Staff"
+        }
+    ],
+    "welfare-request": [
+        {
+            "Request_Id": 1,
+            "Request_Date": "2026-11-19 09:30:00",
+            "Status": "Pending",
+            "Orphanage_Id": 1,
+            "User_Id": 2
+        },
+        {
+            "Request_Id": 2,
+            "Request_Date": "2026-11-19 09:30:00",
+            "Status": "Approved",
+            "Orphanage_Id": 2,
+            "User_Id": 3
+        },
+        {
+            "Request_Id": 3,
+            "Request_Date": "2026-11-19 09:30:00",
+            "Status": "Pending",
+            "Orphanage_Id": 1,
+            "User_Id": 4
+        },
+        {
+            "Request_Id": 4,
+            "Request_Date": "2026-11-19 09:35:00",
+            "Status": "Pending",
+            "Orphanage_Id": 1,
+            "User_Id": 2
+        }
+    ]
+}

@@ -134,6 +134,11 @@
                             <span>{{ $isStaff ? 'Staff Donations' : 'Donations & Contributions' }}</span>
                         </a>
 
+                        <a href="{{ $isStaff ? route('staff.events') : route('events') }}" class="nav-item {{ request()->routeIs('staff.events*') || request()->routeIs('events*') ? 'active' : '' }}">
+                            <i class="fas fa-calendar-plus"></i>
+                            <span>{{ $isStaff ? 'Campus Events' : 'Events & Homepage' }}</span>
+                        </a>
+
                         <div class="nav-section-title" style="margin-top: 16px;">Access & Security</div>
 
                         <a href="{{ $isStaff ? route('staff.profile') : route('profile') }}" class="nav-item {{ request()->routeIs('profile*') || request()->routeIs('staff.profile*') ? 'active' : '' }}">

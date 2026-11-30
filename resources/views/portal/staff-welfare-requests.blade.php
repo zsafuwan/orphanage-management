@@ -379,17 +379,19 @@
 
     function populateChildSelect() {
         let opts = '';
-        if (window.HopeHavenChildStore) {
-            const children = window.HopeHavenChildStore.getAll();
+        const children = window.HopeHavenChildStore ? window.HopeHavenChildStore.getAll() : [];
+        if (Array.isArray(children) && children.length > 0) {
             children.forEach(c => {
-                opts += `<option value="${c.name}|${c.id}|${c.dorm}">${c.name} (${c.id} · ${c.dorm})</option>`;
+                const code = String(c.id || '').startsWith('CH-') ? c.id : ('CH-' + String(c.id).padStart(3, '0'));
+                const dorm = c.dorm || 'Rumah Anak Yatim Kasih';
+                opts += `<option value="${escapeHtml(c.name)}|${escapeHtml(code)}|${escapeHtml(dorm)}">${escapeHtml(c.name)} (${escapeHtml(code)} · ${escapeHtml(dorm)})</option>`;
             });
         } else {
             opts = `
-                <option value="Maya Cruz|CH-2024-001|St. Clare Cottage">Maya Cruz (CH-2024-001 · St. Clare Cottage)</option>
-                <option value="Ahmad Razak|CH-2023-014|St. Francis Boys Hall">Ahmad Razak (CH-2023-014 · St. Francis Boys Hall)</option>
-                <option value="Elijah Liam Ramos|CH-2022-008|St. Francis Boys Hall">Elijah Liam Ramos (CH-2022-008 · St. Francis Boys Hall)</option>
-                <option value="Hannah Grace Morales|CH-2025-032|St. Clare Cottage">Hannah Grace Morales (CH-2025-032 · St. Clare Cottage)</option>
+                <option value="Maya Cruz|CH-2024-001|Rumah Anak Yatim Kasih">Maya Cruz (CH-2024-001 · Rumah Anak Yatim Kasih)</option>
+                <option value="Ahmad Razak|CH-2023-014|Rumah Kebajikan Harapan">Ahmad Razak (CH-2023-014 · Rumah Kebajikan Harapan)</option>
+                <option value="Elijah Liam Ramos|CH-2022-008|Rumah Kebajikan Harapan">Elijah Liam Ramos (CH-2022-008 · Rumah Kebajikan Harapan)</option>
+                <option value="Hannah Grace Morales|CH-2025-032|Rumah Anak Yatim Kasih">Hannah Grace Morales (CH-2025-032 · Rumah Anak Yatim Kasih)</option>
             `;
         }
         $('#req_child_select').html(opts);
@@ -462,6 +464,9 @@
     $(document).ready(function() {
         populateChildSelect();
         renderStaffRequests();
+
+        document.addEventListener('care-data-loaded', populateChildSelect);
+        document.addEventListener('sqlsrv-welfare-loaded', populateChildSelect);
 
         window.HopeHavenSync.subscribe('hopehaven_welfare_requests_v2', function() {
             window.HopeHavenSync.refreshView(renderStaffRequests);

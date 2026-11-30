@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Services;
+
+class LocalBackupStore
+{
+    public static function path(string $databaseKey): string
+    {
+        $dir = database_path('backups/latest');
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+
+        return $dir.DIRECTORY_SEPARATOR.$databaseKey.'.json';
+    }
+
+    public static function read(string $databaseKey, array $defaults = []): array
+    {
+        $path = self::path($databaseKey);
+        if (is_file($path)) {
+            $raw = @file_get_contents($path);
+            $decoded = $raw ? json_decode($raw, true) : null;
+            if (is_array($decoded)) {
+                return array_replace($defaults, $decoded);
+            }
+        }
+
+        self::write($databaseKey, $defaults);
+
+        return $defaults;
+    }
+
+    public static function write(string $databaseKey, array $snapshot): void
+    {
+        $normalized = [];
+        foreach ($snapshot as $key => $rows) {
+            if ($rows instanceof \Illuminate\Support\Collection) {
+                $rows = $rows->map(fn ($r) => (array) $r)->values()->all();
+            } elseif (is_array($rows)) {
+                $rows = array_values(array_map(fn ($r) => (array) $r, $rows));
+            } else {
+                $rows = [];
+            }
+            $normalized[$key] = $rows;
+        }
+
+        @file_put_contents(
+            self::path($databaseKey),
+            json_encode($normalized, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
+        );
+    }
+
+    public static function upsert(string $databaseKey, string $resource, ?string $pkColumn, array $payload, ?int $recordId = null, array $defaults = []): array
+    {
+        $snapshot = self::read($databaseKey, $defaults);
+        $rows = array_values(array_map(fn ($r) => (array) $r, $snapshot[$resource] ?? []));
+
+        if ($pkColumn) {
+            $targetId = $recordId ?? (isset($payload[$pkColumn]) ? (int) $payload[$pkColumn] : null);
+            if ($targetId) {
+                foreach ($rows as $idx => $existing) {
+                    if ((int) ($existing[$pkColumn] ?? 0) === $targetId) {
+                        $rows[$idx] = array_merge($existing, $payload, [$pkColumn => $targetId]);
+                        $snapshot[$resource] = $rows;
+                        self::write($databaseKey, $snapshot);
+
+                        return $rows[$idx];
+                    }
+                }
+            }
+
+            $maxId = 0;
+            foreach ($rows as $existing) {
+                $maxId = max($maxId, (int) ($existing[$pkColumn] ?? 0));
+            }
+            $newId = $targetId ?: ($maxId + 1);
+            $newRow = array_merge([$pkColumn => $newId], $payload, [$pkColumn => $newId]);
+            array_unshift($rows, $newRow);
+            $snapshot[$resource] = $rows;
+            self::write($databaseKey, $snapshot);
+
+            return $newRow;
+        }
+
+        array_unshift($rows, $payload);
+        $snapshot[$resource] = $rows;
+        self::write($databaseKey, $snapshot);
+
+        return $payload;
+    }
+
+    public static function findOrCreateBy(string $databaseKey, string $resource, string $pkColumn, string $matchColumn, string $matchValue, array $insertPayload, array $defaults = []): array
+    {
+        $snapshot = self::read($databaseKey, $defaults);
+        $rows = array_values(array_map(fn ($r) => (array) $r, $snapshot[$resource] ?? []));
+
+        foreach ($rows as $existing) {
+            if (mb_strtolower(trim((string) ($existing[$matchColumn] ?? ''))) === mb_strtolower(trim($matchValue))) {
+                return $existing;
+            }
+        }
+
+        return self::upsert($databaseKey, $resource, $pkColumn, $insertPayload, null, $defaults);
+    }
+}

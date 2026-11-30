@@ -68,9 +68,36 @@ class InventoryRecords
         ],
     ];
 
+    private ?string $resolvedConnection = null;
+
     public function db()
     {
-        return DB::connection(self::CONNECTION);
+        if ($this->resolvedConnection) {
+            return DB::connection($this->resolvedConnection);
+        }
+
+        try {
+            $conn = DB::connection(self::CONNECTION);
+            $conn->getPdo();
+            $this->resolvedConnection = self::CONNECTION;
+
+            return $conn;
+        } catch (\Throwable $e) {
+            $host = config('database.connections.'.self::CONNECTION.'.host');
+            if ($host && $host !== '127.0.0.1' && $host !== 'localhost') {
+                config(['database.connections.pgsql_remote_local_fallback' => array_merge(
+                    config('database.connections.'.self::CONNECTION, []),
+                    ['host' => '127.0.0.1']
+                )]);
+                $localConn = DB::connection('pgsql_remote_local_fallback');
+                $localConn->getPdo();
+                $this->resolvedConnection = 'pgsql_remote_local_fallback';
+
+                return $localConn;
+            }
+
+            throw $e;
+        }
     }
 
     public function definition(string $resource): array
@@ -92,16 +119,53 @@ class InventoryRecords
         return ((int) $max) + 1;
     }
 
+    public const BACKUP_KEY = 'pgsql_workshop2_izzah';
+
+    public static function defaultSnapshot(): array
+    {
+        return [
+            'inventory' => [
+                ['item_id' => 1, 'name' => 'Pediatric Paracetamol Syrup (120mg/5ml)', 'quantity' => 15, 'minimum_stock' => 5, 'orphanage_id' => 1, 'category_id' => 1],
+                ['item_id' => 2, 'name' => 'Single Line Exercise Books (A4 80pg)', 'quantity' => 40, 'minimum_stock' => 15, 'orphanage_id' => 1, 'category_id' => 2],
+                ['item_id' => 3, 'name' => 'Enfamil Stage 2 Baby Formula Powder', 'quantity' => 12, 'minimum_stock' => 4, 'orphanage_id' => 2, 'category_id' => 3],
+            ],
+            'item-category' => [
+                ['category_id' => 1, 'category_name' => 'Medical'],
+                ['category_id' => 2, 'category_name' => 'Education'],
+                ['category_id' => 3, 'category_name' => 'Nutrition'],
+            ],
+            'orphanage' => [
+                ['orphanage_id' => 1, 'organization_id' => 1, 'name' => 'Rumah Anak Yatim Kasih', 'address' => 'Melaka'],
+                ['orphanage_id' => 2, 'organization_id' => 1, 'name' => 'Rumah Kebajikan Harapan', 'address' => 'Kuala Lumpur'],
+            ],
+            'stock-issue' => [
+                ['issue_id' => 1, 'quantity' => 2, 'issue_date' => '2026-11-28', 'purpose' => 'Child: Maya Cruz · Study Hall Notes', 'item_id' => 2, 'request_item_id' => null],
+            ],
+            'stock-receipt' => [
+                ['receipt_id' => 1, 'quantity' => 15, 'receipt_date' => '2026-11-25', 'supplier_id' => 1, 'item_id' => 1, 'received_from' => 'Beacon Medical Logistics'],
+            ],
+            'supplier' => [
+                ['supplier_id' => 1, 'supplier_name' => 'Beacon Medical Logistics', 'contact_number' => '+60 3-7781 9000'],
+            ],
+        ];
+    }
+
     public function snapshot(): array
     {
-        $conn = $this->db();
-        $result = [];
+        try {
+            $conn = $this->db();
+            $result = [];
 
-        foreach (self::TABLES as $resource => [$table, $key]) {
-            $result[$resource] = $conn->table($table)->orderBy($key, 'desc')->get();
+            foreach (self::TABLES as $resource => [$table, $key]) {
+                $result[$resource] = $conn->table($table)->orderBy($key, 'desc')->get();
+            }
+
+            LocalBackupStore::write(self::BACKUP_KEY, $result);
+
+            return $result;
+        } catch (\Throwable $e) {
+            return LocalBackupStore::read(self::BACKUP_KEY, self::defaultSnapshot());
         }
-
-        return $result;
     }
 
     public function findOrCreateCategory(string $categoryName): int

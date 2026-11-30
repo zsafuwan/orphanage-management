@@ -80,6 +80,8 @@ Route::view('/staff-volunteers/staff', 'portal.staff-volunteers')->name('staff-v
 Route::view('/donations', 'portal.donations')->name('donations');
 Route::view('/staff/donations', 'portal.staff-donations')->name('staff.donations');
 Route::view('/donations/staff', 'portal.staff-donations')->name('donations.staff');
+Route::view('/staff/events', 'portal.staff-events')->name('staff.events');
+Route::view('/events', 'portal.staff-events')->name('events');
 Route::view('/register', 'portal.register')->name('register');
 Route::get('/profile', function () {
     if (request('view') === 'director' || request('role') === 'director') {

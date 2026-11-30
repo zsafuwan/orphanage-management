@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\LocalBackupStore;
 use App\Services\StaffVolunteerRecords;
 use Illuminate\Http\Request;
 
@@ -33,86 +34,113 @@ class StaffVolunteerRecordController extends Controller
 
         $isVolunteer = in_array($data['type'] ?? 'staff', ['volunteer', 'Active Volunteer'], true);
 
-        return $records->db()->transaction(function () use ($records, $data, $isVolunteer) {
-            if ($isVolunteer) {
-                $volunteerId = $records->findOrCreateVolunteer(
-                    $data['Name'],
-                    $data['Email'] ?? null,
-                    $data['Contact_Number'] ?? null
-                );
+        try {
+            return $records->db()->transaction(function () use ($records, $data, $isVolunteer) {
+                if ($isVolunteer) {
+                    $volunteerId = $records->findOrCreateVolunteer(
+                        $data['Name'],
+                        $data['Email'] ?? null,
+                        $data['Contact_Number'] ?? null
+                    );
+
+                    if (! empty($data['Training_Name'])) {
+                        $trainingId = $records->findOrCreateTraining($data['Training_Name'], null, $data['Trainer_Name'] ?? null);
+                        $records->recordTraining($trainingId, null, $volunteerId);
+                    }
+
+                    if (! empty($data['Event_Id'])) {
+                        $eventExists = $records->db()->table('event')->where('Event_ID', $data['Event_Id'])->exists();
+                        if ($eventExists) {
+                            $regExists = $records->db()->table('event_registration')
+                                ->where('Event_Id', $data['Event_Id'])
+                                ->where('Volunteer_Id', $volunteerId)
+                                ->exists();
+                            if (! $regExists) {
+                                $records->db()->table('event_registration')->insert([
+                                    'Event_Id' => $data['Event_Id'],
+                                    'Volunteer_Id' => $volunteerId,
+                                    'Registered_At' => now()->toDateTimeString(),
+                                    'Status' => 'Registered',
+                                ]);
+                            }
+                        }
+                    }
+
+                    $row = $records->db()->table('volunteer')->where('Volunteer_Id', $volunteerId)->first();
+                    $records->snapshot();
+
+                    return response()->json(['type' => 'volunteer', 'record' => $row]);
+                }
+
+                $position = $data['Position'] ?? null;
+                if (! $position && ! empty($data['Department'])) {
+                    $position = $data['Department'];
+                } elseif ($position && ! empty($data['Department']) && ! str_contains($position, $data['Department'])) {
+                    $position = mb_substr($position.' · '.$data['Department'], 0, 50);
+                }
+
+                if (! empty($data['Staff_Id']) && $records->db()->table('staff')->where('Staff_Id', $data['Staff_Id'])->exists()) {
+                    $staffId = (int) $data['Staff_Id'];
+                    $updates = ['Name' => mb_substr(trim($data['Name']), 0, 100)];
+                    if ($position) {
+                        $updates['Position'] = mb_substr(trim($position), 0, 50);
+                    }
+                    if (! empty($data['Contact_Number'])) {
+                        $updates['Contact_Number'] = mb_substr(trim($data['Contact_Number']), 0, 20);
+                    }
+                    $records->db()->table('staff')->where('Staff_Id', $staffId)->update($updates);
+                } else {
+                    $staffId = $records->findOrCreateStaff(
+                        $data['Name'],
+                        $position ?: 'Caregiver Staff',
+                        $data['Contact_Number'] ?? null
+                    );
+                }
+
+                if (! empty($data['Duty_name'])) {
+                    $dutyId = $records->findOrCreateDuty($data['Duty_name']);
+                    $records->assignDuty($staffId, $dutyId, now()->toDateString());
+                }
+
+                if (! empty($data['Qualification_name'])) {
+                    $qualId = $records->findOrCreateQualification($data['Qualification_name']);
+                    $records->attachStaffQualification($staffId, $qualId, isset($data['Year_Obtained']) ? (int) $data['Year_Obtained'] : null);
+                }
 
                 if (! empty($data['Training_Name'])) {
                     $trainingId = $records->findOrCreateTraining($data['Training_Name'], null, $data['Trainer_Name'] ?? null);
-                    $records->recordTraining($trainingId, null, $volunteerId);
+                    $records->recordTraining($trainingId, $staffId, null);
                 }
 
-                if (! empty($data['Event_Id'])) {
-                    $eventExists = $records->db()->table('event')->where('Event_ID', $data['Event_Id'])->exists();
-                    if ($eventExists) {
-                        $regExists = $records->db()->table('event_registration')
-                            ->where('Event_Id', $data['Event_Id'])
-                            ->where('Volunteer_Id', $volunteerId)
-                            ->exists();
-                        if (! $regExists) {
-                            $records->db()->table('event_registration')->insert([
-                                'Event_Id' => $data['Event_Id'],
-                                'Volunteer_Id' => $volunteerId,
-                                'Registered_At' => now()->toDateTimeString(),
-                                'Status' => 'Registered',
-                            ]);
-                        }
-                    }
-                }
+                $row = $records->db()->table('staff')->where('Staff_Id', $staffId)->first();
+                $records->snapshot();
 
-                $row = $records->db()->table('volunteer')->where('Volunteer_Id', $volunteerId)->first();
+                return response()->json(['type' => 'staff', 'record' => $row]);
+            });
+        } catch (\Throwable $e) {
+            $defaults = StaffVolunteerRecords::defaultSnapshot();
+            $key = StaffVolunteerRecords::BACKUP_KEY;
+            if ($isVolunteer) {
+                $row = LocalBackupStore::upsert($key, 'volunteer', 'Volunteer_Id', [
+                    'Name' => mb_substr(trim($data['Name']), 0, 100),
+                    'Contact_Number' => $data['Contact_Number'] ?? null,
+                    'Email' => $data['Email'] ?? null,
+                ], isset($data['Volunteer_Id']) ? (int) $data['Volunteer_Id'] : null, $defaults);
 
-                return response()->json(['type' => 'volunteer', 'record' => $row]);
+                return response()->json(['type' => 'volunteer', 'record' => $row, 'backup_failover' => true]);
             }
 
-            $position = $data['Position'] ?? null;
-            if (! $position && ! empty($data['Department'])) {
-                $position = $data['Department'];
-            } elseif ($position && ! empty($data['Department']) && ! str_contains($position, $data['Department'])) {
-                $position = mb_substr($position.' · '.$data['Department'], 0, 50);
-            }
+            $position = $data['Position'] ?? ($data['Department'] ?? 'Caregiver Staff');
+            $row = LocalBackupStore::upsert($key, 'staff', 'Staff_Id', [
+                'Name' => mb_substr(trim($data['Name']), 0, 100),
+                'Position' => mb_substr(trim($position), 0, 50),
+                'Contact_Number' => $data['Contact_Number'] ?? null,
+                'Orphanage_Id' => 1,
+                'User_Id' => 2,
+            ], isset($data['Staff_Id']) ? (int) $data['Staff_Id'] : null, $defaults);
 
-            if (! empty($data['Staff_Id']) && $records->db()->table('staff')->where('Staff_Id', $data['Staff_Id'])->exists()) {
-                $staffId = (int) $data['Staff_Id'];
-                $updates = ['Name' => mb_substr(trim($data['Name']), 0, 100)];
-                if ($position) {
-                    $updates['Position'] = mb_substr(trim($position), 0, 50);
-                }
-                if (! empty($data['Contact_Number'])) {
-                    $updates['Contact_Number'] = mb_substr(trim($data['Contact_Number']), 0, 20);
-                }
-                $records->db()->table('staff')->where('Staff_Id', $staffId)->update($updates);
-            } else {
-                $staffId = $records->findOrCreateStaff(
-                    $data['Name'],
-                    $position ?: 'Caregiver Staff',
-                    $data['Contact_Number'] ?? null
-                );
-            }
-
-            if (! empty($data['Duty_name'])) {
-                $dutyId = $records->findOrCreateDuty($data['Duty_name']);
-                $records->assignDuty($staffId, $dutyId, now()->toDateString());
-            }
-
-            if (! empty($data['Qualification_name'])) {
-                $qualId = $records->findOrCreateQualification($data['Qualification_name']);
-                $records->attachStaffQualification($staffId, $qualId, isset($data['Year_Obtained']) ? (int) $data['Year_Obtained'] : null);
-            }
-
-            if (! empty($data['Training_Name'])) {
-                $trainingId = $records->findOrCreateTraining($data['Training_Name'], null, $data['Trainer_Name'] ?? null);
-                $records->recordTraining($trainingId, $staffId, null);
-            }
-
-            $row = $records->db()->table('staff')->where('Staff_Id', $staffId)->first();
-
-            return response()->json(['type' => 'staff', 'record' => $row]);
-        });
+            return response()->json(['type' => 'staff', 'record' => $row, 'backup_failover' => true]);
+        }
     }
 
     public function shift(Request $request, StaffVolunteerRecords $records)
@@ -127,44 +155,65 @@ class StaffVolunteerRecordController extends Controller
             'Location' => 'nullable|string|max:150',
         ]);
 
-        return $records->db()->transaction(function () use ($records, $data) {
-            $date = $data['Assignment_date'] ?? now()->toDateString();
+        $date = $data['Assignment_date'] ?? now()->toDateString();
+        try {
+            return $records->db()->transaction(function () use ($records, $data, $date) {
+                if (! empty($data['Volunteer_Id']) || ! empty($data['Volunteer_Name'])) {
+                    $volunteerId = ! empty($data['Volunteer_Id']) && $records->db()->table('volunteer')->where('Volunteer_Id', $data['Volunteer_Id'])->exists()
+                        ? (int) $data['Volunteer_Id']
+                        : $records->findOrCreateVolunteer($data['Volunteer_Name'] ?? 'Volunteer');
+                    $eventId = $records->findOrCreateEvent($data['Duty_name'], 'Volunteer Shift', $data['Location'] ?? 'HopeHaven Campus', $date, 'Scheduled');
+                    $records->registerVolunteerForEvent($eventId, $volunteerId, 'Scheduled');
+                    $records->snapshot();
 
-            if (! empty($data['Volunteer_Id']) || ! empty($data['Volunteer_Name'])) {
-                $volunteerId = ! empty($data['Volunteer_Id']) && $records->db()->table('volunteer')->where('Volunteer_Id', $data['Volunteer_Id'])->exists()
-                    ? (int) $data['Volunteer_Id']
-                    : $records->findOrCreateVolunteer($data['Volunteer_Name'] ?? 'Volunteer');
-                $eventId = $records->findOrCreateEvent($data['Duty_name'], 'Volunteer Shift', $data['Location'] ?? 'HopeHaven Campus', $date, 'Scheduled');
-                $records->registerVolunteerForEvent($eventId, $volunteerId, 'Scheduled');
+                    return response()->json([
+                        'saved' => true,
+                        'Volunteer_Id' => $volunteerId,
+                        'Event_ID' => $eventId,
+                        'Assignment_date' => $date,
+                    ]);
+                }
+
+                $staffId = null;
+                if (! empty($data['Staff_Id']) && $records->db()->table('staff')->where('Staff_Id', $data['Staff_Id'])->exists()) {
+                    $staffId = (int) $data['Staff_Id'];
+                } elseif (! empty($data['Staff_Name'])) {
+                    $staffId = $records->findOrCreateStaff($data['Staff_Name']);
+                } else {
+                    $firstStaff = $records->db()->table('staff')->orderBy('Staff_Id')->first();
+                    $staffId = $firstStaff ? (int) $firstStaff->Staff_Id : $records->findOrCreateStaff('Nurse Mary Jenkins', 'Senior Caregiver');
+                }
+
+                $dutyId = $records->findOrCreateDuty($data['Duty_name']);
+                $records->assignDuty($staffId, $dutyId, $date);
+                $records->snapshot();
 
                 return response()->json([
                     'saved' => true,
-                    'Volunteer_Id' => $volunteerId,
-                    'Event_ID' => $eventId,
+                    'Staff_Id' => $staffId,
+                    'Duty_Id' => $dutyId,
                     'Assignment_date' => $date,
                 ]);
-            }
-
-            $staffId = null;
-            if (! empty($data['Staff_Id']) && $records->db()->table('staff')->where('Staff_Id', $data['Staff_Id'])->exists()) {
-                $staffId = (int) $data['Staff_Id'];
-            } elseif (! empty($data['Staff_Name'])) {
-                $staffId = $records->findOrCreateStaff($data['Staff_Name']);
-            } else {
-                $firstStaff = $records->db()->table('staff')->orderBy('Staff_Id')->first();
-                $staffId = $firstStaff ? (int) $firstStaff->Staff_Id : $records->findOrCreateStaff('Nurse Mary Jenkins', 'Senior Caregiver');
-            }
-
-            $dutyId = $records->findOrCreateDuty($data['Duty_name']);
-            $records->assignDuty($staffId, $dutyId, $date);
+            });
+        } catch (\Throwable $e) {
+            $defaults = StaffVolunteerRecords::defaultSnapshot();
+            $key = StaffVolunteerRecords::BACKUP_KEY;
+            $duty = LocalBackupStore::upsert($key, 'duty', 'Duty_Id', ['Duty_name' => mb_substr(trim($data['Duty_name']), 0, 100)], null, $defaults);
+            $staffId = isset($data['Staff_Id']) ? (int) $data['Staff_Id'] : 1;
+            LocalBackupStore::upsert($key, 'duty-assignment', null, [
+                'Staff_Id' => $staffId,
+                'Duty_Id' => (int) $duty['Duty_Id'],
+                'Assignment_date' => $date,
+            ], null, $defaults);
 
             return response()->json([
                 'saved' => true,
                 'Staff_Id' => $staffId,
-                'Duty_Id' => $dutyId,
+                'Duty_Id' => (int) $duty['Duty_Id'],
                 'Assignment_date' => $date,
+                'backup_failover' => true,
             ]);
-        });
+        }
     }
 
     public function attendance(Request $request, StaffVolunteerRecords $records)
@@ -178,39 +227,53 @@ class StaffVolunteerRecordController extends Controller
             'Event_Title' => 'nullable|string|max:120',
         ]);
 
-        return $records->db()->transaction(function () use ($records, $data) {
-            $volunteerId = null;
-            if (! empty($data['Volunteer_Id']) && $records->db()->table('volunteer')->where('Volunteer_Id', $data['Volunteer_Id'])->exists()) {
-                $volunteerId = (int) $data['Volunteer_Id'];
-            } elseif (! empty($data['Volunteer_Name'])) {
-                $volunteerId = $records->findOrCreateVolunteer($data['Volunteer_Name']);
-            } else {
-                $firstVol = $records->db()->table('volunteer')->orderBy('Volunteer_Id')->first();
-                $volunteerId = $firstVol ? (int) $firstVol->Volunteer_Id : $records->findOrCreateVolunteer('Elena Rostova');
-            }
+        try {
+            return $records->db()->transaction(function () use ($records, $data) {
+                $volunteerId = null;
+                if (! empty($data['Volunteer_Id']) && $records->db()->table('volunteer')->where('Volunteer_Id', $data['Volunteer_Id'])->exists()) {
+                    $volunteerId = (int) $data['Volunteer_Id'];
+                } elseif (! empty($data['Volunteer_Name'])) {
+                    $volunteerId = $records->findOrCreateVolunteer($data['Volunteer_Name']);
+                } else {
+                    $firstVol = $records->db()->table('volunteer')->orderBy('Volunteer_Id')->first();
+                    $volunteerId = $firstVol ? (int) $firstVol->Volunteer_Id : $records->findOrCreateVolunteer('Elena Rostova');
+                }
 
-            $eventId = null;
-            if (! empty($data['Event_Id']) && $records->db()->table('event')->where('Event_ID', $data['Event_Id'])->exists()) {
-                $eventId = (int) $data['Event_Id'];
-            } elseif (! empty($data['Event_Title'])) {
-                $eventId = $records->findOrCreateEvent($data['Event_Title'], 'Volunteer Program', 'HopeHaven Campus', $data['Attendance_Date'] ?? now()->toDateString(), 'Active');
-            }
+                $eventId = null;
+                if (! empty($data['Event_Id']) && $records->db()->table('event')->where('Event_ID', $data['Event_Id'])->exists()) {
+                    $eventId = (int) $data['Event_Id'];
+                } elseif (! empty($data['Event_Title'])) {
+                    $eventId = $records->findOrCreateEvent($data['Event_Title'], 'Volunteer Program', 'HopeHaven Campus', $data['Attendance_Date'] ?? now()->toDateString(), 'Active');
+                }
 
-            if ($eventId) {
-                $records->registerVolunteerForEvent($eventId, $volunteerId, 'Attended');
-            }
+                if ($eventId) {
+                    $records->registerVolunteerForEvent($eventId, $volunteerId, 'Attended');
+                }
 
-            $attendanceId = $records->db()->table('volunteer_attendance')->insertGetId([
-                'Volunteer_Id' => $volunteerId,
+                $attendanceId = $records->db()->table('volunteer_attendance')->insertGetId([
+                    'Volunteer_Id' => $volunteerId,
+                    'Activity' => mb_substr(trim($data['Activity']), 0, 120),
+                    'Attendance_Date' => $data['Attendance_Date'] ?? now()->toDateString(),
+                    'Event_Id' => $eventId,
+                ], 'Attendance_Id');
+
+                $row = $records->db()->table('volunteer_attendance')->where('Attendance_Id', $attendanceId)->first();
+                $records->snapshot();
+
+                return response()->json(['record' => $row]);
+            });
+        } catch (\Throwable $e) {
+            $defaults = StaffVolunteerRecords::defaultSnapshot();
+            $key = StaffVolunteerRecords::BACKUP_KEY;
+            $row = LocalBackupStore::upsert($key, 'volunteer-attendance', 'Attendance_Id', [
+                'Volunteer_Id' => isset($data['Volunteer_Id']) ? (int) $data['Volunteer_Id'] : 1,
                 'Activity' => mb_substr(trim($data['Activity']), 0, 120),
                 'Attendance_Date' => $data['Attendance_Date'] ?? now()->toDateString(),
-                'Event_Id' => $eventId,
-            ], 'Attendance_Id');
+                'Event_Id' => isset($data['Event_Id']) ? (int) $data['Event_Id'] : null,
+            ], null, $defaults);
 
-            $row = $records->db()->table('volunteer_attendance')->where('Attendance_Id', $attendanceId)->first();
-
-            return response()->json(['record' => $row]);
-        });
+            return response()->json(['record' => $row, 'backup_failover' => true]);
+        }
     }
 
     public function credential(Request $request, StaffVolunteerRecords $records)
@@ -294,11 +357,97 @@ class StaffVolunteerRecordController extends Controller
             'End_At' => 'nullable|date',
             'Capacity' => 'nullable|integer|min:1',
             'Status' => 'nullable|string|max:30',
+            'User_Id' => 'nullable|integer|min:1',
+            'Orphanage_ID' => 'nullable|integer|min:1',
+            'Staff_Id' => 'nullable|integer|min:1',
+            'Staff_Name' => 'nullable|string|max:100',
             'Volunteer_Id' => 'nullable|integer|min:1',
             'Volunteer_Name' => 'nullable|string|max:100',
+            'Image_Data' => 'nullable|string',
+            'Image_Url' => 'nullable|string|max:255',
         ]);
 
-        return $records->db()->transaction(function () use ($records, $data) {
+        $imageUrl = $data['Image_Url'] ?? null;
+        if (! empty($data['Image_Data']) && preg_match('/^data:image\/(jpeg|jpg|png|webp|gif);base64,(.+)$/i', $data['Image_Data'], $matches)) {
+            $ext = strtolower($matches[1]) === 'jpeg' ? 'jpg' : strtolower($matches[1]);
+            $binary = base64_decode($matches[2], true);
+            if ($binary !== false) {
+                $dir = public_path('uploads/events');
+                if (! is_dir($dir)) {
+                    @mkdir($dir, 0775, true);
+                }
+                $filename = 'event_'.date('Ymd_His').'_'.bin2hex(random_bytes(4)).'.'.$ext;
+                @file_put_contents($dir.DIRECTORY_SEPARATOR.$filename, $binary);
+                $imageUrl = '/uploads/events/'.$filename;
+            }
+        }
+
+        $cleanDescription = trim((string) ($data['Description'] ?? ''));
+        if ($imageUrl) {
+            $cleanDescription = trim(preg_replace('/\s*\[IMAGE:[^\]]+\]/', '', $cleanDescription));
+            $cleanDescription = ($cleanDescription !== '' ? $cleanDescription.' ' : '').'[IMAGE:'.$imageUrl.']';
+        }
+        $data['Description'] = $cleanDescription !== '' ? $cleanDescription : null;
+
+        try {
+            return $records->db()->transaction(function () use ($records, $data) {
+                $payload = [
+                    'Title' => mb_substr(trim($data['Title']), 0, 120),
+                    'Description' => $data['Description'] ?? null,
+                    'Event_Type' => $data['Event_Type'] ?? 'Community Care',
+                    'Location' => $data['Location'] ?? 'HopeHaven Main Campus',
+                    'Start_At' => ! empty($data['Start_At']) ? date('Y-m-d H:i:s', strtotime($data['Start_At'])) : now()->addDays(7)->toDateTimeString(),
+                    'End_At' => ! empty($data['End_At']) ? date('Y-m-d H:i:s', strtotime($data['End_At'])) : null,
+                    'Capacity' => $data['Capacity'] ?? 25,
+                    'Status' => $data['Status'] ?? 'Upcoming',
+                    'User_Id' => $data['User_Id'] ?? null,
+                    'Orphanage_ID' => $data['Orphanage_ID'] ?? null,
+                ];
+
+                if (! empty($data['Event_ID']) && $records->db()->table('event')->where('Event_ID', $data['Event_ID'])->exists()) {
+                    $eventId = (int) $data['Event_ID'];
+                    $records->db()->table('event')->where('Event_ID', $eventId)->update($payload);
+                } else {
+                    $eventId = (int) $records->db()->table('event')->insertGetId($payload, 'Event_ID');
+                }
+
+                if (! empty($data['Staff_Id']) || ! empty($data['Staff_Name'])) {
+                    $staffId = ! empty($data['Staff_Id']) && $records->db()->table('staff')->where('Staff_Id', $data['Staff_Id'])->exists()
+                        ? (int) $data['Staff_Id']
+                        : $records->findOrCreateStaff($data['Staff_Name'] ?? 'Nurse Mary Jenkins');
+                    $dutyId = $records->findOrCreateDuty(mb_substr('Event Lead: '.$payload['Title'], 0, 100));
+                    $assignDate = ! empty($data['Start_At']) ? date('Y-m-d', strtotime($data['Start_At'])) : now()->toDateString();
+                    $records->assignDuty($staffId, $dutyId, $assignDate);
+                }
+
+                $volunteerId = null;
+                if (! empty($data['Volunteer_Id']) && $records->db()->table('volunteer')->where('Volunteer_Id', $data['Volunteer_Id'])->exists()) {
+                    $volunteerId = (int) $data['Volunteer_Id'];
+                } elseif (! empty($data['Volunteer_Name'])) {
+                    $volunteerId = $records->findOrCreateVolunteer($data['Volunteer_Name']);
+                }
+
+                if ($volunteerId) {
+                    $exists = $records->db()->table('event_registration')
+                        ->where('Event_Id', $eventId)
+                        ->where('Volunteer_Id', $volunteerId)
+                        ->exists();
+                    if (! $exists) {
+                        $records->db()->table('event_registration')->insert([
+                            'Event_Id' => $eventId,
+                            'Volunteer_Id' => $volunteerId,
+                            'Registered_At' => now()->toDateTimeString(),
+                            'Status' => 'Registered',
+                        ]);
+                    }
+                }
+
+                $row = $records->db()->table('event')->where('Event_ID', $eventId)->first();
+                $records->snapshot();
+
+                return response()->json(['record' => $row]);
+            });
+        } catch (\Throwable $e) {
             $payload = [
                 'Title' => mb_substr(trim($data['Title']), 0, 120),
                 'Description' => $data['Description'] ?? null,
@@ -306,45 +455,39 @@ class StaffVolunteerRecordController extends Controller
                 'Location' => $data['Location'] ?? 'HopeHaven Main Campus',
                 'Start_At' => ! empty($data['Start_At']) ? date('Y-m-d H:i:s', strtotime($data['Start_At'])) : now()->addDays(7)->toDateTimeString(),
                 'End_At' => ! empty($data['End_At']) ? date('Y-m-d H:i:s', strtotime($data['End_At'])) : null,
-                'Capacity' => $data['Capacity'] ?? 25,
+                'Capacity' => (int) ($data['Capacity'] ?? 25),
                 'Status' => $data['Status'] ?? 'Upcoming',
-                'User_Id' => null,
-                'Orphanage_ID' => null,
+                'User_Id' => isset($data['User_Id']) ? (int) $data['User_Id'] : null,
+                'Orphanage_ID' => isset($data['Orphanage_ID']) ? (int) $data['Orphanage_ID'] : null,
             ];
+            $defaults = StaffVolunteerRecords::defaultSnapshot();
+            $row = LocalBackupStore::upsert(
+                StaffVolunteerRecords::BACKUP_KEY,
+                'event',
+                'Event_ID',
+                $payload,
+                isset($data['Event_ID']) ? (int) $data['Event_ID'] : null,
+                $defaults
+            );
 
-            if (! empty($data['Event_ID']) && $records->db()->table('event')->where('Event_ID', $data['Event_ID'])->exists()) {
-                $eventId = (int) $data['Event_ID'];
-                $records->db()->table('event')->where('Event_ID', $eventId)->update($payload);
-            } else {
-                $eventId = (int) $records->db()->table('event')->insertGetId($payload, 'Event_ID');
-            }
-
-            $volunteerId = null;
-            if (! empty($data['Volunteer_Id']) && $records->db()->table('volunteer')->where('Volunteer_Id', $data['Volunteer_Id'])->exists()) {
-                $volunteerId = (int) $data['Volunteer_Id'];
-            } elseif (! empty($data['Volunteer_Name'])) {
-                $volunteerId = $records->findOrCreateVolunteer($data['Volunteer_Name']);
-            }
-
-            if ($volunteerId) {
-                $exists = $records->db()->table('event_registration')
-                    ->where('Event_Id', $eventId)
-                    ->where('Volunteer_Id', $volunteerId)
-                    ->exists();
-                if (! $exists) {
-                    $records->db()->table('event_registration')->insert([
-                        'Event_Id' => $eventId,
-                        'Volunteer_Id' => $volunteerId,
+            if (! empty($data['Volunteer_Id'])) {
+                LocalBackupStore::upsert(
+                    StaffVolunteerRecords::BACKUP_KEY,
+                    'event-registration',
+                    null,
+                    [
+                        'Event_Id' => (int) $row['Event_ID'],
+                        'Volunteer_Id' => (int) $data['Volunteer_Id'],
                         'Registered_At' => now()->toDateTimeString(),
                         'Status' => 'Registered',
-                    ]);
-                }
+                    ],
+                    null,
+                    $defaults
+                );
             }
 
-            $row = $records->db()->table('event')->where('Event_ID', $eventId)->first();
-
-            return response()->json(['record' => $row]);
-        });
+            return response()->json(['record' => $row, 'backup_failover' => true]);
+        }
     }
 
     public function save(Request $request, string $resource, StaffVolunteerRecords $records)

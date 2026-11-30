@@ -146,10 +146,40 @@ $(document).ready(function() {
             if (!data || !Array.isArray(data.event) || !data.event.length) return;
             var statusEl = document.querySelector('#events .home-event-status');
             if (statusEl) {
-                var latest = data.event[0];
-                statusEl.innerHTML = '<span aria-hidden="true" style="background:#10b981;"></span> ' +
-                    data.event.length + (data.event.length === 1 ? ' upcoming event: ' : ' upcoming events · Next: ') +
-                    $('<div>').text(latest.Title + (latest.Location ? ' (' + latest.Location + ')' : '')).html();
+                statusEl.style.display = 'none';
+            }
+
+            var listEl = document.getElementById('home_events_list');
+            if (listEl) {
+                var regs = Array.isArray(data['event-registration']) ? data['event-registration'] : [];
+                var escHtml = function(str) { return $('<div>').text(str || '').html(); };
+                listEl.innerHTML = data.event.slice(0, 6).map(function(ev) {
+                    var regCount = regs.filter(function(r) { return Number(r.Event_Id) === Number(ev.Event_ID); }).length;
+                    var dateText = ev.Start_At ? String(ev.Start_At).slice(0, 16) : 'Upcoming';
+                    var rawDesc = String(ev.Description || '');
+                    var imgMatch = rawDesc.match(/\[IMAGE:([^\]]+)\]/);
+                    var imageUrl = imgMatch ? imgMatch[1].trim() : null;
+                    var cleanDesc = rawDesc.replace(/\s*\[IMAGE:[^\]]+\]/g, '').trim();
+                    var imageHtml = imageUrl
+                        ? '<div style="margin: -4px -4px 12px -4px; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8d8; background: #f3f5e9;">' +
+                              '<img src="' + escHtml(imageUrl) + '" alt="' + escHtml(ev.Title) + '" onclick="magnify(this.src, \'' + escHtml(ev.Title).replace(/'/g, "\\'") + '\')" style="width: 100%; height: 170px; object-fit: cover; display: block; cursor: pointer;">' +
+                          '</div>'
+                        : '';
+                    return '<div style="background: #fafbf5; border: 1px solid #e2e8d8; border-radius: 16px; padding: 14px 16px;">' +
+                        imageHtml +
+                        '<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">' +
+                            '<span style="font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #78639d; background: #efeafa; padding: 3px 8px; border-radius: 6px;">' + escHtml(ev.Event_Type || 'Community Care') + '</span>' +
+                            '<span style="font-size: 11px; color: #306044; font-weight: 700;">' + escHtml(ev.Status || 'Upcoming') + '</span>' +
+                        '</div>' +
+                        '<h3 style="font-size: 15.5px; font-weight: 800; color: #254331; margin: 0 0 6px 0; line-height: 1.3;">' + escHtml(ev.Title) + '</h3>' +
+                        '<p style="font-size: 12.5px; color: #697461; margin: 0 0 10px 0; line-height: 1.45;">' + escHtml(cleanDesc || 'Join our campus event for children and volunteers.') + '</p>' +
+                        '<div style="font-size: 11.5px; color: #57733d; display: flex; flex-wrap: wrap; gap: 10px; border-top: 1px solid #e9eee0; padding-top: 8px;">' +
+                            '<span><i class="fa-solid fa-location-dot"></i> ' + escHtml(ev.Location || 'HopeHaven Campus') + '</span>' +
+                            '<span><i class="fa-regular fa-clock"></i> ' + escHtml(dateText) + '</span>' +
+                            '<span><i class="fa-solid fa-users"></i> ' + regCount + '/' + escHtml(ev.Capacity || 30) + ' spots</span>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
             }
         })
         .catch(function() {});
