@@ -1,7 +1,7 @@
 /*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
 .admin-provision-hero {
-  background: linear-gradient(135deg, #1e2230 0%, #111827 100%);
+  background: #242735;
   border-radius: var(--radius-lg);
   padding: 30px 32px;
   color: #ffffff;
@@ -10,20 +10,12 @@
   align-items: center;
   gap: 24px;
   margin-bottom: 28px;
-  box-shadow: 0 10px 30px rgba(18, 20, 29, 0.15);
+  box-shadow: 0 10px 24px rgba(18, 20, 29, 0.12);
   position: relative;
   overflow: hidden;
 }
 .admin-provision-hero::before {
-  content: '';
-  position: absolute;
-  top: -50px;
-  right: -50px;
-  width: 200px;
-  height: 200px;
-  background: radial-gradient(circle, rgba(255, 44, 90, 0.25) 0%, transparent 70%);
-  border-radius: 50%;
-  pointer-events: none;
+  display: none;
 }
 .hero-main-title {
   font-size: 24px;
@@ -61,7 +53,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary), #eb1e4b);
+  background: #374d36;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -69,7 +61,7 @@
   font-weight: var(--tw-font-weight-bold, 700);
   font-size: 16px;
   color: #fff;
-  box-shadow: 0 4px 14px rgba(255, 44, 90, 0.4);
+  box-shadow: none;
 }
 .hero-auth-meta .meta-label {
   font-size: 11px;
@@ -523,7 +515,7 @@
   line-height: 1.45;
 }
 .seal-card {
-  background: linear-gradient(145deg, #f8fafc, #edf2f7);
+  background: #f4f5ef;
   border: 1.5px dashed #cbd5e1;
   border-radius: var(--radius-lg);
   padding: 22px;
@@ -798,7 +790,7 @@
   }
 }
 .voucher-header {
-  background: linear-gradient(135deg, #1e2230, #0f172a);
+  background: #242735;
   color: #ffffff;
   padding: 24px 28px;
   position: relative;

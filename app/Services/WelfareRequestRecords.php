@@ -314,7 +314,9 @@ class WelfareRequestRecords
     {
         return [
             'approval-history' => [
-                ['Approval_Id' => 1, 'Decision' => 'Approved', 'Decision_Date' => '2026-11-20 10:30:00', 'User_Id' => 1, 'Request_Id' => 2],
+                ['Approval_Id' => 1, 'Decision' => 'Director Approved', 'Decision_Date' => '2026-11-20 09:30:00', 'User_Id' => 3, 'Request_Id' => 2],
+                ['Approval_Id' => 2, 'Decision' => 'Admin Approved', 'Decision_Date' => '2026-11-20 10:30:00', 'User_Id' => 1, 'Request_Id' => 2],
+                ['Approval_Id' => 3, 'Decision' => 'Director Approved', 'Decision_Date' => '2026-11-20 11:00:00', 'User_Id' => 3, 'Request_Id' => 3],
             ],
             'inventory' => [
                 ['Item_Id' => 1, 'Name' => 'Beras 10KG', 'Quantity' => 50, 'Minimum_Stock' => 10, 'Orphanage_Id' => 1, 'Category_Id' => null],
@@ -344,10 +346,10 @@ class WelfareRequestRecords
                 ['User_Id' => 4, 'Username' => 'staff02', 'Role' => 'Staff'],
             ],
             'welfare-request' => [
-                ['Request_Id' => 1, 'Request_Date' => '2026-11-19 09:30:00', 'Status' => 'Pending', 'Orphanage_Id' => 1, 'User_Id' => 2],
+                ['Request_Id' => 1, 'Request_Date' => '2026-11-19 09:30:00', 'Status' => 'Pending Director', 'Orphanage_Id' => 1, 'User_Id' => 2],
                 ['Request_Id' => 2, 'Request_Date' => '2026-11-19 09:30:00', 'Status' => 'Approved', 'Orphanage_Id' => 2, 'User_Id' => 3],
-                ['Request_Id' => 3, 'Request_Date' => '2026-11-19 09:30:00', 'Status' => 'Pending', 'Orphanage_Id' => 1, 'User_Id' => 4],
-                ['Request_Id' => 4, 'Request_Date' => '2026-11-19 09:35:00', 'Status' => 'Pending', 'Orphanage_Id' => 1, 'User_Id' => 2],
+                ['Request_Id' => 3, 'Request_Date' => '2026-11-19 09:30:00', 'Status' => 'Pending Admin', 'Orphanage_Id' => 1, 'User_Id' => 4],
+                ['Request_Id' => 4, 'Request_Date' => '2026-11-19 09:35:00', 'Status' => 'Pending Director', 'Orphanage_Id' => 1, 'User_Id' => 2],
             ],
         ];
     }

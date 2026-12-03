@@ -28,7 +28,7 @@
             </span>
         </div>
         <h1 class="hero-title">
-            Welcome on duty, <span class="accent-name" style="color: #059669;">Nurse Mary</span> 👋
+            Welcome on duty, <span class="accent-name" style="color: #059669;">Nurse Mary</span>
         </h1>
         <p class="hero-sub">
             <strong>Morning Shift (08:00–16:00)</strong> · <strong>Alpha & Beta Rooms</strong> · <span data-child-count>4</span> children
@@ -500,9 +500,9 @@
                         <i class="fas fa-smile"></i> General Mood & Nutrition Intake *
                     </label>
                     <select id="vitals_mood" class="staff-input-control" required>
-                        <option value="cheerful_normal">🟢 Cheerful & Ate Complete Meal</option>
-                        <option value="mild_fatigue">🟡 Mild Fatigue / Needs Afternoon Rest</option>
-                        <option value="reduced_appetite">🔴 Reduced Appetite / Active Medical Watch</option>
+                        <option value="cheerful_normal">Normal - Cheerful & Ate Complete Meal</option>
+                        <option value="mild_fatigue">Observe - Mild Fatigue / Needs Afternoon Rest</option>
+                        <option value="reduced_appetite">Priority - Reduced Appetite / Active Medical Watch</option>
                     </select>
                 </div>
 

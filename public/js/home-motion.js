@@ -65,9 +65,9 @@
         items.forEach((item, index) => {
             const focused = item.element.contains(document.activeElement);
             const progress = focused ? 1 : clamp((height * .96 - positions[index]) / (height * .38));
-            item.y = Number(((1 - progress) * 48).toFixed(2));
-            item.element.style.translate = '0 ' + item.y.toFixed(2) + 'px';
-            item.element.style.opacity = String(.3 + progress * .7);
+            item.y = Math.round((1 - progress) * 48);
+            item.element.style.translate = item.y === 0 ? item.translate : '0 ' + item.y + 'px';
+            item.element.style.opacity = progress === 1 ? item.opacity : String(.3 + progress * .7);
         });
         if (photo) photo.style.scale = String(1 + heroProgress * .09);
         heroLayers.forEach(layer => {
@@ -104,7 +104,7 @@
             #rightMap :is(h2, h4, p, .hero-tag, .map-live-tag, .nearest-bar-content),
             .studio-values > span,
             :is(#programs, #work, #bio, #contact) :is(.section-header, p),
-            .program-card h3, .gallery-badge, .stat-box > *,
+            .program-card h3, .stat-box > *,
             #inner_table td:not(:has(.social)), #footer > div:first-child
         `);
         observeText();

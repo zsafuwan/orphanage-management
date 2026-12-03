@@ -37,9 +37,8 @@
     <div style="display: flex; align-items: center; gap: 10px;">
         <i class="fas fa-shield-alt" style="font-size: 18px; color: #2563eb;"></i>
         <div>
-            <strong>Approval Rules:</strong>
-            Staff duty members originate welfare aid requests. 
-            <strong style="color: #059669;">Sister Grace (Orphanage Executive Director)</strong> holds the exclusive authority to approve funding payment or draw central warehouse inventory.
+            <strong>Approval Flow:</strong>
+            1. Staff submits request &rarr; 2. <strong style="color: #2f6145;">Director (Sister Sarah)</strong> approves to forward to Admin or rejects &rarr; 3. <strong style="color: #059669;">Admin (Sister Grace)</strong> makes the final decision &rarr; 4. Decision displays here for Staff and Director.
         </div>
     </div>
     <span class="badge badge-info" style="font-size: 11px;">Viewing as Nurse Mary</span>
@@ -49,62 +48,65 @@
 <div class="metrics-grid" style="margin-bottom: 24px;">
     <div class="metric-card">
         <div class="metric-header">
-            <span class="metric-label">My Submitted Requests</span>
+            <span class="metric-label">Submitted Requests</span>
             <div class="metric-icon" style="background: rgba(37, 99, 235, 0.12); color: #2563eb;">
                 <i class="fas fa-file-invoice"></i>
             </div>
         </div>
-        <div class="metric-val" id="kpi_staff_total_requests">5 Requests</div>
+        <div class="metric-val" id="kpi_staff_total_requests">0 Requests</div>
         <div class="metric-sub">Logged across residential wards</div>
     </div>
 
     <div class="metric-card">
         <div class="metric-header">
-            <span class="metric-label">Awaiting Admin Approval</span>
+            <span class="metric-label">Pending Director Review</span>
             <div class="metric-icon" style="background: rgba(245, 158, 11, 0.12); color: #f59e0b;">
                 <i class="fas fa-hourglass-half"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #d97706;" id="kpi_staff_pending_requests">2 Pending</div>
-        <div class="metric-sub">Under Sister Grace's executive review</div>
+        <div class="metric-val" style="color: #d97706;" id="kpi_staff_pending_director">0 Pending</div>
+        <div class="metric-sub">Awaiting Sister Sarah's review</div>
     </div>
 
     <div class="metric-card">
         <div class="metric-header">
-            <span class="metric-label">Authorized & Funded</span>
+            <span class="metric-label">Sent to Admin</span>
+            <div class="metric-icon" style="background: rgba(139, 92, 246, 0.12); color: #8b5cf6;">
+                <i class="fas fa-paper-plane"></i>
+            </div>
+        </div>
+        <div class="metric-val" style="color: #2563eb;" id="kpi_staff_pending_admin">0 With Admin</div>
+        <div class="metric-sub">Director approved, awaiting Admin</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-header">
+            <span class="metric-label">Approved by Admin</span>
             <div class="metric-icon" style="background: rgba(16, 185, 129, 0.12); color: #10b981;">
                 <i class="fas fa-check-circle"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #059669;" id="kpi_staff_approved_requests">2 Approved</div>
-        <div class="metric-sub">Budgets disbursed or items issued</div>
-    </div>
-
-    <div class="metric-card">
-        <div class="metric-header">
-            <span class="metric-label">Review Turnaround</span>
-            <div class="metric-icon" style="background: rgba(139, 92, 246, 0.12); color: #8b5cf6;">
-                <i class="fas fa-history"></i>
-            </div>
-        </div>
-        <div class="metric-val">~24 Hours</div>
-        <div class="metric-sub">Emergency cases fast-tracked in 2h</div>
+        <div class="metric-val" style="color: #059669;" id="kpi_staff_approved_requests">0 Approved</div>
+        <div class="metric-sub">Final Admin approval completed</div>
     </div>
 </div>
 
 <!-- Tabs Navigation -->
 <div class="tabs-container" style="margin-bottom: 20px;">
     <button class="tab-btn active" data-filter="all" onclick="filterStaffRequestsByTab('all', this)">
-        <i class="fas fa-list-alt"></i> All Requests (<span id="count_tab_all">5</span>)
+        <i class="fas fa-list-alt"></i> All Requests (<span id="count_tab_all">0</span>)
+    </button>
+    <button class="tab-btn" data-filter="Pending Director Approval" onclick="filterStaffRequestsByTab('Pending Director Approval', this)">
+        <i class="fas fa-clock"></i> Pending Director (<span id="count_tab_pending_director">0</span>)
     </button>
     <button class="tab-btn" data-filter="Pending Admin Approval" onclick="filterStaffRequestsByTab('Pending Admin Approval', this)">
-        <i class="fas fa-clock"></i> Awaiting Admin Approval (<span id="count_tab_pending">2</span>)
+        <i class="fas fa-paper-plane"></i> Sent to Admin (<span id="count_tab_pending">0</span>)
     </button>
     <button class="tab-btn" data-filter="Approved" onclick="filterStaffRequestsByTab('Approved', this)">
-        <i class="fas fa-check-double"></i> Approved by Sister Grace (<span id="count_tab_approved">2</span>)
+        <i class="fas fa-check-double"></i> Approved by Admin (<span id="count_tab_approved">0</span>)
     </button>
-    <button class="tab-btn" data-filter="Rejected" onclick="filterStaffRequestsByTab('Rejected', this)">
-        <i class="fas fa-times-circle"></i> Denied / Needs Revision (<span id="count_tab_rejected">1</span>)
+    <button class="tab-btn" data-filter="rejected_any" onclick="filterStaffRequestsByTab('rejected_any', this)">
+        <i class="fas fa-times-circle"></i> Rejected (<span id="count_tab_rejected">0</span>)
     </button>
 </div>
 
@@ -136,7 +138,7 @@
 </div>
 
 <!-- Staff Requests Cards Container -->
-<div id="staff_requests_container" class="staff-support-cards" aria-label="Staff support requests">
+<div id="staff_requests_container" class="support-cards-grid" aria-label="Staff support requests">
     <!-- Populated dynamically by JavaScript -->
 </div>
 
@@ -148,7 +150,7 @@
         <div class="modal-header">
             <div>
                 <h3 class="modal-title">Submit Child Welfare Request</h3>
-                <p class="modal-sub">Originates from shift caregiver for administrative financial approval.</p>
+                <p class="modal-sub">Submitted requests go to the Director for review before reaching Admin.</p>
             </div>
             <button class="modal-close-btn" onclick="closeStaffWelfareModal('modal_staff_create_request')">&times;</button>
         </div>
@@ -184,7 +186,7 @@
             <div style="margin: 16px 0;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                     <label class="form-label" style="margin: 0;">
-                        <i class="fas fa-list-ul"></i> Itemized Expense Breakdown ($ USD) *
+                        <i class="fas fa-list-ul"></i> Itemized Expense Breakdown (RM) *
                     </label>
                     <button type="button" class="btn-outline btn-sm" onclick="addRequisitionItemRow()" style="font-size: 11px;">
                         <i class="fas fa-plus"></i> Add Item
@@ -194,14 +196,14 @@
                 <div id="requisition_items_container">
                     <div class="req-line-item-row" style="display: grid; grid-template-columns: 3fr 1fr auto; gap: 8px; margin-bottom: 8px;">
                         <input type="text" class="form-control line-item-name" placeholder="Item description (e.g. Optometry prescription frame)" value="Pediatric Anti-Reflective Frame" required>
-                        <input type="number" step="0.5" class="form-control line-item-cost" placeholder="Cost $" value="65.00" oninput="calculateRequisitionTotal()" required>
+                        <input type="number" step="0.5" class="form-control line-item-cost" placeholder="Cost (RM)" value="65.00" oninput="calculateRequisitionTotal()" required>
                         <button type="button" style="background: none; border: none; color: #ef4444; font-size: 18px; cursor: pointer;" onclick="$(this).closest('.req-line-item-row').remove(); calculateRequisitionTotal();">&times;</button>
                     </div>
                 </div>
 
                 <div style="display: flex; justify-content: space-between; align-items: center; background: #eff6ff; padding: 10px 14px; border-radius: 8px; border: 1px solid #bfdbfe; margin-top: 10px;">
                     <span style="font-size: 12px; font-weight: 700; color: #1e40af;">Total Estimated Request Budget:</span>
-                    <strong id="req_total_cost_preview" style="font-size: 16px; color: #2563eb;">$65.00 USD</strong>
+                    <strong id="req_total_cost_preview" style="font-size: 16px; color: #2563eb;">RM 65.00</strong>
                 </div>
             </div>
 
@@ -213,7 +215,7 @@
             <div class="modal-footer">
                 <button type="button" class="btn-outline" onclick="closeStaffWelfareModal('modal_staff_create_request')">Cancel</button>
                 <button type="submit" class="btn-primary" style="background: #2563eb; border-color: #2563eb;">
-                    <i class="fas fa-paper-plane"></i> Submit to Sister Grace for Approval
+                    <i class="fas fa-paper-plane"></i> Submit to Director for Review
                 </button>
             </div>
         </form>
@@ -223,6 +225,7 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('js/portal/expandable-support-card.js') }}?v={{ substr(hash_file('sha256', public_path('js/portal/expandable-support-card.js')), 0, 12) }}"></script>
 <script>
     let activeFilterTab = 'all';
 
@@ -245,7 +248,7 @@
         const html = `
             <div class="req-line-item-row" style="display: grid; grid-template-columns: 3fr 1fr auto; gap: 8px; margin-bottom: 8px;">
                 <input type="text" class="form-control line-item-name" placeholder="Item description" required>
-                <input type="number" step="0.5" class="form-control line-item-cost" placeholder="Cost $" value="30.00" oninput="calculateRequisitionTotal()" required>
+                <input type="number" step="0.5" class="form-control line-item-cost" placeholder="Cost (RM)" value="30.00" oninput="calculateRequisitionTotal()" required>
                 <button type="button" style="background: none; border: none; color: #ef4444; font-size: 18px; cursor: pointer;" onclick="$(this).closest('.req-line-item-row').remove(); calculateRequisitionTotal();">&times;</button>
             </div>
         `;
@@ -259,7 +262,7 @@
             const cost = parseFloat($(this).find('.line-item-cost').val()) || 0;
             total += cost;
         });
-        $('#req_total_cost_preview').text('$' + total.toFixed(2) + ' USD');
+        $('#req_total_cost_preview').text('RM ' + total.toFixed(2));
     }
 
     function renderStaffRequests() {
@@ -271,21 +274,31 @@
         const categoryFilter = $('#staff_req_category_filter').val() || 'all';
 
         // Update counts
-        const pendingCount = all.filter(r => r.status === 'Pending Admin Approval').length;
+        const pendingDirectorCount = all.filter(r => r.status === 'Pending Director Approval').length;
+        const pendingAdminCount = all.filter(r => r.status === 'Pending Admin Approval').length;
         const approvedCount = all.filter(r => r.status === 'Approved').length;
-        const rejectedCount = all.filter(r => r.status === 'Rejected').length;
+        const rejectedCount = all.filter(r => r.status === 'Rejected by Director' || r.status === 'Rejected by Admin' || r.status === 'Rejected').length;
 
         $('#count_tab_all').text(all.length);
-        $('#count_tab_pending').text(pendingCount);
+        $('#count_tab_pending_director').text(pendingDirectorCount);
+        $('#count_tab_pending').text(pendingAdminCount);
         $('#count_tab_approved').text(approvedCount);
         $('#count_tab_rejected').text(rejectedCount);
 
         $('#kpi_staff_total_requests').text(all.length + ' Requests');
-        $('#kpi_staff_pending_requests').text(pendingCount + ' Pending');
+        $('#kpi_staff_pending_director').text(pendingDirectorCount + ' Pending');
+        $('#kpi_staff_pending_admin').text(pendingAdminCount + ' With Admin');
         $('#kpi_staff_approved_requests').text(approvedCount + ' Approved');
 
         const filtered = all.filter(r => {
-            const matchesTab = activeFilterTab === 'all' || r.status === activeFilterTab;
+            let matchesTab = false;
+            if (activeFilterTab === 'all') {
+                matchesTab = true;
+            } else if (activeFilterTab === 'rejected_any') {
+                matchesTab = r.status === 'Rejected by Director' || r.status === 'Rejected by Admin' || r.status === 'Rejected';
+            } else {
+                matchesTab = r.status === activeFilterTab;
+            }
             const matchesSearch = !search || 
                 r.id.toLowerCase().includes(search) || 
                 r.title.toLowerCase().includes(search) || 
@@ -307,67 +320,68 @@
         } else {
             filtered.forEach(r => {
                 let statusBadge = '';
-                let decisionBanner = '';
 
-                if (r.status === 'Pending Admin Approval') {
-                    statusBadge = `<span class="req-status-pill status-pending-admin"><i class="fas fa-hourglass-half"></i> Pending Approval</span>`;
-                    decisionBanner = '';
-
+                if (r.status === 'Pending Director Approval') {
+                    statusBadge = `<span class="req-status-pill status-pending-admin"><i class="fas fa-hourglass-half" aria-hidden="true"></i> Pending Director Review</span>`;
+                } else if (r.status === 'Pending Admin Approval') {
+                    statusBadge = `<span class="req-status-pill status-forwarded-admin"><i class="fas fa-paper-plane" aria-hidden="true"></i> Sent to Admin</span>`;
                 } else if (r.status === 'Approved') {
-                    statusBadge = `<span class="req-status-pill status-approved-admin"><i class="fas fa-check-circle"></i> Approved</span>`;
-                    const dec = r.adminDecision || {};
-                    decisionBanner = `
-                        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 14px; margin-top: 14px; font-size: 12px; color: #166534;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                                <strong><i class="fas fa-stamp"></i> Authorized by ${escapeHtml(dec.approvedBy || 'Sister Grace')}</strong>
-                                <span style="font-family: monospace; font-size: 11px;">Ref: ${dec.disbursementRef || 'DISB-2026'} &bull; ${dec.decisionDate || 'Approved'}</span>
-                            </div>
-                            <div>Funding Allocated: <strong>${escapeHtml(dec.fundingSource || 'Orphanage Fund')}</strong></div>
-                            <div style="margin-top: 4px; font-style: italic;">"${escapeHtml(dec.remarks || 'Approved for payment.')}"</div>
-                        </div>
-                    `;
-                } else if (r.status === 'Rejected') {
-                    statusBadge = `<span class="req-status-pill status-rejected-admin"><i class="fas fa-times-circle"></i> Declined</span>`;
-                    const dec = r.adminDecision || {};
-                    decisionBanner = `
-                        <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 14px; margin-top: 14px; font-size: 12px; color: #991b1b;">
-                            <div style="font-weight: 700; margin-bottom: 4px;"><i class="fas fa-comment-slash"></i> Sister Grace's Assessment:</div>
-                            <div style="font-style: italic;">"${escapeHtml(dec.remarks || 'Declined based on institutional review.')}"</div>
-                        </div>
-                    `;
-                }
-
-                // Line items pill preview
-                let linesPreview = '';
-                if (r.lineItems && r.lineItems.length > 0) {
-                    linesPreview = '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">';
-                    r.lineItems.forEach(li => {
-                        linesPreview += `<span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 11.5px; color: #475569;">${escapeHtml(li.item)} ($${li.cost})</span>`;
-                    });
-                    linesPreview += '</div>';
+                    statusBadge = `<span class="req-status-pill status-approved-admin"><i class="fas fa-check-circle" aria-hidden="true"></i> Approved by Admin</span>`;
+                } else if (r.status === 'Rejected by Director') {
+                    statusBadge = `<span class="req-status-pill status-rejected-admin"><i class="fas fa-ban" aria-hidden="true"></i> Rejected by Director</span>`;
+                } else {
+                    statusBadge = `<span class="req-status-pill status-rejected-admin"><i class="fas fa-times-circle" aria-hidden="true"></i> Rejected by Admin</span>`;
                 }
 
                 html += `
-                    <article class="staff-support-card">
-                        <div class="support-card-status"><span class="support-card-id">${escapeHtml(r.id)}</span>${statusBadge}</div>
-                        <div class="support-card-urgency"><i class="fas ${r.urgency === 'Emergency' ? 'fa-bolt' : 'fa-clock'}" aria-hidden="true"></i> ${escapeHtml(r.urgency)} urgency</div>
-                        <h3>${escapeHtml(r.title)}</h3>
-                        <dl class="support-card-details">
-                            <div class="support-card-child"><dt>Child</dt><dd>${escapeHtml(r.beneficiaryName)} <span>${escapeHtml(r.beneficiaryId)}</span></dd></div>
-                            <div><dt>Category</dt><dd>${escapeHtml(r.category)}</dd></div>
-                            <div><dt>Orphanage</dt><dd>${escapeHtml(r.dorm)}</dd></div>
-                        </dl>
-                        <div class="support-card-budget"><span>Requested Amount</span><strong>$${Number(r.cost || 0).toFixed(2)} <small>USD</small></strong></div>
-                        <div class="support-card-reason"><h4>Reason</h4><p>${escapeHtml(r.justification)}</p></div>
-                        <div class="support-card-items">${linesPreview}</div>
-                        <div class="support-card-decision">${decisionBanner}</div>
-                        <footer class="support-card-footer"><span><i class="fas fa-user" aria-hidden="true"></i> ${escapeHtml(r.requestedBy)}</span><span><i class="fas fa-calendar-day" aria-hidden="true"></i> ${escapeHtml(r.requestedDate)}</span></footer>
+                    <article class="support-compact-card" data-support-card-id="${escapeHtml(r.id)}" role="button" tabindex="0" aria-label="${escapeHtml(r.title)} - View full request details">
+                        <div class="support-compact-top">
+                            <span class="support-card-id">${escapeHtml(r.id)}</span>
+                            ${statusBadge}
+                        </div>
+                        <h3 class="support-compact-title">${escapeHtml(r.title)}</h3>
+                        <div class="support-compact-meta">
+                            <span class="support-compact-child">${escapeHtml(r.beneficiaryName)}</span>
+                            <span class="support-compact-urgency ${r.urgency === 'Emergency' ? 'is-emergency' : ''}">
+                                <i class="fas ${r.urgency === 'Emergency' ? 'fa-bolt' : 'fa-clock'}" aria-hidden="true"></i> ${escapeHtml(r.urgency)}
+                            </span>
+                        </div>
+                        <div class="support-compact-footer">
+                            <strong class="support-compact-amount">RM ${Number(r.cost || 0).toFixed(2)}</strong>
+                            <span class="support-compact-hint">View details <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                        </div>
                     </article>
                 `;
             });
         }
 
-        $('#staff_requests_container').html(html);
+        const containerEl = document.getElementById('staff_requests_container');
+        if (containerEl) {
+            containerEl.innerHTML = html;
+            containerEl.querySelectorAll('.support-compact-card[data-support-card-id]').forEach(cardEl => {
+                const openHandler = () => {
+                    const ticketId = cardEl.getAttribute('data-support-card-id');
+                    const ticket = window.HopeHavenWelfareStore.getById(ticketId);
+                    if (ticket && window.HopeHavenExpandableSupportCard) {
+                        window.HopeHavenExpandableSupportCard.open(cardEl, ticket, { role: 'staff' });
+                    }
+                };
+                cardEl.addEventListener('click', openHandler);
+                cardEl.addEventListener('keydown', e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openHandler();
+                    }
+                });
+            });
+        }
+
+        if (window.HopeHavenExpandableSupportCard) {
+            window.HopeHavenExpandableSupportCard.refreshIfOpen(
+                id => window.HopeHavenWelfareStore.getById(id),
+                { role: 'staff' }
+            );
+        }
     }
 
     function populateChildSelect() {
@@ -437,9 +451,9 @@
         renderStaffRequests();
 
         showPortalToast(
-            `Welfare request #${newRequest.id} ($${totalCost.toFixed(2)}) submitted to Sister Grace for review!`,
+            `Welfare request #${newRequest.id} (RM ${totalCost.toFixed(2)}) submitted to Director for review.`,
             true,
-            'Welfare Request Originated',
+            'Support Request Registered',
             'Staff Caregiver Desk'
         );
     }

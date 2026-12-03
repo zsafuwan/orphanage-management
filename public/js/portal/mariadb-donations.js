@@ -10,7 +10,7 @@
         if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
         return (words[0] || 'DN').substring(0, 2).toUpperCase();
     };
-    const fmtMoney = val => '$' + (Number(val) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const fmtMoney = val => 'RM ' + (Number(val) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
     const api = async (url, payload) => {
         const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -106,7 +106,7 @@
                 staff: document.body?.dataset?.portalRole === 'director' ? 'Sister Sarah' : 'Nurse Mary',
                 notes: primaryItem
                     ? `${primaryItem.Item_name} (Qty: ${primaryItem.Quantity}${alloc ? ' · Allocated to Orphanage #' + alloc.Orphanage_Id : ''})`
-                    : 'Verified MariaDB contribution'
+                    : 'Verified contribution'
             };
         });
     }
@@ -155,7 +155,7 @@
 
         const setElText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
         if (enrichedDonations.length > 0) {
-            setElText('kpi_total_money_owned', fmtMoney(totalMoney) + ' USD');
+            setElText('kpi_total_money_owned', fmtMoney(totalMoney));
             setElText('kpi_total_donations_count', `${enrichedDonations.length} ${enrichedDonations.length === 1 ? 'Gift' : 'Gifts'}`);
             setElText('tab_donations_count', String(enrichedDonations.length));
         }
@@ -250,10 +250,10 @@
             cashLogList.innerHTML = enrichedDonations.map(c => `
                 <div style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 12px 16px; border-radius: 8px; border: 1px solid #e2e8f0;">
                     <div>
-                        <strong style="color: #0f172a; font-size: 13.5px;">${esc(c.donor)} &bull; ${fmtMoney(c.amount)} USD</strong>
+                        <strong style="color: #0f172a; font-size: 13.5px;">${esc(c.donor)} &bull; ${fmtMoney(c.amount)}</strong>
                         <div style="font-size: 11.5px; color: #64748b;">${esc(c.date)} &bull; Receipt ${esc(c.receiptNo)} &bull; Purpose: ${esc(c.fund)}</div>
                     </div>
-                    <span class="badge badge-success"><i class="fas fa-lock"></i> Saved in MariaDB</span>
+                    <span class="badge badge-success"><i class="fas fa-lock"></i> Verified</span>
                 </div>
             `).join('');
         }
@@ -280,7 +280,7 @@
                     </td>
                     <td><span class="badge ${d.type === 'Monetary' ? 'badge-success' : 'badge-warning'}">${esc(d.type)}</span></td>
                     <td>
-                        <strong style="color: #10b981; font-size: 15px;">${fmtMoney(d.amount)} USD</strong>
+                        <strong style="color: #10b981; font-size: 15px;">${fmtMoney(d.amount)}</strong>
                         <div style="font-size: 11px; color: #64748b;">${esc(d.rawType)}</div>
                     </td>
                     <td>
@@ -313,7 +313,7 @@
                     <span style="font-size: 12px; color: #14b8a6; font-weight: 600;">${esc(d.contact)}</span>
                     <div style="margin-top: 16px; font-size: 12px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
                         <div style="display: flex; justify-content: space-between;">
-                            <span>Lifetime Giving:</span> <strong style="color: #10b981;">${esc(d.total)} USD</strong>
+                            <span>Lifetime Giving:</span> <strong style="color: #10b981;">${esc(d.total)}</strong>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
                             <span>Contribution Count:</span> <strong>${esc(d.count)} Donations</strong>
@@ -343,7 +343,7 @@
                         </div>
                         <h4 style="font-size: 16px; font-weight: 800;">${esc(item ? item.Item_name : 'Donation Item #' + alloc.Donation_Item_Id)}</h4>
                         <p style="font-size: 12.5px; color: #64748b; margin-top: 4px;">
-                            ${don ? `Funded via ${fmtMoney(don.amount)} (${don.type}) from ${esc(don.donor)} (Receipt ${esc(don.receiptNo)}).` : 'Allocated from MariaDB donation item inventory.'}
+                            ${don ? `Funded via ${fmtMoney(don.amount)} (${don.type}) from ${esc(don.donor)} (Receipt ${esc(don.receiptNo)}).` : 'Allocated from donation item inventory.'}
                         </p>
                         <div style="background: #f8fafc; padding: 12px; border-radius: 6px; margin-top: 12px; font-size: 12px;">
                             <div>Target Orphanage ID: <strong>Orphanage #${esc(alloc.Orphanage_Id)}</strong></div>
@@ -391,7 +391,7 @@
                         <td><strong style="color: #059669; font-size: 14px;">${esc(amtStr)}</strong></td>
                         <td>${esc(d.rawType)}<br><span style="font-size: 11px; font-family: monospace; color: #475569;">#${esc(d.receiptNo)}</span></td>
                         <td>${esc(d.fund)} (Qty: ${esc(d.allocatedQty)})</td>
-                        <td>${esc(d.date)}<br><span style="font-size: 11px; color: #64748b;">MariaDB Ledger</span></td>
+                        <td>${esc(d.date)}<br><span style="font-size: 11px; color: #64748b;">Verified Ledger</span></td>
                         <td>
                             <button type="button" class="proof-pill-btn" onclick="openDonationProofModal('${esc(d.donor).replace(/'/g, "\\'")}', '${esc(amtStr)}', '${esc(d.channel).replace(/'/g, "\\'")}', '${esc(d.receiptNo).replace(/'/g, "\\'")}', '${esc(d.date)}', '${esc(d.fund).replace(/'/g, "\\'")}', 'Verified')">
                                 <i class="fas fa-file-pdf"></i> View Receipt
@@ -426,7 +426,7 @@
             if (strongs.length >= 5) {
                 strongs[0].textContent = item.receiptDate;
                 strongs[1].textContent = item.donor;
-                strongs[2].textContent = `${fmtMoney(item.amount)} USD`;
+                strongs[2].textContent = `${fmtMoney(item.amount)}`;
                 strongs[3].textContent = `${item.channel} (${item.type})`;
                 strongs[4].textContent = `${item.fund} (Qty: ${item.allocatedQty})`;
             }
@@ -444,7 +444,7 @@
             setTxt('receipt_modal_ref', `Receipt No: ${item.receiptNo}`);
             setTxt('receipt_modal_date', `Date: ${item.receiptDate}`);
             setTxt('receipt_modal_donor', item.donor);
-            setTxt('receipt_modal_amount', `${fmtMoney(item.amount)} USD`);
+            setTxt('receipt_modal_amount', `${fmtMoney(item.amount)}`);
             setTxt('receipt_modal_method', `${item.channel} (${item.type})`);
             setTxt('receipt_modal_fund', `${item.fund} (Allocated Qty: ${item.allocatedQty})`);
             setTxt('receipt_modal_staff', `${item.staff} (Orphanage Caregiver)`);
@@ -497,7 +497,7 @@
                 const rcpNo = res.receipt?.Receipt_reference || 'RCP';
                 form.reset();
                 window.closeStaffDonationModal?.('modal_staff_record_donation');
-                notify(`Contribution of ${fmtMoney(amount)} from ${donor} saved to MariaDB! Receipt #${rcpNo} generated.`, true);
+                notify(`Contribution of ${fmtMoney(amount)} from ${donor} saved. Receipt #${rcpNo} generated.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -545,7 +545,7 @@
                 const rcpNo = res.receipt?.Receipt_reference || 'RCP';
                 form.reset();
                 window.closeModal?.('modal_record_donation');
-                notify(`Donation of ${fmtMoney(amount)} saved to MariaDB! E-Receipt #${rcpNo} generated.`, true);
+                notify(`Donation of ${fmtMoney(amount)} saved. E-Receipt #${rcpNo} generated.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -586,7 +586,7 @@
                 form.reset();
                 window.closeStaffDonationModal?.('modal_register_donor');
                 window.closeModal?.('modal_register_donor');
-                notify(`Donor "${name}" saved to MariaDB!`, true);
+                notify(`Donor "${name}" saved.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -627,7 +627,7 @@
                     Quantity: 1,
                     Orphanage_Id: 1
                 });
-                notify(`Grant payment (${fmtMoney(amount)}) from ${grantor} saved to MariaDB (Receipt #${res.receipt?.Receipt_reference || 'RCP'})!`, true);
+                notify(`Grant payment (${fmtMoney(amount)}) from ${grantor} saved (Receipt #${res.receipt?.Receipt_reference || 'RCP'}).`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -652,7 +652,7 @@
                     Quantity: 1,
                     Orphanage_Id: 1
                 });
-                notify(`Donation of ${amountStr} from ${donorName} verified and saved to MariaDB!`, true);
+                notify(`Donation of ${amountStr} from ${donorName} verified and saved.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {

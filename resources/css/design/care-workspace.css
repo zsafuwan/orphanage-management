@@ -23,10 +23,10 @@
     --director-primary-hover: #194b3a;
     --director-primary-light: #edf4ec;
     --director-primary-border: #c8dbcc;
-    --director-gradient: linear-gradient(120deg, #245440, #36725a);
+    --director-gradient: #245440;
     --director-card-shadow: 0 8px 24px rgb(29 55 41 / 7%);
     --dir-prof-indigo: #356342;
-    --dir-prof-gradient: linear-gradient(120deg, #63844b, #345c3c);
+    --dir-prof-gradient: #345c3c;
     --dir-reg-indigo: #356342;
     --dir-reg-indigo-hover: #244c30;
     --dir-reg-indigo-light: #edf3e5;

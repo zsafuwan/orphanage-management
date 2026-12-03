@@ -63,6 +63,8 @@
                     <a href="#events">events</a>
                     <a href="#work">gallery</a>
                     <a href="#bio">our story</a>
+                    <a href="{{ route('volunteer.home') }}">volunteer</a>
+                    <a href="{{ route('donate') }}">donate</a>
                     <a href="#contact">contact</a>
 
                     @auth
@@ -75,8 +77,8 @@
                         </a>
                     @endauth
 
-                    <a href="#contact" class="nav-cta-btn">
-                        <i class="fas fa-heart"></i> Get Involved
+                    <a href="{{ route('donate') }}" class="nav-cta-btn">
+                        <i class="fas fa-heart"></i> Donate Now
                     </a>
                 </td>
             </tr>
@@ -95,7 +97,7 @@
             </p>
             <div class="hero-btn-group">
                 <a href="#programs" class="btn_one">See our programs <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
-                <a href="#contact" class="btn_two">Volunteer or donate <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                <a href="{{ route('donate') }}" class="btn_two">Donate online <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
 
             <table>
@@ -128,19 +130,27 @@
     </div>
     <section id="events" class="home-events" aria-labelledby="events-heading">
         <div class="home-event-card">
-            <div class="home-event-art" aria-hidden="true">
-                <span class="home-event-spark">✳</span>
-                <div class="home-event-calendar"><i class="fa-regular fa-calendar-days"></i><span>LET’S GET TOGETHER</span></div>
-                <span class="home-event-heart"><i class="fa-solid fa-heart"></i></span>
+            <div class="home-event-header">
+                <div class="home-event-copy">
+                    <span class="home-event-eyebrow">EVENTS</span>
+                    <h2 id="events-heading">Campus visits and events</h2>
+                    <p>Explore upcoming activities organized by our staff. Select an event to view full details.</p>
+                </div>
+                <div class="home-event-header-actions">
+                    <span id="home_events_counter" class="home-events-counter" hidden>1 / 1</span>
+                </div>
             </div>
-            <div class="home-event-copy">
-                <span class="home-event-eyebrow">EVENTS</span>
-                <h2 id="events-heading">Campus visits and events</h2>
-                <p>Join a weekend tutoring session or visit the home.</p>
-                <div class="home-event-status"><span aria-hidden="true"></span> No upcoming events yet</div>
-                <div id="home_events_list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 18px;"></div>
+            <div id="home_events_empty" class="home-event-status"><span aria-hidden="true"></span> No staff events published yet</div>
+            <div id="home_events_stage" class="home-events-stage" hidden>
+                <button type="button" id="home_events_prev" class="home-event-nav-btn is-prev" aria-label="Previous event">
+                    <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                </button>
+                <div id="home_events_viewport" class="home-events-viewport" aria-live="polite"></div>
+                <button type="button" id="home_events_next" class="home-event-nav-btn is-next" aria-label="Next event">
+                    <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                </button>
             </div>
-            <a href="{{ route('volunteer.register') }}" class="home-event-link">Join an event <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            <div id="home_events_dots" class="home-events-dots" role="tablist" aria-label="Select an event" hidden></div>
         </div>
     </section>
     <section id="rightMap" aria-labelledby="care-locations-heading">
@@ -253,28 +263,28 @@
         </div>
         <div id="photos">
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'STEM and reading classroom')" src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=800&q=80" alt="Education Classroom">
-                <span class="gallery-badge">Education & STEM</span>
+                <img onclick="magnify(this.src, 'Children learning with a teacher in a classroom')" src="{{ asset('images/gallery/classroom-learning.jpg') }}" alt="Children learning with a teacher in a classroom" loading="lazy">
+                <span class="gallery-badge">Classroom Learning</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Afternoon watercolor class')" src="https://images.unsplash.com/photo-1596495578065-6e0763fa1178?auto=format&fit=crop&w=800&q=80" alt="Creative Arts">
-                <span class="gallery-badge">Arts & Music</span>
+                <img onclick="magnify(this.src, 'Children and volunteers showing handmade masks during a craft session')" src="{{ asset('images/gallery/arts-crafts.jpg') }}" alt="Children and volunteers showing handmade masks during a craft session" loading="lazy">
+                <span class="gallery-badge">Arts & Crafts</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Weekend soccer practice')" src="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80" alt="Sports & Play">
-                <span class="gallery-badge">Recreation & Sports</span>
+                <img onclick="magnify(this.src, 'Children warming up together on an indoor futsal court')" src="{{ asset('images/gallery/sports-futsal.jpg') }}" alt="Children warming up together on an indoor futsal court" loading="lazy">
+                <span class="gallery-badge">Sports & Futsal</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Evening group study hall')" src="https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=800&q=80" alt="Group Study">
-                <span class="gallery-badge">Collaborative Study</span>
+                <img onclick="magnify(this.src, 'Children sharing snacks and drinks at the dining hall table')" src="{{ asset('images/gallery/shared-meals.jpg') }}" alt="Children sharing snacks and drinks at the dining hall table" loading="lazy">
+                <span class="gallery-badge">Shared Meals</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'High school graduation day')" src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80" alt="Academic Graduation">
-                <span class="gallery-badge">Graduation & Success</span>
+                <img onclick="magnify(this.src, 'Children harvesting fresh vegetables outdoors during a farm trip')" src="{{ asset('images/gallery/farm-outing.jpg') }}" alt="Children harvesting fresh vegetables outdoors during a farm trip" loading="lazy">
+                <span class="gallery-badge">Farm Outing</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Campus courtyard after school')" src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=800&q=80" alt="Joyful Moments">
-                <span class="gallery-badge">Family & Care</span>
+                <img onclick="magnify(this.src, 'Children relaxing together outdoors on the home lawn')" src="{{ asset('images/gallery/campus-life.jpg') }}" alt="Children relaxing together outdoors on the home lawn" loading="lazy">
+                <span class="gallery-badge">Campus Life</span>
             </div>
         </div>
     </div>
@@ -371,27 +381,37 @@
         @php
             $contactMembers = [
                 [
-                    'image' => 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&h=400&auto=format&fit=crop&crop=faces&q=85',
+                    'image' => null,
+                    'initials' => 'M1',
+                    'tone' => '#374d36',
                     'name' => 'Member One',
                     'email' => 'member1@hopehaven.org',
                 ],
                 [
-                    'image' => 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&auto=format&fit=crop&crop=faces&q=85',
+                    'image' => null,
+                    'initials' => 'M2',
+                    'tone' => '#3f4e63',
                     'name' => 'Member Two',
                     'email' => 'member2@hopehaven.org',
                 ],
                 [
-                    'image' => 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&auto=format&fit=crop&crop=faces&q=85',
+                    'image' => null,
+                    'initials' => 'M3',
+                    'tone' => '#5f527a',
                     'name' => 'Member Three',
                     'email' => 'member3@hopehaven.org',
                 ],
                 [
-                    'image' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=400&auto=format&fit=crop&crop=faces&q=85',
+                    'image' => null,
+                    'initials' => 'M4',
+                    'tone' => '#6b5d47',
                     'name' => 'Member Four',
                     'email' => 'member4@hopehaven.org',
                 ],
                 [
-                    'image' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&h=400&auto=format&fit=crop&crop=faces&q=85',
+                    'image' => null,
+                    'initials' => 'M5',
+                    'tone' => '#2f6145',
                     'name' => 'Member Five',
                     'email' => 'member5@hopehaven.org',
                 ],
@@ -402,7 +422,11 @@
             @foreach($contactMembers as $member)
                 <article class="contact-member-card">
                     <div class="contact-member-photo">
-                        <img src="{{ $member['image'] }}" alt="{{ $member['name'] }}" loading="lazy">
+                        @if(!empty($member['image']))
+                            <img src="{{ $member['image'] }}" alt="{{ $member['name'] }}" loading="lazy">
+                        @else
+                            <span class="contact-member-initials" style="background: {{ $member['tone'] }};" aria-hidden="true">{{ $member['initials'] }}</span>
+                        @endif
                     </div>
                     <h3 class="contact-member-name">{{ $member['name'] }}</h3>
                     <a class="contact-member-email" href="mailto:{{ $member['email'] }}">{{ $member['email'] }}</a>

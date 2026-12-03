@@ -11,7 +11,7 @@
 
 /* Authorizing Hero Banner */
 .dir-reg-hero {
-    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #4338ca 100%);
+    background: #243631;
     border-radius: var(--radius-lg);
     padding: 28px 32px;
     @apply tw:text-[#ffffff];
@@ -21,19 +21,11 @@
     @apply tw:relative;
     @apply tw:overflow-hidden;
     @apply tw:mb-[24px];
-    box-shadow: 0 10px 25px -5px rgba(30, 27, 75, 0.35);
+    box-shadow: 0 10px 24px -5px rgba(24, 38, 34, 0.22);
 }
 
 .dir-reg-hero::after {
-    content: '';
-    @apply tw:absolute;
-    @apply tw:right-[-40px];
-    @apply tw:top-[-40px];
-    @apply tw:w-[240px];
-    @apply tw:h-[240px];
-    background: radial-gradient(circle, rgba(99, 102, 241, 0.25) 0%, rgba(255, 255, 255, 0) 70%);
-    @apply tw:rounded-[50%];
-    @apply tw:pointer-events-none;
+    display: none;
 }
 
 .dir-reg-hero-badge {
@@ -83,7 +75,7 @@
     @apply tw:w-[44px];
     @apply tw:h-[44px];
     @apply tw:rounded-[50%];
-    background: linear-gradient(135deg, #6366f1, #4338ca);
+    background: #374d36;
     @apply tw:text-[#ffffff];
     @apply tw:text-[15px];
     @apply tw:font-extrabold;
@@ -246,7 +238,7 @@
 
 /* Badge Live Preview Card */
 .staff-badge-preview {
-    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+    background: #243631;
     border-radius: var(--radius-lg);
     @apply tw:p-[24px];
     @apply tw:text-[#ffffff];
@@ -286,7 +278,7 @@
     @apply tw:w-[58px];
     @apply tw:h-[58px];
     @apply tw:rounded-[50%];
-    background: linear-gradient(135deg, #10b981, #059669);
+    background: #2f6145;
     @apply tw:text-[#ffffff];
     @apply tw:text-[20px];
     @apply tw:font-extrabold;

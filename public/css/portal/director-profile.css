@@ -2,7 +2,7 @@
 @layer properties;
 :root {
   --dir-prof-indigo: #4f46e5;
-  --dir-prof-gradient: linear-gradient(135deg, #6366f1, #4338ca);
+  --dir-prof-gradient: #345c3c;
 }
 .dir-profile-hero {
   background: #ffffff;

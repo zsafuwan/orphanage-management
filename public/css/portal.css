@@ -316,7 +316,7 @@ body {
   flex: 1;
 }
 .page-header-card {
-  background: linear-gradient(135deg, rgba(255, 44, 90, 0.08) 0%, rgba(20, 184, 166, 0.05) 100%), #ffffff;
+  background: #ffffff;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   padding: 28px 32px;

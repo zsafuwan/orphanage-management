@@ -20,7 +20,7 @@
                 Welfare Requests & Request Approvals
             </h1>
             <p style="font-size: 13.5px; opacity: 0.92; margin: 0; line-height: 1.5;">
-                Request approval desk. Review, allocate fund funding, or decline welfare assistance requests submitted by duty caregivers and educational staff.
+                Review staff support requests after Director approval. Approve or reject forwarded requests; your final decision appears to both Director and Staff.
             </p>
         </div>
 
@@ -42,8 +42,8 @@
                 <i class="fas fa-clock"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #d97706;" id="kpi_admin_pending">2 Pending</div>
-        <div class="metric-sub">Submitted by staff for approval</div>
+        <div class="metric-val" style="color: #d97706;" id="kpi_admin_pending">0 Pending</div>
+        <div class="metric-sub">Forwarded by Director for Admin decision</div>
     </div>
 
     <div class="metric-card">
@@ -53,7 +53,7 @@
                 <i class="fas fa-dollar-sign"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #059669;" id="kpi_admin_approved_value">$1,021.00 USD</div>
+        <div class="metric-val" style="color: #059669;" id="kpi_admin_approved_value">RM 0.00</div>
         <div class="metric-sub">Allocated from healthcare & tuition funds</div>
     </div>
 
@@ -64,35 +64,35 @@
                 <i class="fas fa-truck-loading"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #2563eb;">2 Tickets</div>
-        <div class="metric-sub">Clinic scheduled or goods dispatched</div>
+        <div class="metric-val" style="color: #2563eb;" id="kpi_admin_approved_count">0 Tickets</div>
+        <div class="metric-sub">Approved by Admin for disbursement</div>
     </div>
 
     <div class="metric-card">
         <div class="metric-header">
-            <span class="metric-label">Decision Audit Trail</span>
+            <span class="metric-label">Director-Forwarded Total</span>
             <div class="metric-icon" style="background: rgba(139, 92, 246, 0.12); color: #8b5cf6;">
                 <i class="fas fa-history"></i>
             </div>
         </div>
-        <div class="metric-val" id="kpi_admin_total">5 Logged</div>
-        <div class="metric-sub">Fully audited institutional records</div>
+        <div class="metric-val" id="kpi_admin_total">0 Logged</div>
+        <div class="metric-sub">Requests received after Director approval</div>
     </div>
 </div>
 
 <!-- Tabs Navigation -->
 <div class="tabs-container" style="margin-bottom: 20px;">
     <button class="tab-btn active" data-filter="Pending Admin Approval" onclick="filterAdminRequestsByTab('Pending Admin Approval', this)">
-        <i class="fas fa-stamp"></i> Review & Approval Queue (<span id="admin_count_pending">2</span>)
+        <i class="fas fa-stamp"></i> Review & Approval Queue (<span id="admin_count_pending">0</span>)
     </button>
     <button class="tab-btn" data-filter="all" onclick="filterAdminRequestsByTab('all', this)">
-        <i class="fas fa-list-alt"></i> All Requests (<span id="admin_count_all">5</span>)
+        <i class="fas fa-list-alt"></i> All Forwarded (<span id="admin_count_all">0</span>)
     </button>
     <button class="tab-btn" data-filter="Approved" onclick="filterAdminRequestsByTab('Approved', this)">
-        <i class="fas fa-check-circle"></i> Approved Cases (<span id="admin_count_approved">2</span>)
+        <i class="fas fa-check-circle"></i> Approved (<span id="admin_count_approved">0</span>)
     </button>
-    <button class="tab-btn" data-filter="Rejected" onclick="filterAdminRequestsByTab('Rejected', this)">
-        <i class="fas fa-times-circle"></i> Declined / Revision (<span id="admin_count_rejected">1</span>)
+    <button class="tab-btn" data-filter="Rejected by Admin" onclick="filterAdminRequestsByTab('Rejected by Admin', this)">
+        <i class="fas fa-times-circle"></i> Rejected (<span id="admin_count_rejected">0</span>)
     </button>
 </div>
 
@@ -146,7 +146,7 @@
 
             <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px;">
                 <div style="font-size: 11px; color: #166534; font-weight: 700; text-transform: uppercase;">Request Total Amount</div>
-                <div style="font-size: 20px; font-weight: 800; color: #15803d;" id="approve_modal_cost">$117.00 USD</div>
+                <div style="font-size: 20px; font-weight: 800; color: #15803d;" id="approve_modal_cost">RM 117.00</div>
                 <div style="font-size: 12px; color: #166534; margin-top: 2px;" id="approve_modal_title">Secondary School Exam Review Books</div>
             </div>
 
@@ -162,8 +162,8 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label">Authorizing Official</label>
-                <input type="text" id="approve_admin_name" class="form-control" value="Sister Grace (Executive Director)" readonly style="background: #f1f5f9; font-weight: 700;">
+                <label class="form-label">Authorizing Admin</label>
+                <input type="text" id="approve_admin_name" class="form-control" value="Sister Grace (Orphanage Admin)" readonly style="background: #f1f5f9; font-weight: 700;">
             </div>
 
             <div class="form-group">
@@ -203,8 +203,8 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label">Declining Authority</label>
-                <input type="text" class="form-control" value="Sister Grace (Executive Director)" readonly style="background: #f1f5f9; font-weight: 700;">
+                <label class="form-label">Reviewing Admin</label>
+                <input type="text" id="reject_admin_name" class="form-control" value="Sister Grace (Orphanage Admin)" readonly style="background: #f1f5f9; font-weight: 700;">
             </div>
 
             <div class="modal-footer">
@@ -241,14 +241,16 @@
     function renderAdminRequests() {
         if (!window.HopeHavenWelfareStore) return;
 
-        const all = window.HopeHavenWelfareStore.getAll();
+        // Admin only receives requests after Director approval (Pending Admin Approval, Approved, Rejected by Admin)
+        const all = window.HopeHavenWelfareStore.getAll()
+            .filter(r => ['Pending Admin Approval', 'Approved', 'Rejected by Admin', 'Rejected'].includes(r.status));
         const search = ($('#admin_req_search').val() || '').toLowerCase().trim();
         const urgencyFilter = $('#admin_req_urgency_filter').val() || 'all';
         const categoryFilter = $('#admin_req_cat_filter').val() || 'all';
 
         const pendingList = all.filter(r => r.status === 'Pending Admin Approval');
         const approvedList = all.filter(r => r.status === 'Approved');
-        const rejectedList = all.filter(r => r.status === 'Rejected');
+        const rejectedList = all.filter(r => r.status === 'Rejected by Admin' || r.status === 'Rejected');
 
         $('#admin_count_all').text(all.length);
         $('#admin_count_pending').text(pendingList.length);
@@ -256,15 +258,18 @@
         $('#admin_count_rejected').text(rejectedList.length);
 
         $('#kpi_admin_pending').text(pendingList.length + ' Pending');
+        $('#kpi_admin_approved_count').text(approvedList.length + ' Tickets');
         $('#kpi_admin_total').text(all.length + ' Logged');
 
         // Sum approved aid value
         let approvedValue = 0;
         approvedList.forEach(r => approvedValue += (parseFloat(r.cost) || 0));
-        $('#kpi_admin_approved_value').text('$' + approvedValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD');
+        $('#kpi_admin_approved_value').text('RM ' + approvedValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
         const filtered = all.filter(r => {
-            const matchesTab = adminFilterTab === 'all' || r.status === adminFilterTab;
+            const matchesTab = adminFilterTab === 'all'
+                || r.status === adminFilterTab
+                || (adminFilterTab === 'Rejected by Admin' && r.status === 'Rejected');
             const matchesSearch = !search || 
                 r.id.toLowerCase().includes(search) || 
                 r.title.toLowerCase().includes(search) || 
@@ -281,7 +286,7 @@
                 <div class="portal-card" style="padding: 40px; text-align: center; color: #94a3b8;">
                     <i class="fas fa-check-circle" style="font-size: 32px; margin-bottom: 12px; color: #10b981;"></i>
                     <h4 style="font-size: 15px; color: #475569; margin-bottom: 4px;">Queue Clear</h4>
-                    <p style="font-size: 12.5px; margin: 0;">No welfare requests matching the selected filter criteria.</p>
+                    <p style="font-size: 12.5px; margin: 0;">Requests appear here only after the Director approves and forwards them to Admin.</p>
                 </div>
             `;
         } else {
@@ -291,34 +296,34 @@
                 let actionControls = '';
 
                 if (r.status === 'Pending Admin Approval') {
-                    statusBadge = `<span class="req-status-pill status-pending-admin"><i class="fas fa-clock"></i> Awaiting Your Decision</span>`;
+                    statusBadge = `<span class="req-status-pill status-pending-admin"><i class="fas fa-clock"></i> Director Approved · Awaiting Admin</span>`;
                     borderHighlight = 'border-left: 4px solid #f59e0b;';
                     actionControls = `
                         <div style="display: flex; gap: 8px;">
-                            <button class="btn-primary btn-sm" style="background: #10b981; border-color: #10b981;" onclick="openApproveModal('${r.id}')">
-                                <i class="fas fa-check"></i> Approve & Approve
+                            <button class="btn-primary btn-sm" style="background: #10b981; border-color: #10b981;" onclick="openApproveModal('${escapeHtml(r.id)}')">
+                                <i class="fas fa-check"></i> Approve Request
                             </button>
-                            <button class="btn-outline btn-sm" style="color: #ef4444; border-color: #ef4444;" onclick="openRejectModal('${r.id}')">
-                                <i class="fas fa-times"></i> Decline
+                            <button class="btn-outline btn-sm" style="color: #ef4444; border-color: #ef4444;" onclick="openRejectModal('${escapeHtml(r.id)}')">
+                                <i class="fas fa-times"></i> Reject
                             </button>
                         </div>
                     `;
                 } else if (r.status === 'Approved') {
-                    statusBadge = `<span class="req-status-pill status-approved-admin"><i class="fas fa-check-double"></i> Authorized by Sister Grace</span>`;
+                    statusBadge = `<span class="req-status-pill status-approved-admin"><i class="fas fa-check-double"></i> Approved by Admin</span>`;
                     borderHighlight = 'border-left: 4px solid #10b981;';
                     const dec = r.adminDecision || {};
                     actionControls = `
                         <div style="text-align: right;">
-                            <span class="badge badge-success"><i class="fas fa-lock"></i> Authorized & Budget Released</span>
-                            <div style="font-size: 11px; color: #64748b; font-family: monospace; margin-top: 4px;">Ref: ${dec.disbursementRef || 'DISB-2026'}</div>
+                            <span class="badge badge-success"><i class="fas fa-lock"></i> Approved & Shared</span>
+                            <div style="font-size: 11px; color: #64748b; font-family: monospace; margin-top: 4px;">Ref: ${escapeHtml(dec.disbursementRef || 'DISB-2026')}</div>
                         </div>
                     `;
-                } else if (r.status === 'Rejected') {
-                    statusBadge = `<span class="req-status-pill status-rejected-admin"><i class="fas fa-times-circle"></i> Declined</span>`;
+                } else {
+                    statusBadge = `<span class="req-status-pill status-rejected-admin"><i class="fas fa-times-circle"></i> Rejected by Admin</span>`;
                     borderHighlight = 'border-left: 4px solid #ef4444;';
                     actionControls = `
                         <div style="text-align: right;">
-                            <span class="badge badge-danger">Declined by Admin</span>
+                            <span class="badge badge-danger">Rejected by Admin</span>
                         </div>
                     `;
                 }
@@ -328,26 +333,35 @@
                 if (r.lineItems && r.lineItems.length > 0) {
                     linesPreview = '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">';
                     r.lineItems.forEach(li => {
-                        linesPreview += `<span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 11.5px; color: #475569;">&bull; ${escapeHtml(li.item)} ($${li.cost})</span>`;
+                        linesPreview += `<span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 11.5px; color: #475569;">&bull; ${escapeHtml(li.item)} (RM ${li.cost})</span>`;
                     });
                     linesPreview += '</div>';
                 }
 
-                // Decision remarks
+                // Director endorsement & Admin decision banners
                 let decisionBanner = '';
+                if (r.directorDecision) {
+                    const dd = r.directorDecision;
+                    decisionBanner += `
+                        <div style="background: #f4f7f2; border: 1px solid #d5e1cf; border-radius: 8px; padding: 10px 14px; margin-top: 12px; font-size: 12px; color: #2b4438;">
+                            <div><strong>Director Endorsement:</strong> ${escapeHtml(dd.reviewedBy)} &bull; ${escapeHtml(dd.decisionDate || '')}</div>
+                            <div style="margin-top: 3px; font-style: italic;">"${escapeHtml(dd.remarks)}"</div>
+                        </div>
+                    `;
+                }
                 if (r.adminDecision) {
                     const dec = r.adminDecision;
                     if (r.status === 'Approved') {
-                        decisionBanner = `
-                            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 10px 14px; margin-top: 12px; font-size: 12px; color: #166534;">
-                                <div><strong>Approved by:</strong> ${escapeHtml(dec.approvedBy)} &bull; <strong>Funding Source:</strong> ${escapeHtml(dec.fundingSource)}</div>
+                        decisionBanner += `
+                            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 12px; color: #166534;">
+                                <div><strong>Admin Decision (Approved):</strong> ${escapeHtml(dec.approvedBy)} &bull; <strong>Funding Source:</strong> ${escapeHtml(dec.fundingSource)}</div>
                                 <div style="margin-top: 3px; font-style: italic;">"${escapeHtml(dec.remarks)}"</div>
                             </div>
                         `;
-                    } else if (r.status === 'Rejected') {
-                        decisionBanner = `
-                            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 14px; margin-top: 12px; font-size: 12px; color: #991b1b;">
-                                <div><strong>Declined by:</strong> ${escapeHtml(dec.approvedBy)} &bull; <strong>Reason:</strong> ${escapeHtml(dec.remarks)}</div>
+                    } else if (r.status === 'Rejected by Admin' || r.status === 'Rejected') {
+                        decisionBanner += `
+                            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 12px; color: #991b1b;">
+                                <div><strong>Admin Decision (Rejected):</strong> ${escapeHtml(dec.approvedBy)} &bull; <strong>Reason:</strong> ${escapeHtml(dec.remarks)}</div>
                             </div>
                         `;
                     }
@@ -374,7 +388,7 @@
                                     <div><span style="color: #64748b;">Beneficiary:</span> <strong style="color: #0f172a;">${escapeHtml(r.beneficiaryName)} (${r.beneficiaryId})</strong></div>
                                     <div><span style="color: #64748b;">Category:</span> <strong>${escapeHtml(r.category)}</strong></div>
                                     <div><span style="color: #64748b;">Dorm:</span> <strong>${escapeHtml(r.dorm)}</strong></div>
-                                    <div><span style="color: #64748b;">Requested Budget:</span> <strong style="color: #059669; font-size: 14.5px;">$${parseFloat(r.cost).toFixed(2)} USD</strong></div>
+                                    <div><span style="color: #64748b;">Requested Budget:</span> <strong style="color: #059669; font-size: 14.5px;">RM ${parseFloat(r.cost).toFixed(2)}</strong></div>
                                 </div>
 
                                 <div style="font-size: 12.5px; color: #475569; background: #f8fafc; padding: 10px 14px; border-radius: 6px; border: 1px solid #e2e8f0; margin-top: 6px;">
@@ -403,7 +417,7 @@
 
         $('#approve_ticket_id').val(ticket.id);
         $('#approve_modal_sub').text(`Ticket ${ticket.id} · Beneficiary: ${ticket.beneficiaryName} (${ticket.dorm})`);
-        $('#approve_modal_cost').text(`$${parseFloat(ticket.cost).toFixed(2)} USD`);
+        $('#approve_modal_cost').text(`RM ${parseFloat(ticket.cost).toFixed(2)}`);
         $('#approve_modal_title').text(ticket.title);
 
         openAdminModal('modal_admin_approve');
@@ -425,15 +439,19 @@
         const remarks = $('#approve_remarks').val().trim();
         const adminName = $('#approve_admin_name').val();
 
-        window.HopeHavenWelfareStore.approveRequest(ticketId, adminName, fundSource, remarks);
+        const updated = window.HopeHavenWelfareStore.approveRequest(ticketId, adminName, fundSource, remarks);
+        if (!updated) {
+            showPortalToast('Director approval is required before Admin can approve this request.', false);
+            return;
+        }
         closeAdminModal('modal_admin_approve');
         renderAdminRequests();
 
         showPortalToast(
-            `Welfare Request #${ticketId} authorized & funded from ${fundSource}!`,
+            `Welfare Request #${ticketId} approved. Result published to Director and Staff.`,
             true,
             'Request Approved',
-            'Executive Approval'
+            'Admin Approval'
         );
     }
 
@@ -441,17 +459,21 @@
         e.preventDefault();
         const ticketId = $('#reject_ticket_id').val();
         const reason = $('#reject_reason').val().trim();
-        const adminName = 'Sister Grace (Executive Director)';
+        const adminName = $('#reject_admin_name').val() || 'Sister Grace (Orphanage Admin)';
 
-        window.HopeHavenWelfareStore.rejectRequest(ticketId, adminName, reason);
+        const updated = window.HopeHavenWelfareStore.rejectRequest(ticketId, adminName, reason);
+        if (!updated) {
+            showPortalToast('Director approval is required before Admin can review this request.', false);
+            return;
+        }
         closeAdminModal('modal_admin_reject');
         renderAdminRequests();
 
         showPortalToast(
-            `Welfare Request #${ticketId} declined. Feedback saved for staff.`,
+            `Welfare Request #${ticketId} rejected. Result published to Director and Staff.`,
             false,
-            'Request Declined',
-            'Executive Review'
+            'Request Rejected',
+            'Admin Review'
         );
     }
 

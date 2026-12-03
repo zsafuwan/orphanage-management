@@ -95,9 +95,9 @@
 }
 .requisition-actions-panel .btn-director-approve {
   color: #fff;
-  background: linear-gradient(135deg,#6355dc,#44349f);
-  border-color: #4a3da6;
-  box-shadow: 0 3px 0 #332779,0 5px 12px rgb(68 52 159 / 12%);
+  background: #483d78;
+  border-color: #3c3266;
+  box-shadow: 0 2px 0 #2e2652;
 }
 .requisition-actions-panel .btn-director-approve > i {
   background: rgb(255 255 255 / 16%);
@@ -124,9 +124,9 @@
 }
 .residential-actions-panel .residential-toolbar .btn-primary {
   color: white;
-  background: linear-gradient(135deg,#258361,#176047);
-  border-color: #19664b;
-  box-shadow: 0 3px 0 #104a35,0 5px 12px rgb(23 96 71 / 12%);
+  background: #266047;
+  border-color: #1e4f3a;
+  box-shadow: 0 2px 0 #173f2e;
 }
 .residential-actions-panel [onclick^="openStaffKeyPaperModal"] {
   background: #eef2ff;

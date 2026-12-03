@@ -9,7 +9,7 @@
 
 /* Hero Banner & Authorizer Context */
 .admin-provision-hero {
-    background: linear-gradient(135deg, #1e2230 0%, #111827 100%);
+    background: #242735;
     border-radius: var(--radius-lg);
     padding: 30px 32px;
     @apply tw:text-[#ffffff];
@@ -18,21 +18,13 @@
     @apply tw:items-center;
     @apply tw:gap-[24px];
     @apply tw:mb-[28px];
-    box-shadow: 0 10px 30px rgba(18, 20, 29, 0.15);
+    box-shadow: 0 10px 24px rgba(18, 20, 29, 0.12);
     @apply tw:relative;
     @apply tw:overflow-hidden;
 }
 
 .admin-provision-hero::before {
-    content: '';
-    @apply tw:absolute;
-    @apply tw:top-[-50px];
-    @apply tw:right-[-50px];
-    @apply tw:w-[200px];
-    @apply tw:h-[200px];
-    background: radial-gradient(circle, rgba(255, 44, 90, 0.25) 0%, transparent 70%);
-    @apply tw:rounded-[50%];
-    @apply tw:pointer-events-none;
+    display: none;
 }
 
 .hero-main-title {
@@ -72,14 +64,14 @@
     @apply tw:w-[44px];
     @apply tw:h-[44px];
     @apply tw:rounded-[50%];
-    background: linear-gradient(135deg, var(--primary), #eb1e4b);
+    background: #374d36;
     @apply tw:flex;
     @apply tw:items-center;
     @apply tw:justify-center;
     @apply tw:font-bold;
     @apply tw:text-[16px];
     @apply tw:text-[#fff];
-    box-shadow: 0 4px 14px rgba(255, 44, 90, 0.4);
+    box-shadow: none;
 }
 
 .hero-auth-meta .meta-label {
@@ -567,7 +559,7 @@
 
 /* Authorizer Seal Card */
 .seal-card {
-    background: linear-gradient(145deg, #f8fafc, #edf2f7);
+    background: #f4f5ef;
     border: 1.5px dashed #cbd5e1;
     border-radius: var(--radius-lg);
     @apply tw:p-[22px];
@@ -841,7 +833,7 @@
 }
 
 .voucher-header {
-    background: linear-gradient(135deg, #1e2230, #0f172a);
+    background: #242735;
     @apply tw:text-[#ffffff];
     padding: 24px 28px;
     @apply tw:relative;

@@ -18,15 +18,13 @@
         {bg: '#fce7f3', color: '#be185d'},
         {bg: '#ecfdf5', color: '#047857'}
     ];
-    const staffPhotos = [
-        'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&h=400&auto=format&fit=crop&crop=faces&q=85',
-        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&auto=format&fit=crop&crop=faces&q=85',
-        'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&auto=format&fit=crop&crop=faces&q=85'
-    ];
-    const volunteerPhotos = [
-        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=400&auto=format&fit=crop&crop=faces&q=85',
-        'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&h=400&auto=format&fit=crop&crop=faces&q=85'
-    ];
+    const avatarTones = ['#374d36', '#3f4e63', '#5f527a', '#6b5d47', '#2f6145'];
+    const monogramAvatar = (name, idx = 0) => {
+        const bg = avatarTones[Math.abs(idx) % avatarTones.length];
+        const text = initials(name);
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="${bg}"/><text x="80" y="92" text-anchor="middle" font-family="DM Sans, Arial, sans-serif" font-size="54" font-weight="700" fill="#f8f7f2">${text}</text></svg>`;
+        return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    };
 
     const api = async (url, payload) => {
         const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -223,7 +221,7 @@
             const totalCreds = staffQualList.length + trainingRecList.length;
             if (totalCreds > 0) {
                 metricCards[3].querySelector('.metric-val').textContent = `${totalCreds} Active`;
-                metricCards[3].querySelector('.metric-sub').textContent = 'Verified qualifications & trainings in MySQL';
+                metricCards[3].querySelector('.metric-sub').textContent = 'Verified qualifications & trainings';
             }
         }
 
@@ -257,7 +255,7 @@
                 const quals = getStaffQualifications(s.Staff_Id);
                 const trainings = getPersonTrainings(s.Staff_Id, null);
                 const duties = getStaffDuties(s.Staff_Id);
-                const photo = staffPhotos[idx % staffPhotos.length];
+                const photo = monogramAvatar(s.Name, idx);
                 const credLabel = quals[0]?.name || trainings[0]?.name || 'Verified Staff Record';
                 const tags = [
                     ...quals.map(q => q.name),
@@ -306,7 +304,7 @@
                 const hrs = attendances.reduce((sum, a) => sum + parseAttendanceHours(a.Activity), 0);
                 const trainings = getPersonTrainings(null, v.Volunteer_Id);
                 const events = getVolunteerEvents(v.Volunteer_Id);
-                const photo = volunteerPhotos[idx % volunteerPhotos.length];
+                const photo = monogramAvatar(v.Name, idx + 2);
                 const latestActivity = attendances[0] ? parseAttendanceParts(attendances[0].Activity).title : 'Community Volunteer Corps';
                 const tags = [
                     ...events.map(e => e.title),
@@ -492,7 +490,7 @@
                         <td style="font-size: 12px; color: #64748b;">${esc(att.Attendance_Date || today())}</td>
                         <td><span class="badge badge-success" style="font-weight: 800;">${esc(parsed.hours)} hrs</span></td>
                         <td>${esc(parsed.supervisor)}</td>
-                        <td style="font-style: italic; font-size: 12px; color: #64748b;">"Verified & saved in MySQL attendance log."</td>
+                        <td style="font-style: italic; font-size: 12px; color: #64748b;">"Verified attendance record."</td>
                     </tr>
                 `;
             }).join('');
@@ -762,7 +760,7 @@
                     <div class="sched-time">${esc(da?.Assignment_date || 'TODAY')}</div>
                     <div class="sched-content">
                         <div class="sched-title">${esc(d.Duty_name)}</div>
-                        <div class="sched-detail">Assigned to: ${esc(staff ? staff.Name : 'On-Duty Caregiver')} · Saved in MySQL</div>
+                        <div class="sched-detail">Assigned to: ${esc(staff ? staff.Name : 'On-Duty Caregiver')}</div>
                     </div>
                     <button class="sched-status-badge pending" style="border:none; cursor:pointer;" onclick="markTaskDone('${esc(itemId)}')">Pending</button>
                 `;
@@ -817,7 +815,7 @@
 
                 form.reset();
                 window.closeModal?.('modal_register_personnel');
-                notify(`${name} saved to MySQL (${classification})!`, true);
+                notify(`${name} saved (${classification}).`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -861,7 +859,7 @@
 
                 form.reset();
                 window.closeModal?.('modal_volunteer_hours');
-                notify(`Logged ${hours} hrs for ${volName} in MySQL!`, true);
+                notify(`Logged ${hours} hrs for ${volName}.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -913,7 +911,7 @@
 
                 form.reset();
                 window.closeModal?.('modal_assign_shift');
-                notify(`Duty shift "${dutyName}" saved to MySQL!`, true);
+                notify(`Duty shift "${dutyName}" saved.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -980,7 +978,7 @@
                 const modal = document.getElementById('modal_staff_onboarding_success');
                 if (modal) modal.classList.add('active');
 
-                notify(`Staff Caregiver ${name} (${newStaffId}) saved to MySQL & accredited!`, true);
+                notify(`Staff Caregiver ${name} (${newStaffId}) saved and accredited.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -1048,14 +1046,6 @@
 
     // Hook into imperative action functions across portal pages
     document.addEventListener('DOMContentLoaded', () => {
-        // Update database.js banner text to reflect both PostgreSQL and MySQL connections
-        setTimeout(() => {
-            const statusNotice = document.querySelector('.portal-content > p[role="status"]');
-            if (statusNotice && statusNotice.textContent.includes('PostgreSQL')) {
-                statusNotice.textContent = 'Child & care records save to local PostgreSQL, Inventory & Supplies save to remote PostgreSQL (10.213.198.128), Staff & Volunteers save to MySQL (10.213.198.141), and Donations save to MariaDB (10.213.198.163).';
-            }
-        }, 50);
-
         // Director Endorsement button inside #modal_staff_safeguarding_dossier
         window.endorseCaregiverCredentials = async function () {
             const staffName = window.activeStaffName || document.getElementById('dossier_staff_name')?.innerText?.trim() || 'Caregiver';
@@ -1068,7 +1058,7 @@
                     Training_Name: 'JKM Child Protection & PDRM Vetting',
                     Status: 'Certified'
                 });
-                notify(`Official Director Endorsement saved to MySQL for ${staffName}.`, true);
+                notify(`Official Director Endorsement saved for ${staffName}.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -1088,7 +1078,7 @@
                     Activity: `Director Approved Service (${hours} hrs · Signed: Sister Sarah)`,
                     Attendance_Date: today()
                 });
-                notify(`Verified and logged ${hours} volunteer hours in MySQL for ${name}.`, true);
+                notify(`Verified and logged ${hours} volunteer hours for ${name}.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -1111,7 +1101,7 @@
                         Duty_name: `${title.trim()} (${time.trim()})`.slice(0, 100),
                         Assignment_date: today()
                     });
-                    notify(`Added "${title.trim()}" to MySQL duty schedule!`, true);
+                    notify(`Added "${title.trim()}" to duty schedule.`, true);
                     broadcastSync();
                     await db.refresh();
                 } catch (err) {
@@ -1130,7 +1120,7 @@
                         Duty_name: taskText.trim().slice(0, 100),
                         Assignment_date: today()
                     });
-                    notify(`Task "${taskText.trim()}" saved to MySQL duty table!`, true);
+                    notify(`Task "${taskText.trim()}" saved.`, true);
                     broadcastSync();
                     await db.refresh();
                 } catch (err) {

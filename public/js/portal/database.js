@@ -218,7 +218,7 @@
             // A successful write is reported even if a subsequent refresh fails.
             form.reset(); modal.classList.remove('active');
             window.closeModal?.(modal.id); window.closeStaffModal?.(modal.id);
-            notify('Record saved to PostgreSQL.', true);
+            notify('Record saved.', true);
             await db.refresh();
         } catch (error) { notify(error.message); }
         finally { delete form.dataset.saving; if (button) button.disabled = false; }
@@ -240,15 +240,6 @@
         finally { input.disabled=false; input.value=''; }
     });
     document.addEventListener('DOMContentLoaded', () => {
-        const notice = document.createElement('p');
-        notice.setAttribute('role','status'); notice.style.cssText='padding:12px;background:#eef2e5;border-radius:8px;margin-bottom:16px';
-        notice.textContent = 'Child and care records save to PostgreSQL through the existing forms. Volunteer, staff, donation, inventory and welfare-request tools remain browser-only demos. Fields marked unavailable have no matching column.';
-        document.querySelector('.portal-content')?.prepend(notice);
-        Object.keys(handlers).forEach(id => {
-            const modal = document.getElementById(id); if (!modal) return;
-            const info = document.createElement('p'); info.textContent='Only enabled fields are saved. Additional details require matching database columns.'; info.style.cssText='padding:12px;color:#52613e';
-            modal.querySelector('form')?.prepend(info);
-        });
         const unavailable = ['update_grade_standing','director_edu_remark'];
         unavailable.forEach(id => {
             const field = document.getElementById(id); if (!field) return;

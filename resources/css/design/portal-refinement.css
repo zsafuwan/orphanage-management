@@ -391,3 +391,90 @@
     width: auto;
     flex-shrink: 0;
 }
+
+/*! From Uiverse.io by tarantino421 - https://uiverse.io/tarantino421/evil-squid-86
+    MIT License, Copyright (c) tarantino421 (Kostya) */
+.care-workspace .sidebar-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #f8f9f5;
+    border: 1px solid #e6e8df;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.care-workspace .sidebar-toggle-btn:hover {
+    background: #eef2e7;
+    border-color: #d5dec8;
+}
+.care-workspace .sidebar-toggle-btn:has(.sidebar-burger-input:focus-visible) {
+    outline: 2px solid #71915f;
+    outline-offset: 2px;
+}
+.care-workspace .sidebar-burger {
+    --size: 1.3rem;
+    --clr: var(--role-ink, #33533b);
+    width: var(--size);
+    height: calc(0.7 * var(--size));
+    cursor: pointer;
+    position: relative;
+    display: block;
+}
+.care-workspace .sidebar-burger .sidebar-burger-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+}
+.care-workspace .sidebar-burger span {
+    display: block;
+    position: absolute;
+    width: 100%;
+    border-radius: 0.5rem;
+    border: 1.5px solid var(--clr);
+    background-color: var(--clr);
+    transition: 0.15s ease-in-out;
+}
+.care-workspace .sidebar-burger span:nth-of-type(1) {
+    top: 0;
+    right: 0;
+    transform-origin: right center;
+}
+.care-workspace .sidebar-burger span:nth-of-type(2) {
+    top: 50%;
+    transform: translateY(-50%);
+}
+.care-workspace .sidebar-burger span:nth-of-type(3) {
+    top: 100%;
+    right: 0;
+    transform-origin: right center;
+    transform: translateY(-100%);
+}
+.care-workspace .sidebar-burger .sidebar-burger-input:checked ~ span:nth-of-type(1) {
+    transform: translateY(-30%) rotate(40deg);
+    width: 50%;
+    top: 50%;
+}
+.care-workspace .sidebar-burger .sidebar-burger-input:checked ~ span:nth-of-type(3) {
+    transform: translateY(-70%) rotate(-40deg);
+    width: 50%;
+    top: 50%;
+}
+.care-workspace .portal-main {
+    transition: margin-left 0.3s ease, width 0.3s ease;
+}
+@media (min-width: 993px) {
+    .care-workspace.sidebar-collapsed .portal-sidebar {
+        transform: translateX(-100%);
+    }
+    .care-workspace.sidebar-collapsed .portal-main {
+        width: 100%;
+        margin-left: 0;
+    }
+}

@@ -8,7 +8,7 @@
 
 /* Profile Header Card */
 .profile-hero-card {
-    background: linear-gradient(135deg, rgba(255, 44, 90, 0.07) 0%, rgba(139, 92, 246, 0.06) 50%, rgba(20, 184, 166, 0.05) 100%), #ffffff;
+    background: #ffffff;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
     @apply tw:p-[32px];
@@ -19,15 +19,7 @@
 }
 
 .profile-hero-card::after {
-    content: '';
-    @apply tw:absolute;
-    @apply tw:top-[-60px];
-    @apply tw:right-[-60px];
-    @apply tw:w-[220px];
-    @apply tw:h-[220px];
-    @apply tw:rounded-[50%];
-    background: radial-gradient(circle, rgba(255, 44, 90, 0.08) 0%, transparent 70%);
-    @apply tw:pointer-events-none;
+    display: none;
 }
 
 .profile-hero-content {
@@ -55,14 +47,14 @@
     @apply tw:w-[96px];
     @apply tw:h-[96px];
     @apply tw:rounded-[50%];
-    background: linear-gradient(135deg, var(--primary) 0%, #ec4899 100%);
+    background: #374d36;
     @apply tw:text-[#ffffff];
     @apply tw:flex;
     @apply tw:items-center;
     @apply tw:justify-center;
     @apply tw:text-[34px];
     @apply tw:font-extrabold;
-    box-shadow: 0 10px 25px rgba(255, 44, 90, 0.3);
+    box-shadow: none;
     border: 4px solid #ffffff;
 }
 
@@ -424,7 +416,7 @@
     @apply tw:items-center;
     @apply tw:justify-between;
     @apply tw:gap-[16px];
-    background: linear-gradient(to right, #f8fafc, #ffffff);
+    background: #f8f9f5;
 }
 
 .address-map-icon {

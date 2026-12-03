@@ -301,12 +301,7 @@
   color: #52673e;
 }
 .care-workspace :is(.adminator-hero,.director-hero-card)::after {
-  width: 160px;
-  height: 160px;
-  border: 1px solid #72885825;
-  background: repeating-linear-gradient(45deg,transparent,transparent 9px,#72885815 9px,#72885815 10px);
-  border-radius: 28px;
-  transform: rotate(18deg);
+  display: none;
 }
 .care-workspace :is(.subsystem-pill,.staff-inv-badge,.staff-subsystem-pill,.hero-role-pill) {
   border-radius: 30px;
@@ -711,6 +706,40 @@
   height: 100%;
   object-fit: cover;
   display: block;
+}
+.care-home .contact-member-initials {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-family: 'Bricolage Grotesque', 'DM Sans', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #f8f7f2;
+  letter-spacing: -0.02em;
+}
+.care-workspace .avatar-monogram {
+  display: inline-grid;
+  place-items: center;
+  color: #f8f7f2;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
+}
+.care-home #rightImage {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 20px;
+  padding: 36px 26px 26px;
+  background: #dfe6d4 url('https://www.caringliving.my/wp-content/uploads/elementor/thumbs/Malay_Kids-op0vyulggmlcmo77ulabnakjed96d4emq0zfbau94o.jpg') center / cover no-repeat;
+}
+.care-home .studio-photo-sticker {
+  right: 18px;
+  top: 22px;
 }
 .care-home .contact-member-name {
   margin: 0 0 3px;

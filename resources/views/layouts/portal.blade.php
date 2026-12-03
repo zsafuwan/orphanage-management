@@ -48,7 +48,7 @@
             <div>
                 <div class="sidebar-brand">
                     <a href="{{ route('home') }}" class="brand-link" title="Return to Homepage">
-                        <div class="brand-icon" style="{{ $isDirector ? 'background: linear-gradient(135deg, #6366f1, #4338ca); box-shadow: 0 6px 16px rgba(99, 102, 241, 0.35);' : '' }}">
+                        <div class="brand-icon" style="{{ $isDirector ? 'background: #374d36;' : '' }}">
                             <i class="{{ $isDirector ? 'fas fa-crown' : 'fas fa-heart' }}"></i>
                         </div>
                         <div>
@@ -70,6 +70,11 @@
                         <a href="{{ route('director.inventory-requests') }}" class="nav-item {{ request()->routeIs('director.inventory-requests*') ? 'active' : '' }}">
                             <i class="fas fa-boxes-packing"></i>
                             <span>Inventory & Supplies</span>
+                        </a>
+
+                        <a href="{{ route('director.welfare-requests') }}" class="nav-item {{ request()->routeIs('director.welfare-requests*') ? 'active' : '' }}">
+                            <i class="fas fa-hand-holding-heart"></i>
+                            <span>Staff Support Requests</span>
                         </a>
 
                         <a href="{{ route('director.medical-records') }}" class="nav-item {{ request()->routeIs('director.medical-records*') ? 'active' : '' }}">
@@ -163,7 +168,7 @@
                 </div>
                 @if($isDirector)
                     <a href="{{ route('director.profile') }}" class="user-profile-badge" style="text-decoration: none; color: inherit; display: flex; width: 100%; transition: opacity 0.2s;" title="View Profile">
-                        <div class="user-avatar" style="background: linear-gradient(135deg, #6366f1, #4338ca);">
+                        <div class="user-avatar" style="background: #3f4e63;">
                             SS
                         </div>
                         <div>
@@ -173,7 +178,7 @@
                     </a>
                 @elseif($isStaff)
                     <a href="{{ route('staff.profile') }}" class="user-profile-badge" style="text-decoration: none; color: inherit; display: flex; width: 100%; transition: opacity 0.2s;" title="View Profile & Duty Status">
-                        <div class="user-avatar" style="background: linear-gradient(135deg, #10b981, #059669);">
+                        <div class="user-avatar" style="background: #2f6145;">
                             NM
                         </div>
                         <div>
@@ -200,9 +205,16 @@
             <!-- Topbar Header -->
             <header class="portal-topbar">
                 <div class="topbar-left">
-                    <button type="button" class="mobile-menu-btn" id="mobile_sidebar_toggle" aria-label="Open navigation" aria-controls="care-navigation" aria-expanded="false">
-                        <i class="fas fa-bars"></i>
-                    </button>
+                    <!-- From Uiverse.io by tarantino421 - https://uiverse.io/tarantino421/evil-squid-86
+                         MIT License, Copyright (c) tarantino421 (Kostya) -->
+                    <label class="sidebar-toggle-btn" id="mobile_sidebar_toggle" for="sidebar_burger_toggle" title="Toggle sidebar navigation">
+                        <span class="sidebar-burger">
+                            <input type="checkbox" id="sidebar_burger_toggle" class="sidebar-burger-input" aria-label="Toggle sidebar navigation" aria-controls="care-navigation" aria-expanded="true">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </span>
+                    </label>
                     <div class="breadcrumb-tag">
                         <a href="{{ $isDirector ? route('director.dashboard') : ($isStaff ? route('dashboard.staff') : route('dashboard')) }}">
                             <i class="fas fa-home"></i> {{ $isDirector ? 'Director Portal' : ($isStaff ? 'Staff Portal' : 'Admin Portal') }}
@@ -305,15 +317,15 @@
 
                     @if($isDirector)
                         <a href="{{ route('director.profile') }}" class="topbar-user-link {{ request()->routeIs('director.profile*') ? 'active' : '' }}" title="Director Profile">
-                            <span class="topbar-avatar" style="background: linear-gradient(135deg, #6366f1, #4338ca);">SS</span>
+                            <span class="topbar-avatar" style="background: #3f4e63;">SS</span>
                             <span class="topbar-username">Sister Sarah</span>
-                            <span class="topbar-role-badge" style="background: rgba(99, 102, 241, 0.12); color: #4338ca; border-color: rgba(99, 102, 241, 0.25);">Director</span>
+                            <span class="topbar-role-badge" style="background: #edf0f4; color: #3f4e63; border-color: #d6dde6;">Director</span>
                         </a>
                     @elseif($isStaff)
                         <a href="{{ route('staff.profile') }}" class="topbar-user-link {{ request()->routeIs('profile*') || request()->routeIs('staff.profile*') ? 'active' : '' }}" title="My Staff Profile & Duty Status">
-                            <span class="topbar-avatar" style="background: linear-gradient(135deg, #10b981, #059669);">NM</span>
+                            <span class="topbar-avatar" style="background: #2f6145;">NM</span>
                             <span class="topbar-username">Nurse Mary</span>
-                            <span class="topbar-role-badge" style="background: rgba(16, 185, 129, 0.12); color: #059669; border-color: rgba(16, 185, 129, 0.25);">Staff</span>
+                            <span class="topbar-role-badge" style="background: #eaf2ec; color: #2f6145; border-color: #cee0d3;">Staff</span>
                         </a>
                     @else
                         <a href="{{ route('profile') }}" class="topbar-user-link {{ request()->routeIs('profile*') || request()->routeIs('staff.profile*') ? 'active' : '' }}" title="My Profile & Security">

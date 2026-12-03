@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BillplzPaymentController;
 use App\Http\Controllers\CareRecordController;
 use App\Http\Controllers\DevelopmentRevisionController;
 use App\Http\Controllers\DonationRecordController;
@@ -61,7 +62,12 @@ if (app()->environment('local')) {
 }
 
 Route::view('/', 'home')->name('home');
+Route::view('/volunteer', 'volunteer-home')->name('volunteer.home');
 Route::view('/volunteer/register', 'volunteer-register')->name('volunteer.register');
+Route::get('/donate', [BillplzPaymentController::class, 'showDonateForm'])->name('donate');
+Route::post('/payments/billplz/bills', [BillplzPaymentController::class, 'createBill'])->name('billplz.create');
+Route::post('/payments/billplz/callback', [BillplzPaymentController::class, 'callback'])->name('billplz.callback');
+Route::get('/payments/billplz/redirect', [BillplzPaymentController::class, 'redirect'])->name('billplz.redirect');
 
 Route::view('/dashboard', 'portal.dashboard')->name('dashboard');
 Route::view('/dashboard/admin', 'portal.dashboard')->name('dashboard.admin');
@@ -101,6 +107,7 @@ Route::prefix('director')->name('director.')->group(function () {
     Route::view('/', 'portal.director.dashboard')->name('dashboard');
     Route::view('/dashboard', 'portal.director.dashboard')->name('dashboard.index');
     Route::view('/inventory-requests', 'portal.director.inventory-requests')->name('inventory-requests');
+    Route::view('/welfare-requests', 'portal.director.welfare-requests')->name('welfare-requests');
     Route::view('/medical-records', 'portal.director.medical-records')->name('medical-records');
     Route::view('/children-education', 'portal.director.children-education')->name('children-education');
     Route::view('/staff-volunteers', 'portal.director.staff-volunteers')->name('staff-volunteers');

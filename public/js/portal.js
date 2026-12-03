@@ -77,25 +77,48 @@ $(document).ready(function() {
         else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
-    // 1. Mobile Sidebar Toggle
-    $("#mobile_sidebar_toggle").on("click", function() {
-        $(".portal-sidebar").toggleClass("open");
-        $(this).attr("aria-expanded", $(".portal-sidebar").hasClass("open") ? "true" : "false");
+    // 1. Sidebar Toggle Switch (Mobile Drawer + Desktop Collapse)
+    const isMobileViewport = () => window.matchMedia("(max-width: 992px)").matches;
+    const syncSidebarToggleState = () => {
+        const toggleInput = document.getElementById("sidebar_burger_toggle");
+        if (!toggleInput) return;
+        if (isMobileViewport()) {
+            const isOpen = $(".portal-sidebar").hasClass("open");
+            toggleInput.checked = isOpen;
+            toggleInput.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        } else {
+            const isCollapsed = $("body").hasClass("sidebar-collapsed");
+            toggleInput.checked = isCollapsed;
+            toggleInput.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
+        }
+    };
+
+    $("#sidebar_burger_toggle").on("change", function() {
+        if (isMobileViewport()) {
+            $(".portal-sidebar").toggleClass("open", this.checked);
+            $(this).attr("aria-expanded", this.checked ? "true" : "false");
+        } else {
+            $("body").toggleClass("sidebar-collapsed", this.checked);
+            $(this).attr("aria-expanded", this.checked ? "false" : "true");
+        }
     });
 
     $(document).on("click", function(e) {
-        if (!$(e.target).closest(".portal-sidebar, #mobile_sidebar_toggle").length) {
+        if (isMobileViewport() && !$(e.target).closest(".portal-sidebar, #mobile_sidebar_toggle").length) {
             $(".portal-sidebar").removeClass("open");
-            $("#mobile_sidebar_toggle").attr("aria-expanded", "false");
+            $("#sidebar_burger_toggle").prop("checked", false).attr("aria-expanded", "false");
         }
     });
 
     $(document).on("keydown", function(e) {
-        if (e.key === "Escape" && $(".portal-sidebar").hasClass("open")) {
+        if (e.key === "Escape" && isMobileViewport() && $(".portal-sidebar").hasClass("open")) {
             $(".portal-sidebar").removeClass("open");
-            $("#mobile_sidebar_toggle").attr("aria-expanded", "false").trigger("focus");
+            $("#sidebar_burger_toggle").prop("checked", false).attr("aria-expanded", "false").trigger("focus");
         }
     });
+
+    $(window).on("resize", syncSidebarToggleState);
+    syncSidebarToggleState();
 
     // 2. Generic Tab Switching Logic
     $(".tab-btn[data-tab]").on("click", function() {
@@ -405,7 +428,7 @@ function handleDonationSubmit(event) {
             <td style="font-family: monospace; font-weight: 700;">${rcpNo}</td>
             <td><strong>${donor}</strong></td>
             <td><span class="badge badge-success">Monetary</span></td>
-            <td style="font-size: 15px; font-weight: 800; color: #10b981;">$${Number(amount).toLocaleString()} USD</td>
+            <td style="font-size: 15px; font-weight: 800; color: #10b981;">RM ${Number(amount).toLocaleString()}</td>
             <td><strong>${need}</strong></td>
             <td style="font-size: 12px; color: #64748b;">Today</td>
             <td><button class="btn-outline btn-sm" onclick="showPortalToast('E-Receipt ${rcpNo} sent to donor', true)"><i class="fas fa-print"></i> E-Receipt</button></td>
@@ -667,7 +690,7 @@ function handleDonationSubmit(event) {
                 `Child-Record-${child.id}-${child.name}.pdf`,
                 {
                     title: `OFFICIAL CHILD CARE DOSSIER: ${child.name}`,
-                    subtitle: 'Child Welfare, Education & Clinical Record (PostgreSQL)',
+                    subtitle: 'Child Welfare, Education & Clinical Record',
                     refCode: `WARD-${child.id}`,
                     sections: [
                         {
@@ -772,7 +795,7 @@ function handleDonationSubmit(event) {
                             rows: [
                                 ['Total Registered Children', String(children.length)],
                                 ['Report Scope', 'Full Residential Medical, Allergy & Appointment Ledger'],
-                                ['Data Source', 'PostgreSQL Child Care & Medical Database']
+                                ['Data Source', 'Child Care & Medical Registry']
                             ]
                         },
                         {
@@ -852,7 +875,7 @@ function handleDonationSubmit(event) {
                 `Staff-Safeguarding-${name}.pdf`,
                 {
                     title: `STAFF SAFEGUARDING & VETTING DOSSIER: ${name}`,
-                    subtitle: 'JKM Child Protection & Caregiver Qualification Record (MySQL)',
+                    subtitle: 'JKM Child Protection & Caregiver Qualification Record',
                     refCode: `STF-VET-${staffRow?.Staff_Id || '101'}`,
                     sections: [
                         {
@@ -896,7 +919,7 @@ function handleDonationSubmit(event) {
                 'HopeHaven-Staff-Volunteer-Compliance-Ledger.pdf',
                 {
                     title: 'STAFF & VOLUNTEER SAFEGUARDING COMPLIANCE LEDGER',
-                    subtitle: 'JKM Regulatory Audit of Caregivers & Volunteer Corps (MySQL)',
+                    subtitle: 'JKM Regulatory Audit of Caregivers & Volunteer Corps',
                     refCode: 'HH-JKM-STAFF-2026',
                     sections: [
                         {
@@ -946,7 +969,7 @@ function handleDonationSubmit(event) {
         downloadDonationReceipt: function(info) {
             const ref = info?.receiptNo || 'RCP-2026-0881';
             const donor = info?.donor || 'Honored Benefactor';
-            const amount = info?.amount || '$5,000.00 USD';
+            const amount = info?.amount || 'RM 5,000.00';
             const date = info?.date || new Date().toLocaleDateString('en-CA');
             const method = info?.method || 'Direct Contribution';
             const purpose = info?.purpose || 'General Orphanage Child Welfare';
@@ -1028,7 +1051,7 @@ function handleDonationSubmit(event) {
                 receiptNo: ref,
                 date: strongs[0]?.textContent?.trim() || '2026-10-15',
                 donor: strongs[1]?.textContent?.trim() || 'The Meridian Heritage Foundation',
-                amount: strongs[2]?.textContent?.trim() || '$5,000.00 USD',
+                amount: strongs[2]?.textContent?.trim() || 'RM 5,000.00',
                 method: strongs[3]?.textContent?.trim() || 'Bank Wire Transfer',
                 purpose: strongs[4]?.textContent?.trim() || 'Higher Education & STEM Tutoring Fund',
                 receiver: 'Sister Grace (Orphanage Administrator)'
@@ -1048,16 +1071,16 @@ function handleDonationSubmit(event) {
                     const ref = rcp?.Receipt_reference || `RCP-${d.Donation_Id}`;
                     return [
                         `${idx + 1}. ${ref} (${d.Donation_Date || 'Recorded'})`,
-                        `Donor: ${donor ? donor.Donor_name : ('Donor #' + d.Donor_Id)} | Amount: $${Number(d.Amount || 0).toFixed(2)} | Type: ${d.Donation_Type || 'Monetary'}`
+                        `Donor: ${donor ? donor.Donor_name : ('Donor #' + d.Donor_Id)} | Amount: RM ${Number(d.Amount || 0).toFixed(2)} | Type: ${d.Donation_Type || 'Monetary'}`
                     ];
                 })
-                : [['Donation Ledger', 'All recorded contributions reconciled with MariaDB treasury.']];
+                : [['Donation Ledger', 'All recorded contributions reconciled with treasury.']];
 
             return triggerPdfDownload(
                 'HopeHaven-Donations-Fund-Ledger.pdf',
                 {
                     title: 'ORPHANAGE DONATIONS & GRANTS FUND LEDGER',
-                    subtitle: 'Official Treasury Inflow & LHDN Sec 44(6) Audit Report (MariaDB)',
+                    subtitle: 'Official Treasury Inflow & LHDN Sec 44(6) Audit Report',
                     refCode: 'HH-FUND-LEDGER-2026',
                     sections: [
                         {
@@ -1065,7 +1088,7 @@ function handleDonationSubmit(event) {
                             rows: [
                                 ['Total Registered Donors', String(donors.length || 6)],
                                 ['Total Recorded Contributions', String(donations.length || 8)],
-                                ['Database Source', 'MariaDB Donation & Treasury Ledger (iowrms_db)']
+                                ['Registry', 'HopeHaven Donation & Treasury Ledger']
                             ]
                         },
                         {
@@ -1090,9 +1113,9 @@ function handleDonationSubmit(event) {
                             heading: '1. Audited Cash Flow & Solvency Metrics',
                             rows: [
                                 ['Orphanage Facility', name],
-                                ['Total Cash Inflow (Receipts)', inflow || '$145,200'],
-                                ['Care & Facility Spending', outflow || '$98,400'],
-                                ['Net Cash Flow Surplus', net || '+$46,800'],
+                                ['Total Cash Inflow (Receipts)', inflow || 'RM 145,200'],
+                                ['Care & Facility Spending', outflow || 'RM 98,400'],
+                                ['Net Cash Flow Surplus', net || '+RM 46,800'],
                                 ['Solvency Reserve Cushion', solvency || '8.4 Months'],
                                 ['Regulatory Compliance', '100% Tax Deductible & State Welfare Audited']
                             ]
@@ -1120,13 +1143,13 @@ function handleDonationSubmit(event) {
                     refCode: 'HH-EXEC-2026',
                     sections: [
                         {
-                            heading: '1. Distributed Database Operations Summary',
+                            heading: '1. Operations Summary',
                             rows: [
-                                ['1. Child Care & Education (PostgreSQL)', `${children.length} Registered Resident Children`],
-                                ['2. Staff & Volunteers (MySQL)', `${(mysqlData.staff || []).length} Staff Caregivers | ${(mysqlData.volunteer || []).length} Active Volunteers`],
-                                ['3. Donations & Treasury (MariaDB)', `${(mariaData.donation || []).length} Contributions ($${totalDonations.toFixed(2)} Total) | ${(mariaData.donor || []).length} Donors`],
-                                ['4. Storeroom Inventory (PostgreSQL)', `${(invData.inventory || []).length} Inventory Items | ${(invData.supplier || []).length} Certified Suppliers`],
-                                ['5. Welfare Requests (SQL Server)', `${(sqlsrvData.requests || []).length} Welfare Request Tickets Tracked`]
+                                ['1. Child Care & Education', `${children.length} Registered Resident Children`],
+                                ['2. Staff & Volunteers', `${(mysqlData.staff || []).length} Staff Caregivers | ${(mysqlData.volunteer || []).length} Active Volunteers`],
+                                ['3. Donations & Treasury', `${(mariaData.donation || []).length} Contributions (RM ${totalDonations.toFixed(2)} Total) | ${(mariaData.donor || []).length} Donors`],
+                                ['4. Storeroom Inventory', `${(invData.inventory || []).length} Inventory Items | ${(invData.supplier || []).length} Certified Suppliers`],
+                                ['5. Welfare Requests', `${(sqlsrvData.requests || []).length} Welfare Request Tickets Tracked`]
                             ]
                         },
                         {
@@ -1136,7 +1159,7 @@ function handleDonationSubmit(event) {
                                     `${i + 1}. ${c.name} (#${c.id})`,
                                     `Orphanage: ${c.dorm || 'N/A'} | School: ${c.school || 'N/A'} | Condition: ${c.basicMedical?.condition || 'Healthy'}`
                                 ])
-                                : [['Roster Status', 'Connected to live PostgreSQL child care registry']]
+                                : [['Roster Status', 'Connected to child care registry']]
                         }
                     ]
                 },

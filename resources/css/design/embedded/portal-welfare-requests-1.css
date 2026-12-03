@@ -3,26 +3,18 @@
 /* Tailwind component source. Build with npm run build:design. */
 
         .admin-welfare-hero {
-            background: linear-gradient(135deg, #1e293b 0%, #334155 60%, #475569 100%);
+            background: #242f3e;
             @apply tw:text-[#ffffff];
             border-radius: var(--radius-md);
             padding: 24px 28px;
             @apply tw:mb-[24px];
-            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.18);
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
             @apply tw:relative;
             @apply tw:overflow-hidden;
         }
 
         .admin-welfare-hero::after {
-            content: '';
-            @apply tw:absolute;
-            @apply tw:top-[-20px];
-            @apply tw:right-[-20px];
-            @apply tw:w-[220px];
-            @apply tw:h-[220px];
-            background: radial-gradient(circle, rgba(59, 130, 246, 0.25) 0%, transparent 70%);
-            @apply tw:rounded-[50%];
-            @apply tw:pointer-events-none;
+            display: none;
         }
 
         .req-status-pill {

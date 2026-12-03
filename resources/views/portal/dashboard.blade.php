@@ -26,7 +26,7 @@
             </span>
         </div>
         <h1 class="hero-title">
-            Welcome back, <span class="accent-name">Sister Grace</span> 👋
+            Welcome back, <span class="accent-name">Sister Grace</span>
         </h1>
     </div>
     <div class="hero-actions">
@@ -97,7 +97,7 @@
                 <i class="fas fa-heart"></i> +28%
             </span>
         </div>
-        <div class="kpi-value">$10,280 USD</div>
+        <div class="kpi-value">RM 10,280</div>
         <div class="kpi-compare">
             <i class="fas fa-check-circle" style="color: #3b82f6;"></i> matching approved children budgets <span class="sep">·</span> 100% audited
         </div>
@@ -140,7 +140,7 @@
             <div>
                 <div class="s-title">Donations & Funds</div>
             </div>
-            <div class="s-meta"><i class="fas fa-donate"></i> $10.2k Inflows</div>
+            <div class="s-meta"><i class="fas fa-donate"></i> RM 10.2k Inflows</div>
         </a>
     </div>
 </div>
@@ -245,19 +245,19 @@
             <div class="stat-cell">
                 <div class="stat-cell-label">April Donations</div>
                 <div class="stat-cell-value">
-                    $10.2K <i class="fas fa-arrow-trend-up trend-up"></i>
+                    RM 10.2K <i class="fas fa-arrow-trend-up trend-up"></i>
                 </div>
             </div>
             <div class="stat-cell">
                 <div class="stat-cell-label">Support Payments</div>
                 <div class="stat-cell-value">
-                    $4.8K <i class="fas fa-arrow-trend-up trend-up"></i>
+                    RM 4.8K <i class="fas fa-arrow-trend-up trend-up"></i>
                 </div>
             </div>
             <div class="stat-cell">
                 <div class="stat-cell-label">Remaining Funds</div>
                 <div class="stat-cell-value">
-                    $5.4K <i class="fas fa-arrow-trend-up trend-up"></i>
+                    RM 5.4K <i class="fas fa-arrow-trend-up trend-up"></i>
                 </div>
             </div>
         </div>
@@ -303,7 +303,7 @@
             <li class="adminator-todo-item">
                 <div class="todo-left">
                     <input type="checkbox" class="todo-checkbox" id="td4" onchange="toggleTodo(this)">
-                    <label for="td4" class="todo-text">Issue official tax deductible receipts for Elena Rostova ($5,000)</label>
+                    <label for="td4" class="todo-text">Issue official tax deductible receipts for Elena Rostova (RM 5,000)</label>
                 </div>
                 <span class="todo-pill low">ROUTINE</span>
             </li>
@@ -344,31 +344,31 @@
                         <td><strong>Pediatric Dental Surgery</strong></td>
                         <td><span class="adminator-tag tag-new">Approved</span></td>
                         <td>Maya Cruz (10 yrs)</td>
-                        <td style="text-align: right; font-weight: 700; color: #10b981;">$850</td>
+                        <td style="text-align: right; font-weight: 700; color: #10b981;">RM 850</td>
                     </tr>
                     <tr>
                         <td><strong>High School Science Textbooks</strong></td>
                         <td><span class="adminator-tag tag-new">Dispatched</span></td>
                         <td>Marcus Aurelius (14 yrs)</td>
-                        <td style="text-align: right; font-weight: 700; color: #0284c7;">$320</td>
+                        <td style="text-align: right; font-weight: 700; color: #0284c7;">RM 320</td>
                     </tr>
                     <tr>
                         <td><strong>Pediatric Allergy Syrup & Drops</strong></td>
                         <td><span class="adminator-tag tag-used">In Transit</span></td>
                         <td>Chloe Bennett (7 yrs)</td>
-                        <td style="text-align: right; font-weight: 700; color: #b45309;">$145</td>
+                        <td style="text-align: right; font-weight: 700; color: #b45309;">RM 145</td>
                     </tr>
                     <tr>
                         <td><strong>Prescription Spectacles</strong></td>
                         <td><span class="adminator-tag tag-unavail">Pending Dir</span></td>
                         <td>Lucas Vance (12 yrs)</td>
-                        <td style="text-align: right; font-weight: 700; color: #b91c1c;">$210</td>
+                        <td style="text-align: right; font-weight: 700; color: #b91c1c;">RM 210</td>
                     </tr>
                     <tr>
                         <td><strong>Primary School Uniform Set</strong></td>
                         <td><span class="adminator-tag tag-new">Fulfilled</span></td>
                         <td>Maya Cruz (10 yrs)</td>
-                        <td style="text-align: right; font-weight: 700; color: #10b981;">$95</td>
+                        <td style="text-align: right; font-weight: 700; color: #10b981;">RM 95</td>
                     </tr>
                 </tbody>
             </table>
@@ -506,7 +506,7 @@
                     labels: ['Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'],
                     datasets: [
                         {
-                            label: 'Donations ($)',
+                            label: 'Donations (RM)',
                             data: [4200, 6800, 5100, 7400, 8900, 10280],
                             borderColor: '#3b82f6',
                             backgroundColor: 'rgba(59, 130, 246, 0.08)',
@@ -517,7 +517,7 @@
                             pointBackgroundColor: '#3b82f6'
                         },
                         {
-                            label: 'Direct Welfare Aid ($)',
+                            label: 'Direct Welfare Aid (RM)',
                             data: [3100, 4500, 3900, 4100, 4300, 4850],
                             borderColor: '#10b981',
                             backgroundColor: 'transparent',
@@ -559,7 +559,7 @@
                             },
                             ticks: {
                                 font: { family: "'Poppins', sans-serif", size: 10 },
-                                callback: function(value) { return '$' + value; }
+                                callback: function(value) { return 'RM ' + value; }
                             }
                         },
                         x: {

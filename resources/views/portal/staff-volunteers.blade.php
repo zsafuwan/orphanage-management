@@ -23,23 +23,13 @@
                 : 'Add staff and volunteers, track CPR and safeguarding expiry dates, and assign shifts.' }}
         </p>
     </div>
-    <div class="header-action-group">
-        @if($isStaff)
+    @if($isStaff)
+        <div class="header-action-group">
             <button class="btn-outline" onclick="openModal('modal_assign_shift')">
                 <i class="fas fa-exchange-alt"></i> Shift Handover Note
             </button>
-        @else
-            <button class="btn-primary" onclick="openModal('modal_register_personnel')">
-                <i class="fas fa-user-plus"></i> Add Staff or Volunteer
-            </button>
-            <button class="btn-outline" onclick="openModal('modal_volunteer_hours')">
-                <i class="fas fa-clock"></i> Log Volunteer Hours
-            </button>
-            <button class="btn-outline" onclick="openModal('modal_assign_shift')">
-                <i class="fas fa-calendar-alt"></i> Assign Shift
-            </button>
-        @endif
-    </div>
+        </div>
+    @endif
 </div>
 
 <!-- Metric KPI Cards -->
@@ -128,7 +118,7 @@
             <div class="child-profile-card">
                 <div>
                     <div class="card-top-info">
-                        <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&h=400&auto=format&fit=crop&crop=faces&q=85" class="avatar-large" alt="Sister Teresa">
+                        <div class="avatar-large avatar-monogram" style="background: #374d36;" aria-label="Sister Teresa Maria">TM</div>
                         <div style="text-align: right;">
                             <div style="margin-top: 4px;"><span class="badge badge-success">Cleared</span></div>
                         </div>
@@ -167,7 +157,7 @@
             <div class="child-profile-card">
                 <div>
                     <div class="card-top-info">
-                        <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&auto=format&fit=crop&crop=faces&q=85" class="avatar-large" alt="Brother Luke">
+                        <div class="avatar-large avatar-monogram" style="background: #3f4e63;" aria-label="Brother Luke Montgomery">LM</div>
                         <div style="text-align: right;">
                             <div style="margin-top: 4px;"><span class="badge badge-warning">CPR Renewal Due</span></div>
                         </div>
@@ -206,7 +196,7 @@
             <div class="child-profile-card">
                 <div>
                     <div class="card-top-info">
-                        <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&auto=format&fit=crop&crop=faces&q=85" class="avatar-large" alt="David Tan">
+                        <div class="avatar-large avatar-monogram" style="background: #5f527a;" aria-label="Mr. David Tan">DT</div>
                         <div style="text-align: right;">
                             <div style="margin-top: 4px;"><span class="badge badge-success">Cleared</span></div>
                         </div>
@@ -245,7 +235,7 @@
             <div class="child-profile-card">
                 <div>
                     <div class="card-top-info">
-                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=400&auto=format&fit=crop&crop=faces&q=85" class="avatar-large" alt="Elena Rostova">
+                        <div class="avatar-large avatar-monogram" style="background: #6b5d47;" aria-label="Elena Rostova">ER</div>
                         <div style="text-align: right;">
                             <span class="badge badge-info" style="background: rgba(255, 44, 90, 0.12); color: var(--primary);">Active Volunteer</span>
                             <div style="margin-top: 4px;"><span class="badge badge-success">148 Hours</span></div>
@@ -281,7 +271,7 @@
             <div class="child-profile-card">
                 <div>
                     <div class="card-top-info">
-                        <img src="https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&h=400&auto=format&fit=crop&crop=faces&q=85" class="avatar-large" alt="Dr. Kevin Zhao">
+                        <div class="avatar-large avatar-monogram" style="background: #2f6145;" aria-label="Dr. Kevin Zhao">KZ</div>
                         <div style="text-align: right;">
                             <span class="badge badge-info" style="background: rgba(255, 44, 90, 0.12); color: var(--primary);">Active Volunteer</span>
                             <div style="margin-top: 4px;"><span class="badge badge-success">84 Hours</span></div>

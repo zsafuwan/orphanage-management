@@ -8,16 +8,16 @@
     <script src="{{ asset('js/login.js') }}?v={{ substr(hash_file('sha256', public_path('js/login.js')), 0, 12) }}" defer></script>
 </head>
 <body>
-    <header class="login-header"><a class="login-brand" href="{{ route('home') }}"><span class="brand-heart" aria-hidden="true">♥</span>HopeHaven<span class="brand-dot">.</span></a><a class="home-link" href="{{ route('home') }}">Back to home <span aria-hidden="true">↗</span></a></header>
+    <header class="login-header"><a class="login-brand" href="{{ route('home') }}"><span class="brand-heart" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg></span>HopeHaven<span class="brand-dot">.</span></a><a class="home-link" href="{{ route('home') }}">Back to home <span aria-hidden="true">&rarr;</span></a></header>
     <main class="login-shell">
         <aside class="login-story" aria-label="Welcome to HopeHaven">
-            <span class="eyebrow">TOGETHER, FOR EVERY CHILD</span>
-            <div class="care-art" aria-hidden="true"><div class="art-orbit"></div><span class="art-spark">✳</span><div class="art-house"><span>♥</span></div><span class="art-note">A little care.<br>A brighter tomorrow.</span><span class="art-dot"></span></div>
-            <div class="story-copy"><h2>Good people.<br>Brighter futures.</h2><p>A shared space for the people who care.</p></div>
-            <div class="story-footer"><span class="care-mark" aria-hidden="true">✦</span> Small acts. Lasting change.</div>
+            <span class="eyebrow">HOPEHAVEN CARE PORTAL</span>
+            <div class="care-art" aria-hidden="true"><div class="art-orbit"></div><div class="art-house"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg></span></div><span class="art-note">Daily care<br>and clear records.</span><span class="art-dot"></span></div>
+            <div class="story-copy"><h2>One workspace for<br>staff and volunteers.</h2><p>Manage child welfare, shifts, inventory, and donations in one place.</p></div>
+            <div class="story-footer">HopeHaven Operations</div>
         </aside>
         <section class="login-panel" aria-labelledby="login-title">
-            <div class="panel-top"><span class="eyebrow">YOUR HOPEHAVEN ACCOUNT</span><span class="panel-flower" aria-hidden="true">✳</span></div>
+            <div class="panel-top"><span class="eyebrow">YOUR HOPEHAVEN ACCOUNT</span></div>
             <h1 id="login-title">Welcome back<span>.</span></h1>
             <p class="login-intro">A new day to make a difference.</p>
             <ul class="login-roles" aria-label="For all HopeHaven users"><li>Admin</li><li>Director</li><li>Staff</li><li>Volunteer</li></ul>

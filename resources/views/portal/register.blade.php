@@ -362,7 +362,7 @@
                     </td>
                     <td>
                         <div class="admin-profile-cell">
-                            <div class="admin-avatar" style="background: linear-gradient(135deg, #ff2c5a, #eb1e4b);">SG</div>
+                            <div class="admin-avatar" style="background: #374d36;">SG</div>
                             <div>
                                 <div class="admin-cell-name">Sister Grace</div>
                                 <div class="admin-cell-email">Founding Matron</div>
@@ -397,7 +397,7 @@
                     </td>
                     <td>
                         <div class="admin-profile-cell">
-                            <div class="admin-avatar" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8);">DK</div>
+                            <div class="admin-avatar" style="background: #3f4e63;">DK</div>
                             <div>
                                 <div class="admin-cell-name">David Kim</div>
                                 <div class="admin-cell-email">Infrastructure Lead</div>
@@ -432,7 +432,7 @@
                     </td>
                     <td>
                         <div class="admin-profile-cell">
-                            <div class="admin-avatar" style="background: linear-gradient(135deg, #10b981, #059669);">SJ</div>
+                            <div class="admin-avatar" style="background: #2f6145;">SJ</div>
                             <div>
                                 <div class="admin-cell-name">Sarah Jenkins</div>
                                 <div class="admin-cell-email">Welfare Director</div>
@@ -467,7 +467,7 @@
                     </td>
                     <td>
                         <div class="admin-profile-cell">
-                            <div class="admin-avatar" style="background: linear-gradient(135deg, #8b5cf6, #6d28d9);">MT</div>
+                            <div class="admin-avatar" style="background: #5f527a;">MT</div>
                             <div>
                                 <div class="admin-cell-name">Marcus Tan</div>
                                 <div class="admin-cell-email">Financial Controller</div>
@@ -767,7 +767,7 @@
                     '<td><span class="badge-admin-id"><i class="fas fa-id-badge"></i> ' + adminId + '</span></td>' +
                     '<td>' +
                         '<div class="admin-profile-cell">' +
-                            '<div class="admin-avatar" style="background: linear-gradient(135deg, #14b8a6, #0d9488);">' + initials + '</div>' +
+                            '<div class="admin-avatar" style="background: #355a53;">' + initials + '</div>' +
                             '<div>' +
                                 '<div class="admin-cell-name">' + fullName + '</div>' +
                                 '<div class="admin-cell-email">' + selectedDepartment + '</div>' +

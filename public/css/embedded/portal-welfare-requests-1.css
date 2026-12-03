@@ -1,25 +1,17 @@
 /*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
 .admin-welfare-hero {
-  background: linear-gradient(135deg, #1e293b 0%, #334155 60%, #475569 100%);
+  background: #242f3e;
   color: #ffffff;
   border-radius: var(--radius-md);
   padding: 24px 28px;
   margin-bottom: 24px;
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
   position: relative;
   overflow: hidden;
 }
 .admin-welfare-hero::after {
-  content: '';
-  position: absolute;
-  top: -20px;
-  right: -20px;
-  width: 220px;
-  height: 220px;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.25) 0%, transparent 70%);
-  border-radius: 50%;
-  pointer-events: none;
+  display: none;
 }
 .req-status-pill {
   display: inline-flex;

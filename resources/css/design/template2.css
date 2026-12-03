@@ -384,7 +384,7 @@ header table {
     min-height: calc(100vh - 140px);
     @apply tw:rounded-[24px];
     @apply tw:overflow-hidden;
-    background: linear-gradient(0deg, rgba(255, 44, 90, 0.72), rgba(255, 44, 90, 0.72)), url("https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80") center center;
+    background: #dfe6d4;
     background-size: cover;
     background-repeat: no-repeat;
     @apply tw:relative;
@@ -877,8 +877,7 @@ header table {
     @apply tw:absolute;
     @apply tw:bottom-[14px];
     @apply tw:left-[14px];
-    background: rgba(18, 20, 29, 0.82);
-    backdrop-filter: blur(8px);
+    background: rgba(18, 20, 29, 0.9);
     @apply tw:text-[#fff];
     padding: 6px 14px;
     @apply tw:rounded-[30px];
@@ -886,7 +885,7 @@ header table {
     @apply tw:font-semibold;
     @apply tw:tracking-[0.4px];
     @apply tw:pointer-events-none;
-    transition: 0.3s ease;
+    transition: background-color 0.3s ease;
 }
 
 .gallery-item:hover .gallery-badge {
@@ -954,7 +953,7 @@ header table {
 #sponsor {
     @apply tw:w-[92vw];
     padding: 8vh 4vw;
-    background: linear-gradient(180deg, #fff 0%, var(--light-bg) 100%);
+    background: var(--light-bg);
     @apply tw:rounded-[30px];
     margin: 4vh auto;
 }

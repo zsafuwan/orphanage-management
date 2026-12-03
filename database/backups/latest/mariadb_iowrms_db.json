@@ -1,7 +1,70 @@
 {
-    "donor": [],
-    "donation": [],
-    "donation-item": [],
-    "donation-allocation": [],
-    "donation-receipt": []
+    "donor": [
+        {
+            "Donor_Id": 1,
+            "Donor_name": "SAFUWAN",
+            "Contact_number": "+601775576859",
+            "Email": "zarulsafuwanzulkifli@gmail.com"
+        }
+    ],
+    "donation": [
+        {
+            "Donation_Id": 2,
+            "Donation_Date": "2026-12-03",
+            "Donation_Type": "Online (Billplz)",
+            "Amount": 100,
+            "Donor_Id": 1
+        },
+        {
+            "Donation_Id": 1,
+            "Donation_Date": "2026-12-03",
+            "Donation_Type": "Online (Billplz)",
+            "Amount": 50,
+            "Donor_Id": 1
+        }
+    ],
+    "donation-item": [
+        {
+            "Donation_Item_Id": 2,
+            "Item_name": "General Orphanage Welfare Fund",
+            "Quantity": 1,
+            "Donation_id": 2
+        },
+        {
+            "Donation_Item_Id": 1,
+            "Item_name": "General Orphanage Welfare Fund",
+            "Quantity": 1,
+            "Donation_id": 1
+        }
+    ],
+    "donation-allocation": [
+        {
+            "Allocation_Id": 2,
+            "Donation_Item_Id": 2,
+            "Orphanage_Id": 1,
+            "Allocation_date": "2026-12-03",
+            "Quantity_Allocated": 1
+        },
+        {
+            "Allocation_Id": 1,
+            "Donation_Item_Id": 1,
+            "Orphanage_Id": 1,
+            "Allocation_date": "2026-12-03",
+            "Quantity_Allocated": 1
+        }
+    ],
+    "donation-receipt": [
+        {
+            "Receipt_id": 2,
+            "Receipt_date": "2026-12-03",
+            "Receipt_reference": "BPZ-EF581FB754B55D84",
+            "Donation_Id": 2
+        },
+        {
+            "Receipt_id": 1,
+            "Receipt_date": "2026-12-03",
+            "Receipt_reference": "BPZ-365DDA8AE535AF61",
+            "Donation_Id": 1
+        }
+    ]
 }

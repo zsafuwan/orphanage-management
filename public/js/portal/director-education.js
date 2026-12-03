@@ -132,7 +132,7 @@ async function saveStudentGradeUpdate() {
     closeDirectorModal('modal_update_student_grades');
 
     if (typeof showPortalToast === 'function') {
-        showPortalToast(`Academic record for ${student} saved to PostgreSQL: ${avg}%.`, true);
+        showPortalToast(`Academic record for ${student} saved: ${avg}%.`, true);
     } else {
         alert(`Academic record for ${student} updated successfully.`);
     }

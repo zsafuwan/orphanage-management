@@ -1,25 +1,17 @@
 /*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
 .staff-inv-hero {
-  background: linear-gradient(135deg, #064e3b 0%, #065f46 60%, #047857 100%);
+  background: #244a3c;
   color: #ffffff;
   border-radius: var(--radius-md);
   padding: 24px 28px;
   margin-bottom: 24px;
-  box-shadow: 0 4px 18px rgba(6, 78, 59, 0.18);
+  box-shadow: 0 4px 16px rgba(6, 78, 59, 0.14);
   position: relative;
   overflow: hidden;
 }
 .staff-inv-hero::after {
-  content: '';
-  position: absolute;
-  top: -20px;
-  right: -20px;
-  width: 220px;
-  height: 220px;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, transparent 70%);
-  border-radius: 50%;
-  pointer-events: none;
+  display: none;
 }
 .staff-inv-badge {
   display: inline-flex;
@@ -61,7 +53,7 @@
 }
 .ward-inv-card.low-stock {
   border-left: 4px solid #ef4444;
-  background: linear-gradient(180deg, #fff 0%, #fef2f2 100%);
+  background: #fef7f7;
 }
 .ward-inv-card.good-stock {
   border-left: 4px solid #10b981;

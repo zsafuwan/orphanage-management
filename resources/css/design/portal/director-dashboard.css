@@ -7,13 +7,13 @@
     --director-primary-hover: #4338ca;
     --director-primary-light: rgba(79, 70, 229, 0.08);
     --director-primary-border: rgba(79, 70, 229, 0.2);
-    --director-gradient: linear-gradient(135deg, #4f46e5 0%, #6366f1 50%, #8b5cf6 100%);
-    --director-card-shadow: 0 4px 20px -2px rgba(79, 70, 229, 0.08);
+    --director-gradient: #245440;
+    --director-card-shadow: 0 4px 20px -2px rgba(36, 84, 64, 0.08);
 }
 
 /* Executive Welcome Banner */
 .director-hero-card {
-    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #4338ca 100%);
+    background: #243631;
     border-radius: var(--radius-lg);
     padding: 30px 32px;
     @apply tw:text-[#ffffff];
@@ -23,19 +23,11 @@
     @apply tw:relative;
     @apply tw:overflow-hidden;
     @apply tw:mb-[24px];
-    box-shadow: 0 10px 25px -5px rgba(30, 27, 75, 0.35);
+    box-shadow: 0 10px 24px -5px rgba(24, 38, 34, 0.22);
 }
 
 .director-hero-card::after {
-    content: '';
-    @apply tw:absolute;
-    @apply tw:right-[-40px];
-    @apply tw:top-[-40px];
-    @apply tw:w-[260px];
-    @apply tw:h-[260px];
-    background: radial-gradient(circle, rgba(99, 102, 241, 0.25) 0%, rgba(255, 255, 255, 0) 70%);
-    @apply tw:rounded-[50%];
-    @apply tw:pointer-events-none;
+    display: none;
 }
 
 .director-hero-badge {

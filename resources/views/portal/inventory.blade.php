@@ -39,7 +39,7 @@
                 <i class="fas fa-warehouse"></i>
             </div>
         </div>
-        <div class="metric-val">$2,965</div>
+        <div class="metric-val">RM 2,965</div>
         <div class="metric-sub">6 active SKU lines in storeroom</div>
     </div>
 
@@ -130,7 +130,7 @@
                     <tr class="searchable-item" data-category="Food & Nutrition">
                         <td>
                             <strong>Fortified Jasmine Rice (25kg Bag)</strong>
-                            <div style="font-size: 11px; color: #64748b; font-family: monospace;">NUT-RIC-01 &bull; $28.50/bag</div>
+                            <div style="font-size: 11px; color: #64748b; font-family: monospace;">NUT-RIC-01 &bull; RM 28.50/bag</div>
                         </td>
                         <td><span class="badge badge-secondary">Food & Nutrition</span></td>
                         <td>
@@ -150,7 +150,7 @@
                     <tr class="searchable-item" data-category="Medical & Hygiene">
                         <td>
                             <strong>Pediatric Paracetamol 250mg</strong>
-                            <div style="font-size: 11px; color: #64748b; font-family: monospace;">MED-PAR-02 &bull; $6.20/bottle</div>
+                            <div style="font-size: 11px; color: #64748b; font-family: monospace;">MED-PAR-02 &bull; RM 6.20/bottle</div>
                         </td>
                         <td><span class="badge badge-secondary">Medical & Hygiene</span></td>
                         <td>
@@ -170,7 +170,7 @@
                     <tr class="searchable-item" data-category="School Supplies">
                         <td>
                             <strong>Ruled Exercise Notebooks (Pack of 10)</strong>
-                            <div style="font-size: 11px; color: #64748b; font-family: monospace;">SCH-NOT-03 &bull; $12.00/pack</div>
+                            <div style="font-size: 11px; color: #64748b; font-family: monospace;">SCH-NOT-03 &bull; RM 12.00/pack</div>
                         </td>
                         <td><span class="badge badge-secondary">School Supplies</span></td>
                         <td>
@@ -190,7 +190,7 @@
                     <tr class="searchable-item" data-category="Clothing & Bedding">
                         <td>
                             <strong>Thermal Fleece Blankets (Single)</strong>
-                            <div style="font-size: 11px; color: #64748b; font-family: monospace;">CLO-BLA-04 &bull; $18.00/pc</div>
+                            <div style="font-size: 11px; color: #64748b; font-family: monospace;">CLO-BLA-04 &bull; RM 18.00/pc</div>
                         </td>
                         <td><span class="badge badge-secondary">Clothing & Bedding</span></td>
                         <td>
@@ -210,7 +210,7 @@
                     <tr class="searchable-item" data-category="Food & Nutrition">
                         <td>
                             <strong>High-Calcium UHT Milk (1L)</strong>
-                            <div style="font-size: 11px; color: #64748b; font-family: monospace;">NUT-MIL-05 &bull; $2.10/carton</div>
+                            <div style="font-size: 11px; color: #64748b; font-family: monospace;">NUT-MIL-05 &bull; RM 2.10/carton</div>
                         </td>
                         <td><span class="badge badge-secondary">Food & Nutrition</span></td>
                         <td>
@@ -230,7 +230,7 @@
                     <tr class="searchable-item" data-category="Medical & Hygiene">
                         <td>
                             <strong>Sterile First Aid Gauze Rolls</strong>
-                            <div style="font-size: 11px; color: #64748b; font-family: monospace;">MED-FAK-06 &bull; $9.50/box</div>
+                            <div style="font-size: 11px; color: #64748b; font-family: monospace;">MED-FAK-06 &bull; RM 9.50/box</div>
                         </td>
                         <td><span class="badge badge-secondary">Medical & Hygiene</span></td>
                         <td>

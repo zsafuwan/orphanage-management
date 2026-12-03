@@ -139,50 +139,587 @@ $(document).ready(function() {
         }
     });
 
-    // Load upcoming events from MySQL onto the homepage event card
-    fetch('/staff-volunteer-data', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
-        .then(function(res) { return res.ok ? res.json() : null; })
-        .then(function(data) {
-            if (!data || !Array.isArray(data.event) || !data.event.length) return;
-            var statusEl = document.querySelector('#events .home-event-status');
-            if (statusEl) {
-                statusEl.style.display = 'none';
+    /* Adapted from Watermelon UI Expandable Event Card (MIT License) - https://ui.watermelon.sh/animated-components/expandable-event-card */
+    (function initHomepageEventsShowcase() {
+        var stageEl = document.getElementById('home_events_stage');
+        var viewportEl = document.getElementById('home_events_viewport');
+        var prevBtn = document.getElementById('home_events_prev');
+        var nextBtn = document.getElementById('home_events_next');
+        var dotsEl = document.getElementById('home_events_dots');
+        var counterEl = document.getElementById('home_events_counter');
+        var emptyEl = document.getElementById('home_events_empty');
+        if (!stageEl || !viewportEl) return;
+
+        var COVER_GALLERY = [
+            '/images/gallery/classroom-learning.jpg',
+            '/images/gallery/arts-crafts.jpg',
+            '/images/gallery/sports-futsal.jpg',
+            '/images/gallery/shared-meals.jpg',
+            '/images/gallery/farm-outing.jpg',
+            '/images/gallery/campus-life.jpg'
+        ];
+
+        var state = {
+            events: [],
+            registrations: [],
+            activeIndex: 0,
+            lastVisibleCount: 0
+        };
+
+        var modalState = {
+            overlay: null,
+            backdrop: null,
+            dialog: null,
+            sourceEl: null,
+            openId: null,
+            isClosing: false,
+            previousBodyOverflow: ''
+        };
+
+        function esc(value) {
+            return String(value ?? '').replace(/[&<>"']/g, function(ch) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                }[ch];
+            });
+        }
+
+        function prefersReducedMotion() {
+            return typeof window.matchMedia === 'function'
+                && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        }
+
+        function parseEventDescriptionAndImage(rawDesc) {
+            var raw = String(rawDesc || '');
+            var match = raw.match(/\[IMAGE:([^\]]+)\]/);
+            var imageUrl = match ? match[1].trim() : null;
+            var cleanText = raw.replace(/\s*\[IMAGE:[^\]]+\]/g, '').trim();
+            return { text: cleanText, imageUrl: imageUrl };
+        }
+
+        function getHomeEventCoverImage(ev, parsedImageUrl) {
+            if (parsedImageUrl) return parsedImageUrl;
+            var text = (String(ev && ev.Title || '') + ' ' + String(ev && ev.Event_Type || '') + ' ' + String(ev && ev.Description || '')).toLowerCase();
+            if (/\b(tutor|study|academic|stem|reading|school|education|tuition|homework|workshop)\b/.test(text)) {
+                return '/images/gallery/classroom-learning.jpg';
+            }
+            if (/\b(art|craft|paint|draw|music|creative|culture|cultural)\b/.test(text)) {
+                return '/images/gallery/arts-crafts.jpg';
+            }
+            if (/\b(sport|futsal|football|soccer|badminton|game|tournament|fitness|recreation)\b/.test(text)) {
+                return '/images/gallery/sports-futsal.jpg';
+            }
+            if (/\b(meal|food|cook|dinner|lunch|breakfast|feast|banquet|festival|celebration)\b/.test(text)) {
+                return '/images/gallery/shared-meals.jpg';
+            }
+            if (/\b(farm|outing|garden|nature|park|trip|picnic|camp|outdoor|excursion)\b/.test(text)) {
+                return '/images/gallery/farm-outing.jpg';
+            }
+            var idx = Math.abs(Number(ev && ev.Event_ID) || 0) % COVER_GALLERY.length;
+            return COVER_GALLERY[idx];
+        }
+
+        function formatEventDate(raw) {
+            if (!raw) return 'Upcoming';
+            var parsed = new Date(String(raw).replace(' ', 'T'));
+            if (Number.isNaN(parsed.getTime())) return String(raw).slice(0, 16);
+            return parsed.toLocaleString('en-MY', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit'
+            });
+        }
+
+        function isPastEvent(ev) {
+            var status = String(ev && ev.Status || 'Upcoming');
+            if (/completed|closed|ended|past/i.test(status)) return true;
+            if (!ev || !ev.Start_At) return false;
+            var start = new Date(String(ev.Start_At).replace(' ', 'T'));
+            if (Number.isNaN(start.getTime())) return false;
+            var today = new Date();
+            today.setHours(0, 0, 0, 0);
+            return start < today;
+        }
+
+        function onModalKeyDown(event) {
+            if (event.key === 'Escape' && modalState.overlay) {
+                event.preventDefault();
+                closeHomeEventModal();
+            }
+        }
+
+        function findActiveSlideById(evId) {
+            if (evId === null || evId === undefined) return null;
+            var slides = viewportEl.querySelectorAll('.home-event-slide[data-home-event-id]');
+            for (var i = 0; i < slides.length; i++) {
+                if (slides[i].getAttribute('data-home-event-id') === String(evId)) {
+                    return slides[i];
+                }
+            }
+            return null;
+        }
+
+        function cleanupModalImmediate() {
+            document.removeEventListener('keydown', onModalKeyDown);
+            if (modalState.sourceEl) {
+                modalState.sourceEl.classList.remove('is-expanding-source');
+            }
+            if (modalState.overlay && modalState.overlay.parentNode) {
+                modalState.overlay.parentNode.removeChild(modalState.overlay);
+            }
+            document.body.style.overflow = modalState.previousBodyOverflow;
+            modalState.overlay = null;
+            modalState.backdrop = null;
+            modalState.dialog = null;
+            modalState.sourceEl = null;
+            modalState.openId = null;
+            modalState.isClosing = false;
+        }
+
+        function buildEventModalHtml(ev) {
+            var evId = Number(ev.Event_ID);
+            var regs = state.registrations.filter(function(r) {
+                return Number(r.Event_Id) === evId;
+            }).length;
+            var cap = Number(ev.Capacity) || 0;
+            var slotsText = cap > 0
+                ? regs + ' / ' + cap + ' volunteers joined'
+                : regs + ' volunteers joined';
+            var parsed = parseEventDescriptionAndImage(ev.Description);
+            var coverSrc = getHomeEventCoverImage(ev, parsed.imageUrl);
+            var startText = formatEventDate(ev.Start_At);
+            var endText = ev.End_At ? ' to ' + formatEventDate(ev.End_At) : '';
+            var isPast = isPastEvent(ev);
+
+            return '' +
+                '<button type="button" class="home-event-modal-close" aria-label="Close event details">' +
+                    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                        '<path d="M18 6 6 18" />' +
+                        '<path d="m6 6 12 12" />' +
+                    '</svg>' +
+                '</button>' +
+                '<div class="home-event-modal-cover">' +
+                    '<img src="' + esc(coverSrc) + '" alt="' + esc(ev.Title || 'Volunteer Event') + '">' +
+                '</div>' +
+                '<div class="home-event-modal-body">' +
+                    '<div class="home-event-modal-head">' +
+                        '<h3 id="home-event-modal-title" class="home-event-modal-title">' + esc(ev.Title || 'Community Event') + '</h3>' +
+                        '<div class="home-event-modal-sub">' + esc(ev.Event_Type || 'Volunteer Program') + ' · ' + esc(startText) + '</div>' +
+                    '</div>' +
+                    '<div class="home-event-modal-content">' +
+                        '<p class="home-event-modal-desc">' + esc(parsed.text || 'Join our campus event for resident children and community volunteers.') + '</p>' +
+                        '<div class="home-event-detail-list">' +
+                            '<div class="home-event-detail-item">' +
+                                '<i class="fas fa-calendar-day" aria-hidden="true"></i>' +
+                                '<div>' +
+                                    '<span class="home-event-detail-label">Schedule</span>' +
+                                    '<strong>' + esc(startText + endText) + '</strong>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="home-event-detail-item">' +
+                                '<i class="fas fa-location-dot" aria-hidden="true"></i>' +
+                                '<div>' +
+                                    '<span class="home-event-detail-label">Location</span>' +
+                                    '<strong>' + esc(ev.Location || 'HopeHaven Campus') + '</strong>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="home-event-detail-item">' +
+                                '<i class="fas fa-users" aria-hidden="true"></i>' +
+                                '<div>' +
+                                    '<span class="home-event-detail-label">Capacity</span>' +
+                                    '<strong>' + esc(slotsText) + '</strong>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="home-event-detail-item">' +
+                                '<i class="fas fa-circle-check" aria-hidden="true"></i>' +
+                                '<div>' +
+                                    '<span class="home-event-detail-label">Status</span>' +
+                                    '<strong>' + esc(ev.Status || 'Upcoming') + '</strong>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="home-event-modal-actions">' +
+                            '<span class="home-event-pill ' + (isPast ? 'is-past' : 'is-active') + '">' + esc(ev.Status || 'Upcoming') + '</span>' +
+                            '<a href="/volunteer/register?event=' + encodeURIComponent(String(evId)) + '" class="home-event-modal-cta">' +
+                                'Join This Event <i class="fas fa-arrow-right" aria-hidden="true"></i>' +
+                            '</a>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+        }
+
+        function openHomeEventModal(cardEl, ev) {
+            if (!ev || modalState.isClosing) return;
+            if (modalState.overlay) {
+                cleanupModalImmediate();
             }
 
-            var listEl = document.getElementById('home_events_list');
-            if (listEl) {
-                var regs = Array.isArray(data['event-registration']) ? data['event-registration'] : [];
-                var escHtml = function(str) { return $('<div>').text(str || '').html(); };
-                listEl.innerHTML = data.event.slice(0, 6).map(function(ev) {
-                    var regCount = regs.filter(function(r) { return Number(r.Event_Id) === Number(ev.Event_ID); }).length;
-                    var dateText = ev.Start_At ? String(ev.Start_At).slice(0, 16) : 'Upcoming';
-                    var rawDesc = String(ev.Description || '');
-                    var imgMatch = rawDesc.match(/\[IMAGE:([^\]]+)\]/);
-                    var imageUrl = imgMatch ? imgMatch[1].trim() : null;
-                    var cleanDesc = rawDesc.replace(/\s*\[IMAGE:[^\]]+\]/g, '').trim();
-                    var imageHtml = imageUrl
-                        ? '<div style="margin: -4px -4px 12px -4px; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8d8; background: #f3f5e9;">' +
-                              '<img src="' + escHtml(imageUrl) + '" alt="' + escHtml(ev.Title) + '" onclick="magnify(this.src, \'' + escHtml(ev.Title).replace(/'/g, "\\'") + '\')" style="width: 100%; height: 170px; object-fit: cover; display: block; cursor: pointer;">' +
-                          '</div>'
-                        : '';
-                    return '<div style="background: #fafbf5; border: 1px solid #e2e8d8; border-radius: 16px; padding: 14px 16px;">' +
-                        imageHtml +
-                        '<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">' +
-                            '<span style="font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #78639d; background: #efeafa; padding: 3px 8px; border-radius: 6px;">' + escHtml(ev.Event_Type || 'Community Care') + '</span>' +
-                            '<span style="font-size: 11px; color: #306044; font-weight: 700;">' + escHtml(ev.Status || 'Upcoming') + '</span>' +
-                        '</div>' +
-                        '<h3 style="font-size: 15.5px; font-weight: 800; color: #254331; margin: 0 0 6px 0; line-height: 1.3;">' + escHtml(ev.Title) + '</h3>' +
-                        '<p style="font-size: 12.5px; color: #697461; margin: 0 0 10px 0; line-height: 1.45;">' + escHtml(cleanDesc || 'Join our campus event for children and volunteers.') + '</p>' +
-                        '<div style="font-size: 11.5px; color: #57733d; display: flex; flex-wrap: wrap; gap: 10px; border-top: 1px solid #e9eee0; padding-top: 8px;">' +
-                            '<span><i class="fa-solid fa-location-dot"></i> ' + escHtml(ev.Location || 'HopeHaven Campus') + '</span>' +
-                            '<span><i class="fa-regular fa-clock"></i> ' + escHtml(dateText) + '</span>' +
-                            '<span><i class="fa-solid fa-users"></i> ' + regCount + '/' + escHtml(ev.Capacity || 30) + ' spots</span>' +
-                        '</div>' +
-                    '</div>';
-                }).join('');
+            var sourceRect = cardEl && typeof cardEl.getBoundingClientRect === 'function'
+                ? cardEl.getBoundingClientRect()
+                : null;
+
+            var overlay = document.createElement('div');
+            overlay.className = 'home-event-modal-overlay';
+
+            var backdrop = document.createElement('div');
+            backdrop.className = 'home-event-modal-backdrop';
+            backdrop.addEventListener('click', function() {
+                closeHomeEventModal();
+            });
+
+            var dialog = document.createElement('div');
+            dialog.className = 'home-event-modal';
+            dialog.setAttribute('role', 'dialog');
+            dialog.setAttribute('aria-modal', 'true');
+            dialog.setAttribute('aria-labelledby', 'home-event-modal-title');
+            dialog.innerHTML = buildEventModalHtml(ev);
+
+            overlay.appendChild(backdrop);
+            overlay.appendChild(dialog);
+
+            modalState.previousBodyOverflow = document.body.style.overflow;
+            document.body.style.overflow = 'hidden';
+            document.body.appendChild(overlay);
+
+            if (cardEl) {
+                cardEl.classList.add('is-expanding-source');
             }
-        })
-        .catch(function() {});
+
+            modalState.overlay = overlay;
+            modalState.backdrop = backdrop;
+            modalState.dialog = dialog;
+            modalState.sourceEl = cardEl || null;
+            modalState.openId = ev.Event_ID;
+            modalState.isClosing = false;
+
+            var closeBtn = dialog.querySelector('.home-event-modal-close');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function() {
+                    closeHomeEventModal();
+                });
+            }
+            document.addEventListener('keydown', onModalKeyDown);
+
+            var targetRect = dialog.getBoundingClientRect();
+            var contentEl = dialog.querySelector('.home-event-modal-content');
+
+            if (!prefersReducedMotion() && sourceRect && targetRect.width > 0 && targetRect.height > 0 && dialog.animate) {
+                var dx = sourceRect.left - targetRect.left;
+                var dy = sourceRect.top - targetRect.top;
+                var sx = Math.max(0.15, sourceRect.width / targetRect.width);
+                var sy = Math.max(0.15, sourceRect.height / targetRect.height);
+
+                backdrop.animate(
+                    [{ opacity: 0 }, { opacity: 1 }],
+                    { duration: 240, easing: 'ease-out', fill: 'both' }
+                );
+
+                dialog.style.transformOrigin = 'top left';
+                var morph = dialog.animate(
+                    [
+                        { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + sx + ', ' + sy + ')' },
+                        { transform: 'translate(0, 0) scale(1, 1)' }
+                    ],
+                    { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
+                );
+                morph.finished.then(function() {
+                    if (modalState.dialog === dialog) {
+                        dialog.style.transformOrigin = '';
+                    }
+                }, function() {});
+
+                if (contentEl && contentEl.animate) {
+                    contentEl.animate(
+                        [
+                            { opacity: 0, transform: 'translateY(20px)', filter: 'blur(4px)' },
+                            { opacity: 1, transform: 'translateY(0)', filter: 'blur(0px)' }
+                        ],
+                        { duration: 300, delay: 100, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
+                    );
+                }
+            }
+
+            if (closeBtn) {
+                closeBtn.focus({ preventScroll: true });
+            }
+        }
+
+        function closeHomeEventModal() {
+            if (!modalState.overlay || modalState.isClosing) return;
+
+            var overlay = modalState.overlay;
+            var backdrop = modalState.backdrop;
+            var dialog = modalState.dialog;
+            var sourceEl = findActiveSlideById(modalState.openId) || modalState.sourceEl;
+
+            if (prefersReducedMotion() || !dialog || !dialog.animate) {
+                cleanupModalImmediate();
+                if (sourceEl && typeof sourceEl.focus === 'function' && document.body.contains(sourceEl)) {
+                    sourceEl.focus({ preventScroll: true });
+                }
+                return;
+            }
+
+            modalState.isClosing = true;
+            document.removeEventListener('keydown', onModalKeyDown);
+
+            var contentEl = dialog.querySelector('.home-event-modal-content');
+            if (contentEl && contentEl.animate) {
+                contentEl.animate(
+                    [
+                        { opacity: 1, transform: 'translateY(0)', filter: 'blur(0px)' },
+                        { opacity: 0, transform: 'translateY(10px)', filter: 'blur(4px)' }
+                    ],
+                    { duration: 150, easing: 'ease-in', fill: 'both' }
+                );
+            }
+
+            if (backdrop && backdrop.animate) {
+                backdrop.animate(
+                    [{ opacity: 1 }, { opacity: 0 }],
+                    { duration: 240, easing: 'ease-in', fill: 'both' }
+                );
+            }
+
+            var finishClose = function() {
+                if (sourceEl) {
+                    sourceEl.classList.remove('is-expanding-source');
+                }
+                if (overlay.parentNode) {
+                    overlay.parentNode.removeChild(overlay);
+                }
+                document.body.style.overflow = modalState.previousBodyOverflow;
+                modalState.overlay = null;
+                modalState.backdrop = null;
+                modalState.dialog = null;
+                modalState.sourceEl = null;
+                modalState.openId = null;
+                modalState.isClosing = false;
+
+                if (sourceEl && typeof sourceEl.focus === 'function' && document.body.contains(sourceEl)) {
+                    sourceEl.focus({ preventScroll: true });
+                }
+            };
+
+            var targetRect = sourceEl && document.body.contains(sourceEl)
+                ? sourceEl.getBoundingClientRect()
+                : null;
+            var currentRect = dialog.getBoundingClientRect();
+
+            if (targetRect && targetRect.width > 0 && targetRect.height > 0 && currentRect.width > 0 && currentRect.height > 0) {
+                var dx = targetRect.left - currentRect.left;
+                var dy = targetRect.top - currentRect.top;
+                var sx = Math.max(0.15, targetRect.width / currentRect.width);
+                var sy = Math.max(0.15, targetRect.height / currentRect.height);
+
+                dialog.style.transformOrigin = 'top left';
+                var reverseMorph = dialog.animate(
+                    [
+                        { transform: 'translate(0, 0) scale(1, 1)', opacity: 1 },
+                        { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + sx + ', ' + sy + ')', opacity: 0.7 }
+                    ],
+                    { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
+                );
+                reverseMorph.finished.then(finishClose, finishClose);
+                return;
+            }
+
+            var fadeOut = dialog.animate(
+                [
+                    { opacity: 1, transform: 'scale(1)' },
+                    { opacity: 0, transform: 'scale(0.95)' }
+                ],
+                { duration: 200, easing: 'ease-in', fill: 'both' }
+            );
+            fadeOut.finished.then(finishClose, finishClose);
+        }
+
+        function renderDots() {
+            if (!dotsEl) return;
+            if (state.events.length <= 1) {
+                dotsEl.hidden = true;
+                dotsEl.innerHTML = '';
+                return;
+            }
+            dotsEl.hidden = false;
+            dotsEl.innerHTML = state.events.map(function(ev, index) {
+                var activeClass = index === state.activeIndex ? ' is-active' : '';
+                return '<button type="button" class="home-event-dot' + activeClass + '" role="tab" aria-selected="' + (index === state.activeIndex ? 'true' : 'false') + '" aria-label="Show event ' + (index + 1) + ': ' + esc(ev.Title || 'Community Event') + '" data-dot-index="' + index + '"></button>';
+            }).join('');
+
+            dotsEl.querySelectorAll('.home-event-dot[data-dot-index]').forEach(function(dotBtn) {
+                dotBtn.addEventListener('click', function() {
+                    var targetIndex = Number(dotBtn.getAttribute('data-dot-index'));
+                    if (Number.isNaN(targetIndex) || targetIndex === state.activeIndex) return;
+                    var dir = targetIndex > state.activeIndex ? 1 : -1;
+                    state.activeIndex = targetIndex;
+                    renderActiveSlide(dir);
+                });
+            });
+        }
+
+        function getVisibleCount() {
+            if (!state.events.length) return 0;
+            if (window.innerWidth <= 640) return Math.min(1, state.events.length);
+            if (window.innerWidth <= 1080) return Math.min(2, state.events.length);
+            return Math.min(3, state.events.length);
+        }
+
+        function renderActiveSlide(direction) {
+            if (!state.events.length) return;
+            var visibleCount = getVisibleCount();
+            state.lastVisibleCount = visibleCount;
+
+            if (counterEl) {
+                counterEl.hidden = false;
+                if (visibleCount > 1 && state.events.length > visibleCount) {
+                    var startNum = state.activeIndex + 1;
+                    var endNum = ((state.activeIndex + visibleCount - 1) % state.events.length) + 1;
+                    counterEl.textContent = startNum + '–' + endNum + ' / ' + state.events.length;
+                } else {
+                    counterEl.textContent = (state.activeIndex + 1) + ' / ' + state.events.length;
+                }
+            }
+            if (prevBtn) prevBtn.disabled = state.events.length <= 1;
+            if (nextBtn) nextBtn.disabled = state.events.length <= 1;
+
+            var slideEntries = [];
+            for (var offset = 0; offset < visibleCount; offset++) {
+                var idx = (state.activeIndex + offset) % state.events.length;
+                slideEntries.push(state.events[idx]);
+            }
+
+            var slidesHtml = slideEntries.map(function(ev) {
+                var evId = Number(ev.Event_ID);
+                var regs = state.registrations.filter(function(r) {
+                    return Number(r.Event_Id) === evId;
+                }).length;
+                var cap = Number(ev.Capacity) || 0;
+                var slotsText = cap > 0 ? regs + ' / ' + cap + ' spots' : regs + ' joined';
+                var parsed = parseEventDescriptionAndImage(ev.Description);
+                var coverSrc = getHomeEventCoverImage(ev, parsed.imageUrl);
+                var startText = formatEventDate(ev.Start_At);
+                var isPast = isPastEvent(ev);
+
+                return '' +
+                    '<article class="home-event-slide" data-home-event-id="' + esc(evId) + '" role="button" tabindex="0" aria-label="Open details for ' + esc(ev.Title || 'Community Event') + '">' +
+                        '<img class="home-event-slide-img" src="' + esc(coverSrc) + '" alt="' + esc(ev.Title || 'Community Event') + '">' +
+                        '<div class="home-event-scrim" aria-hidden="true"></div>' +
+                        '<div class="home-event-overlay-top">' +
+                            '<span class="home-event-pill is-type">' + esc(ev.Event_Type || 'Community Care') + '</span>' +
+                            '<span class="home-event-pill ' + (isPast ? 'is-past' : 'is-active') + '">' + esc(ev.Status || 'Upcoming') + '</span>' +
+                        '</div>' +
+                        '<div class="home-event-overlay-body">' +
+                            '<h3>' + esc(ev.Title || 'Community Event') + '</h3>' +
+                            '<p class="home-event-overlay-desc">' + esc(parsed.text || 'Join our campus event for resident children and community volunteers.') + '</p>' +
+                            '<div class="home-event-overlay-meta">' +
+                                '<div class="home-event-overlay-meta-items">' +
+                                    '<span><i class="fa-regular fa-clock" aria-hidden="true"></i> ' + esc(startText) + '</span>' +
+                                    '<span><i class="fa-solid fa-users" aria-hidden="true"></i> ' + esc(slotsText) + '</span>' +
+                                '</div>' +
+                                '<span class="home-event-overlay-cue">Details <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></span>' +
+                            '</div>' +
+                        '</div>' +
+                    '</article>';
+            }).join('');
+
+            viewportEl.innerHTML = '<div class="home-events-track" data-cols="' + visibleCount + '" style="--home-events-cols: ' + visibleCount + ';">' + slidesHtml + '</div>';
+
+            var trackEl = viewportEl.querySelector('.home-events-track');
+            if (trackEl && direction && !prefersReducedMotion() && trackEl.animate) {
+                trackEl.animate(
+                    [
+                        { opacity: 0.7, transform: 'translateX(' + (direction > 0 ? 18 : -18) + 'px)' },
+                        { opacity: 1, transform: 'translateX(0)' }
+                    ],
+                    { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
+                );
+            }
+
+            viewportEl.querySelectorAll('.home-event-slide[data-home-event-id]').forEach(function(slideEl, slotIndex) {
+                var ev = slideEntries[slotIndex];
+                if (!ev) return;
+
+                slideEl.addEventListener('click', function() {
+                    openHomeEventModal(slideEl, ev);
+                });
+
+                slideEl.addEventListener('keydown', function(event) {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        openHomeEventModal(slideEl, ev);
+                    } else if (event.key === 'ArrowLeft' && !modalState.overlay && state.events.length > 1) {
+                        event.preventDefault();
+                        stepSlide(-1);
+                    } else if (event.key === 'ArrowRight' && !modalState.overlay && state.events.length > 1) {
+                        event.preventDefault();
+                        stepSlide(1);
+                    }
+                });
+            });
+
+            renderDots();
+        }
+
+        function stepSlide(delta) {
+            if (state.events.length <= 1) return;
+            state.activeIndex = (state.activeIndex + delta + state.events.length) % state.events.length;
+            renderActiveSlide(delta);
+        }
+
+        var resizeTimer = null;
+        window.addEventListener('resize', function() {
+            if (!state.events.length) return;
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(function() {
+                if (!modalState.overlay && getVisibleCount() !== state.lastVisibleCount) {
+                    renderActiveSlide(0);
+                }
+            }, 120);
+        });
+
+        if (prevBtn) {
+            prevBtn.addEventListener('click', function() {
+                stepSlide(-1);
+            });
+        }
+        if (nextBtn) {
+            nextBtn.addEventListener('click', function() {
+                stepSlide(1);
+            });
+        }
+
+        fetch('/staff-volunteer-data', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+            .then(function(res) { return res.ok ? res.json() : null; })
+            .then(function(data) {
+                if (!data || !Array.isArray(data.event) || !data.event.length) return;
+
+                var list = data.event.filter(function(ev) {
+                    return ev && !/cancelled|canceled/i.test(String(ev.Status || ''));
+                });
+                if (!list.length) list = data.event.slice();
+                list.sort(function(a, b) {
+                    var pastDiff = Number(isPastEvent(a)) - Number(isPastEvent(b));
+                    if (pastDiff !== 0) return pastDiff;
+                    return Number(b.Event_ID || 0) - Number(a.Event_ID || 0);
+                });
+
+                state.events = list;
+                state.registrations = Array.isArray(data['event-registration']) ? data['event-registration'] : [];
+                state.activeIndex = 0;
+
+                if (emptyEl) emptyEl.hidden = true;
+                stageEl.hidden = false;
+                renderActiveSlide(0);
+            })
+            .catch(function() {});
+    })();
 
     // Contact / Inquiry Form (Saves Volunteer inquiries directly to MySQL)
     $("#inquiry_form").on("submit", function(e) {

@@ -57,14 +57,14 @@
      ========================================================================== -->
 <div class="metrics-grid" style="margin-bottom: 24px;">
     <!-- 1. Total Money They Own -->
-    <div class="metric-card" style="border-left: 4px solid #10b981; background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);">
+    <div class="metric-card" style="border-left: 4px solid #10b981; background: #ffffff;">
         <div class="metric-header">
             <span class="metric-label" style="font-weight: 800; color: #065f46;">Total Money Owned</span>
             <div class="metric-icon" style="background: rgba(16, 185, 129, 0.16); color: #10b981;">
                 <i class="fas fa-vault"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #065f46; font-size: 26px; font-weight: 800;" id="kpi_total_money_owned">$48,650.00</div>
+        <div class="metric-val" style="color: #065f46; font-size: 26px; font-weight: 800;" id="kpi_total_money_owned">RM 48,650.00</div>
         <div class="metric-sub" style="color: #15803d; font-weight: 600;">
             <i class="fas fa-check-circle"></i> On-hand treasury across ward & child funds
         </div>
@@ -102,7 +102,7 @@
                 <i class="fas fa-calendar-check"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #7c3aed; font-size: 26px;">+$12,450.00</div>
+        <div class="metric-val" style="color: #7c3aed; font-size: 26px;">+RM 12,450.00</div>
         <div class="metric-sub">98.4% allocated to child welfare</div>
     </div>
 </div>
@@ -119,7 +119,7 @@
         <div class="fund-allocation-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <strong style="font-size: 13.5px; color: #0f172a;">Child Medical & Dental Care</strong>
-                <span class="badge badge-success">$18,450.00</span>
+                <span class="badge badge-success">RM 18,450.00</span>
             </div>
             <div style="font-size: 11.5px; color: #64748b;">Emergency surgery, prescription drugs, asthma kits</div>
             <div class="fund-progress-bar">
@@ -131,7 +131,7 @@
         <div class="fund-allocation-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <strong style="font-size: 13.5px; color: #0f172a;">Higher Education & Tuition</strong>
-                <span class="badge badge-info">$14,200.00</span>
+                <span class="badge badge-info">RM 14,200.00</span>
             </div>
             <div style="font-size: 11.5px; color: #64748b;">School books, exam fees, STEM computer labs</div>
             <div class="fund-progress-bar">
@@ -143,7 +143,7 @@
         <div class="fund-allocation-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <strong style="font-size: 13.5px; color: #0f172a;">Nutritional Food & Milk Nursery</strong>
-                <span class="badge badge-warning">$10,800.00</span>
+                <span class="badge badge-warning">RM 10,800.00</span>
             </div>
             <div style="font-size: 11.5px; color: #64748b;">Fresh vegetables, milk formula, dietary pantry</div>
             <div class="fund-progress-bar">
@@ -155,7 +155,7 @@
         <div class="fund-allocation-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <strong style="font-size: 13.5px; color: #0f172a;">Dorm Clothing & Bedding</strong>
-                <span class="badge badge-secondary">$5,200.00</span>
+                <span class="badge badge-secondary">RM 5,200.00</span>
             </div>
             <div style="font-size: 11.5px; color: #64748b;">Winter thermal quilts, shoes, school uniforms</div>
             <div class="fund-progress-bar">

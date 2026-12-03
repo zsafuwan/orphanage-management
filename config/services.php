@@ -40,4 +40,13 @@ return [
         ],
     ],
 
+    'billplz' => [
+        'sandbox' => filter_var(env('BILLPLZ_SANDBOX', true), FILTER_VALIDATE_BOOLEAN),
+        'api_key' => env('BILLPLZ_API_KEY', ''),
+        'collection_id' => env('BILLPLZ_COLLECTION_ID', ''),
+        'x_signature_key' => env('BILLPLZ_X_SIGNATURE_KEY', ''),
+        'callback_url' => env('BILLPLZ_CALLBACK_URL'),
+        'redirect_url' => env('BILLPLZ_REDIRECT_URL'),
+    ],
+
 ];

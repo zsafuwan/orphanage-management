@@ -1,50 +1,20 @@
 {
     "approval-history": [
         {
-            "Approval_Id": 3,
-            "Decision": "Approved",
-            "Decision_Date": "2026-11-30 03:31:24",
-            "User_Id": 5,
-            "Request_Id": 4
-        },
-        {
-            "Approval_Id": 2,
-            "Decision": "Approved",
-            "Decision_Date": "2026-11-30 03:30:36",
-            "User_Id": 5,
-            "Request_Id": 1
-        },
-        {
             "Approval_Id": 1,
             "Decision": "Approved",
-            "Decision_Date": "2026-11-20 10:30:00",
+            "Decision_Date": "2026-11-09 21:16:43",
             "User_Id": 1,
             "Request_Id": 2
         }
     ],
     "inventory": [
         {
-            "Item_Id": 5,
-            "Name": "Pediatric Anti-Reflective Frame",
-            "Quantity": 20,
-            "Minimum_Stock": 5,
-            "Orphanage_Id": 1,
-            "Category_Id": null
-        },
-        {
-            "Item_Id": 1,
-            "Name": "Beras 10KG",
-            "Quantity": 50,
+            "Item_Id": 4,
+            "Name": "Baju Sekolah",
+            "Quantity": 40,
             "Minimum_Stock": 10,
-            "Orphanage_Id": 1,
-            "Category_Id": null
-        },
-        {
-            "Item_Id": 2,
-            "Name": "Minyak Masak 5KG",
-            "Quantity": 30,
-            "Minimum_Stock": 5,
-            "Orphanage_Id": 1,
+            "Orphanage_Id": 2,
             "Category_Id": null
         },
         {
@@ -56,32 +26,28 @@
             "Category_Id": null
         },
         {
-            "Item_Id": 4,
-            "Name": "Baju Sekolah",
-            "Quantity": 40,
+            "Item_Id": 2,
+            "Name": "Minyak Masak 5KG",
+            "Quantity": 30,
+            "Minimum_Stock": 5,
+            "Orphanage_Id": 1,
+            "Category_Id": null
+        },
+        {
+            "Item_Id": 1,
+            "Name": "Beras 10KG",
+            "Quantity": 50,
             "Minimum_Stock": 10,
-            "Orphanage_Id": 2,
+            "Orphanage_Id": 1,
             "Category_Id": null
         }
     ],
     "notification": [
         {
-            "Notification_Id": 5,
-            "Message": "WR #4 Approved by Sister Grace (Executive Director) | Fund: Sanctuary Emergency Healthcare Endowment | Remarks: Approved unconditionally for beneficiary welfare.",
+            "Notification_Id": 3,
+            "Message": "New welfare request submitted.",
             "Status": "Unread",
-            "User_Id": 5
-        },
-        {
-            "Notification_Id": 4,
-            "Message": "WR #1 Approved by Sister Grace (Executive Director) | Fund: Sanctuary Emergency Healthcare Endowment | Remarks: Approved unconditionally for beneficiary welfare.",
-            "Status": "Unread",
-            "User_Id": 5
-        },
-        {
-            "Notification_Id": 1,
-            "Message": "Your welfare request is pending.",
-            "Status": "Unread",
-            "User_Id": 2
+            "User_Id": 4
         },
         {
             "Notification_Id": 2,
@@ -90,39 +56,31 @@
             "User_Id": 3
         },
         {
-            "Notification_Id": 3,
-            "Message": "New welfare request submitted.",
+            "Notification_Id": 1,
+            "Message": "Your welfare request is pending.",
             "Status": "Unread",
-            "User_Id": 4
+            "User_Id": 2
         }
     ],
     "orphanage": [
         {
-            "Orphanage_Id": 1,
-            "Name": "Rumah Anak Yatim Kasih",
-            "Address": "Melaka"
-        },
-        {
             "Orphanage_Id": 2,
             "Name": "Rumah Kebajikan Harapan",
             "Address": "Kuala Lumpur"
+        },
+        {
+            "Orphanage_Id": 1,
+            "Name": "Rumah Anak Yatim Kasih",
+            "Address": "Melaka"
         }
     ],
     "request-item": [
         {
-            "Request_Item_Id": 1,
-            "Request_Id": 1,
-            "Item_Id": 1,
-            "Quantity_Requested": 10,
+            "Request_Item_Id": 4,
+            "Request_Id": 4,
+            "Item_Id": 4,
+            "Quantity_Requested": 12,
             "Quantity_Approved": 10,
-            "Quantity_Fulfilled": 10
-        },
-        {
-            "Request_Item_Id": 2,
-            "Request_Id": 2,
-            "Item_Id": 2,
-            "Quantity_Requested": 5,
-            "Quantity_Approved": 5,
             "Quantity_Fulfilled": 5
         },
         {
@@ -134,28 +92,26 @@
             "Quantity_Fulfilled": 0
         },
         {
-            "Request_Item_Id": 4,
-            "Request_Id": 4,
-            "Item_Id": 4,
-            "Quantity_Requested": 12,
-            "Quantity_Approved": 12,
-            "Quantity_Fulfilled": 12
+            "Request_Item_Id": 2,
+            "Request_Id": 2,
+            "Item_Id": 2,
+            "Quantity_Requested": 5,
+            "Quantity_Approved": 5,
+            "Quantity_Fulfilled": 5
+        },
+        {
+            "Request_Item_Id": 1,
+            "Request_Id": 1,
+            "Item_Id": 1,
+            "Quantity_Requested": 10,
+            "Quantity_Approved": 0,
+            "Quantity_Fulfilled": 0
         }
     ],
     "user": [
         {
-            "User_Id": 5,
-            "Username": "Sister Grace (Executive Director)",
-            "Role": "Admin"
-        },
-        {
-            "User_Id": 1,
-            "Username": "admin01",
-            "Role": "Admin"
-        },
-        {
-            "User_Id": 2,
-            "Username": "staff01",
+            "User_Id": 4,
+            "Username": "staff02",
             "Role": "Staff"
         },
         {
@@ -164,37 +120,56 @@
             "Role": "Manager"
         },
         {
-            "User_Id": 4,
-            "Username": "staff02",
+            "User_Id": 2,
+            "Username": "staff01",
             "Role": "Staff"
+        },
+        {
+            "User_Id": 1,
+            "Username": "admin01",
+            "Role": "Admin"
         }
     ],
     "welfare-request": [
         {
-            "Request_Id": 1,
-            "Request_Date": "2026-11-19 09:30:00",
-            "Status": "Approved",
-            "Orphanage_Id": 1,
-            "User_Id": 2
-        },
-        {
-            "Request_Id": 2,
-            "Request_Date": "2026-11-19 09:30:00",
-            "Status": "Approved",
-            "Orphanage_Id": 2,
-            "User_Id": 3
-        },
-        {
-            "Request_Id": 3,
-            "Request_Date": "2026-11-19 09:30:00",
+            "Request_Id": 6,
+            "Request_Date": "2026-11-09 21:10:22",
             "Status": "Pending",
             "Orphanage_Id": 1,
             "User_Id": 4
         },
         {
-            "Request_Id": 4,
-            "Request_Date": "2026-11-19 09:35:00",
+            "Request_Id": 5,
+            "Request_Date": "2026-11-09 21:10:22",
             "Status": "Approved",
+            "Orphanage_Id": 2,
+            "User_Id": 3
+        },
+        {
+            "Request_Id": 4,
+            "Request_Date": "2026-11-09 21:10:22",
+            "Status": "Pending",
+            "Orphanage_Id": 1,
+            "User_Id": 2
+        },
+        {
+            "Request_Id": 3,
+            "Request_Date": "2026-11-09 21:10:14",
+            "Status": "Pending",
+            "Orphanage_Id": 1,
+            "User_Id": 4
+        },
+        {
+            "Request_Id": 2,
+            "Request_Date": "2026-11-09 21:10:14",
+            "Status": "Approved",
+            "Orphanage_Id": 2,
+            "User_Id": 3
+        },
+        {
+            "Request_Id": 1,
+            "Request_Date": "2026-11-09 21:10:14",
+            "Status": "Pending",
             "Orphanage_Id": 1,
             "User_Id": 2
         }

@@ -94,12 +94,12 @@
     ];
 
     const DEFAULT_DONORS = [
-        { name: 'The Meridian Heritage Foundation', tier: 'Platinum Patron', total: '$45,000.00', contact: 'giving@meridian.org', category: 'Foundation' },
-        { name: 'Dr. Gregory & Eleanor Vance', tier: 'Gold Donor', total: '$18,500.00', contact: 'vance.family@net.com', category: 'Individual' },
-        { name: 'Evergreen Food Staples Ltd', tier: 'Corporate Sponsor', total: '$12,400.00', contact: 'csr@evergreen.com', category: 'Corporate' },
-        { name: 'Rotary Club Titiwangsa', tier: 'Community Circle', total: '$8,200.00', contact: 'secretary@rotarykl.org', category: 'Civic Club' },
-        { name: 'Puan Sri Halimah & Family', tier: 'Silver Friend', total: '$4,800.00', contact: 'halimah.charity@my.org', category: 'Individual' },
-        { name: 'Beacon Medical Logistics', tier: 'Healthcare Partner', total: '$6,500.00', contact: 'supplies@beaconmed.com', category: 'Corporate' }
+        { name: 'The Meridian Heritage Foundation', tier: 'Platinum Patron', total: 'RM 45,000.00', contact: 'giving@meridian.org', category: 'Foundation' },
+        { name: 'Dr. Gregory & Eleanor Vance', tier: 'Gold Donor', total: 'RM 18,500.00', contact: 'vance.family@net.com', category: 'Individual' },
+        { name: 'Evergreen Food Staples Ltd', tier: 'Corporate Sponsor', total: 'RM 12,400.00', contact: 'csr@evergreen.com', category: 'Corporate' },
+        { name: 'Rotary Club Titiwangsa', tier: 'Community Circle', total: 'RM 8,200.00', contact: 'secretary@rotarykl.org', category: 'Civic Club' },
+        { name: 'Puan Sri Halimah & Family', tier: 'Silver Friend', total: 'RM 4,800.00', contact: 'halimah.charity@my.org', category: 'Individual' },
+        { name: 'Beacon Medical Logistics', tier: 'Healthcare Partner', total: 'RM 6,500.00', contact: 'supplies@beaconmed.com', category: 'Corporate' }
     ];
 
     const StaffDonationsStore = {
@@ -144,7 +144,7 @@
             }
         });
 
-        $('#kpi_total_money_owned').text('$' + totalMoney.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD');
+        $('#kpi_total_money_owned').text('RM ' + totalMoney.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
         $('#kpi_total_donors_count').text(donorsSet.size + ' Patrons');
         $('#kpi_total_donations_count').text(list.length + ' Gifts');
         $('#tab_donations_count').text(list.length);
@@ -181,7 +181,7 @@
                             <div style="font-size: 11px; color: #64748b; margin-top: 2px;">${escapeHtml(d.channel)}</div>
                         </td>
                         <td>
-                            <strong style="font-size: 14.5px; color: #065f46;">$${parseFloat(d.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+                            <strong style="font-size: 14.5px; color: #065f46;">RM ${parseFloat(d.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
                         </td>
                         <td>
                             <span style="font-size: 12px; font-weight: 700; color: #1e40af;">${escapeHtml(d.fund)}</span>
@@ -240,7 +240,7 @@
                 html += `
                     <div style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 12px 16px; border-radius: 8px; border: 1px solid #e2e8f0;">
                         <div>
-                            <strong style="color: #0f172a; font-size: 13.5px;">${escapeHtml(c.donor)} &bull; $${parseFloat(c.amount).toFixed(2)} USD</strong>
+                            <strong style="color: #0f172a; font-size: 13.5px;">${escapeHtml(c.donor)} &bull; RM ${parseFloat(c.amount).toFixed(2)}</strong>
                             <div style="font-size: 11.5px; color: #64748b;">${c.date} &bull; Received by ${escapeHtml(c.staff)} &bull; Purpose: ${escapeHtml(c.fund)}</div>
                         </div>
                         <span class="badge badge-success"><i class="fas fa-lock"></i> Banked in Vault</span>
@@ -259,7 +259,7 @@
         $('#receipt_modal_ref').text(`Receipt No: ${item.receiptNo}`);
         $('#receipt_modal_date').text(`Date: ${item.date}`);
         $('#receipt_modal_donor').text(item.donor);
-        $('#receipt_modal_amount').text(`$${parseFloat(item.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`);
+        $('#receipt_modal_amount').text(`RM ${parseFloat(item.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
         $('#receipt_modal_method').text(`${item.channel} (${item.type})`);
         $('#receipt_modal_fund').text(item.fund);
         $('#receipt_modal_staff').text(`${item.staff} (Orphanage Caregiver)`);
@@ -302,7 +302,7 @@
         renderStaffDonations();
 
         showPortalToast(
-            `Contribution of $${amount.toFixed(2)} from ${donor} logged! E-Receipt #${rcpNo} generated.`,
+            `Contribution of RM ${amount.toFixed(2)} from ${donor} logged! E-Receipt #${rcpNo} generated.`,
             true,
             'Donation Recorded Successfully',
             'Staff Treasury Desk'
@@ -355,7 +355,7 @@ function handleRegisterDonor(event) {
     const donors = getRegisteredDonors();
     if (!name) return;
     if (donors.some(d => d.name.toLowerCase() === name.toLowerCase())) { showPortalToast('This donor is already registered.', false); return; }
-    donors.unshift({name, category: data.get('category'), tier: data.get('tier'), contact: String(data.get('contact') || '').trim(), total: '$0.00'});
+    donors.unshift({name, category: data.get('category'), tier: data.get('tier'), contact: String(data.get('contact') || '').trim(), total: 'RM 0.00'});
     try {
         window.HopeHavenSync.write('hopehaven_registered_donors_v1', JSON.stringify(donors));
         closeStaffDonationModal('modal_register_donor'); form.reset(); renderStaffDonations();

@@ -1,83 +1,53 @@
 {
     "inventory": [
         {
-            "item_id": 1,
-            "name": "Pediatric Paracetamol Syrup (120mg\/5ml)",
-            "quantity": 15,
-            "minimum_stock": 5,
-            "orphanage_id": 1,
-            "category_id": 1
-        },
-        {
             "item_id": 2,
-            "name": "Single Line Exercise Books (A4 80pg)",
-            "quantity": 40,
-            "minimum_stock": 15,
-            "orphanage_id": 1,
-            "category_id": 2
-        },
-        {
-            "item_id": 3,
-            "name": "Enfamil Stage 2 Baby Formula Powder",
-            "quantity": 12,
-            "minimum_stock": 4,
+            "name": "ubat batuk",
+            "quantity": 1,
+            "minimum_stock": 5,
             "orphanage_id": 2,
-            "category_id": 3
+            "category_id": 2
         }
     ],
     "item-category": [
         {
-            "category_id": 1,
-            "category_name": "Medical"
-        },
-        {
             "category_id": 2,
-            "category_name": "Education"
-        },
-        {
-            "category_id": 3,
-            "category_name": "Nutrition"
+            "category_name": "Medical"
         }
     ],
     "orphanage": [
         {
-            "orphanage_id": 1,
-            "organization_id": 1,
-            "name": "Rumah Anak Yatim Kasih",
-            "address": "Melaka"
-        },
-        {
             "orphanage_id": 2,
             "organization_id": 1,
-            "name": "Rumah Kebajikan Harapan",
-            "address": "Kuala Lumpur"
+            "name": "shelf a",
+            "address": "HopeHaven Orphanage Campus"
         }
     ],
     "stock-issue": [
         {
-            "issue_id": 1,
-            "quantity": 2,
-            "issue_date": "2026-11-28",
-            "purpose": "Child: Maya Cruz · Study Hall Notes",
+            "issue_id": 2,
+            "quantity": 1,
+            "issue_date": "2026-11-30",
+            "purpose": "Child: aina · demam",
             "item_id": 2,
             "request_item_id": null
         }
     ],
     "stock-receipt": [
         {
-            "receipt_id": 1,
-            "quantity": 15,
-            "receipt_date": "2026-11-25",
-            "supplier_id": 1,
-            "item_id": 1,
-            "received_from": "Beacon Medical Logistics"
+            "receipt_id": 2,
+            "quantity": 2,
+            "receipt_date": "2026-11-30",
+            "supplier_id": 2,
+            "item_id": 2,
+            "received_from": "HopeHaven Central Storeroom"
         }
     ],
     "supplier": [
         {
-            "supplier_id": 1,
-            "supplier_name": "Beacon Medical Logistics",
-            "contact_number": "+60 3-7781 9000"
+            "supplier_id": 2,
+            "supplier_name": "HopeHaven Central Storeroom",
+            "contact_number": null
         }
     ]
 }

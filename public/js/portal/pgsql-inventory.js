@@ -162,7 +162,7 @@
             if (kpis.length >= 4) {
                 if (mappedItems.length > 0) {
                     const lowCount = mappedItems.filter(i => i.onHand <= i.minThreshold).length;
-                    kpis[0].querySelector('.metric-sub').textContent = `${mappedItems.length} active SKU lines in PostgreSQL`;
+                    kpis[0].querySelector('.metric-sub').textContent = `${mappedItems.length} active SKU lines`;
                     kpis[1].querySelector('.metric-val').textContent = `${lowCount} Items`;
                 }
                 if (issues.length > 0) {
@@ -229,7 +229,7 @@
                         <td style="font-weight: 700; color: #10b981;">+${esc(r.quantity)} units</td>
                         <td style="font-size: 12px; color: #64748b;">${esc(r.receipt_date)}</td>
                         <td>${esc(r.received_from || sup?.supplier_name || 'Central Storeroom')}</td>
-                        <td><span class="badge badge-secondary">PostgreSQL Stock Receipt</span></td>
+                        <td><span class="badge badge-secondary">Stock Receipt</span></td>
                     </tr>
                 `);
             });
@@ -261,7 +261,7 @@
                     <span class="badge badge-secondary" style="margin-top: 6px;">Supplier #${esc(s.supplier_id)}</span>
                     <div style="font-size: 12px; color: #64748b; margin-top: 14px; display: flex; flex-direction: column; gap: 4px;">
                         <div>Phone: <strong>${esc(s.contact_number || 'Not recorded')}</strong></div>
-                        <div style="color: #10b981; font-weight: 700; margin-top: 4px;">Synced from PostgreSQL (10.213.198.128)</div>
+                        <div style="color: #10b981; font-weight: 700; margin-top: 4px;">Verified Supplier</div>
                     </div>
                 </div>
             `).join('');
@@ -314,7 +314,7 @@
 
                 form.reset();
                 window.closeStaffInvModal?.('modal_staff_add_stock');
-                notify(`${name} saved to remote PostgreSQL inventory!`, true);
+                notify(`${name} saved to inventory.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -365,7 +365,7 @@
 
                 form.reset();
                 window.closeStaffInvModal?.('modal_dispense_to_child');
-                notify(`Given ${qty}x ${storeItem?.name || itemInput} to ${childName} (saved to PostgreSQL stock_issue)!`, true);
+                notify(`Given ${qty}x ${storeItem?.name || itemInput} to ${childName}.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -407,7 +407,7 @@
                 });
 
                 window.closeStaffInvModal?.('modal_quick_count');
-                notify(`Stock count for ${itemNameVal} updated to ${newQty} in PostgreSQL!`, true);
+                notify(`Stock count for ${itemNameVal} updated to ${newQty}.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -471,7 +471,7 @@
 
                 form.reset();
                 window.closeModal?.('modal_stock_receipt');
-                notify(`Inbound delivery of +${qty} ${itemName} saved to PostgreSQL stock_receipt!`, true);
+                notify(`Inbound delivery of +${qty} ${itemName} recorded.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -514,7 +514,7 @@
 
                 form.reset();
                 window.closeModal?.('modal_stock_issue');
-                notify(`Outbound issue of -${qty} ${itemName} saved to PostgreSQL stock_issue!`, true);
+                notify(`Outbound issue of -${qty} ${itemName} recorded.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -555,7 +555,7 @@
 
                 form.reset();
                 window.closeModal?.('modal_add_supplier');
-                notify(`Supplier "${supplierName}" saved to remote PostgreSQL!`, true);
+                notify(`Supplier "${supplierName}" saved.`, true);
                 broadcastSync();
                 await db.refresh();
             } catch (err) {
@@ -594,7 +594,7 @@
                         }).catch(() => {});
                     }
                     window.renderAllStaffInventory?.();
-                    notify(`Received ${request.qty} × ${request.item} and updated PostgreSQL inventory!`, true);
+                    notify(`Received ${request.qty} × ${request.item} and updated inventory.`, true);
                     broadcastSync();
                     await db.refresh();
                 } catch (err) {

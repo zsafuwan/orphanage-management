@@ -3,7 +3,7 @@
     <p style="margin-bottom:20px;">Contributions recorded by staff and directors appear here automatically.</p>
     <div class="table-responsive" style="overflow-x:auto;">
         <table class="data-table" style="width:100%;min-width:800px;">
-            <thead><tr><th>Receipt / Date</th><th>Donor</th><th>Type / Channel</th><th>Amount ($ USD)</th><th>Purpose</th><th>Recorded By</th><th>Receipt</th></tr></thead>
+            <thead><tr><th>Receipt / Date</th><th>Donor</th><th>Type / Channel</th><th>Amount (RM)</th><th>Purpose</th><th>Recorded By</th><th>Receipt</th></tr></thead>
             <tbody id="staff_donations_table_tbody"></tbody>
         </table>
     </div>

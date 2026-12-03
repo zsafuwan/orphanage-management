@@ -6,7 +6,7 @@
 
     const note = form.querySelector('.storage-note');
     if (note) {
-        note.textContent = 'Your volunteer registration is saved directly to the MySQL database.';
+        note.remove();
     }
     message.textContent = '';
 
@@ -22,18 +22,26 @@
             const select = document.createElement('select');
             select.id = 'volunteer-event';
             select.name = 'Event_Id';
-            select.style.cssText = 'width:100%;padding:12px 14px;border-radius:12px;border:1px solid #d5ddd0;background:#fff;font:inherit;margin-bottom:14px;';
+            const preselectedEventId = new URLSearchParams(window.location.search).get('event');
             select.add(new Option('General volunteer (no specific event)', ''));
             data.event.forEach(ev => {
                 select.add(new Option(`${ev.Title}${ev.Location ? ' · ' + ev.Location : ''}`, String(ev.Event_ID)));
             });
-            if (note) {
-                note.before(label, select);
-            } else {
-                form.prepend(label, select);
+            if (preselectedEventId) {
+                select.value = preselectedEventId;
             }
+            form.prepend(label, select);
         })
         .catch(() => {});
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    form.querySelectorAll('.uiverse-tilt-zone').forEach(zone => {
+        zone.addEventListener('click', () => {
+            if (submitBtn && !submitBtn.disabled) {
+                submitBtn.click();
+            }
+        });
+    });
 
     form.addEventListener('submit', async function (event) {
         event.preventDefault();

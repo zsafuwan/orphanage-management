@@ -42,22 +42,6 @@
     </div>
 </div>
 
-<!-- Multi-Database Connection Status Ribbon -->
-<div class="rbac-workflow-ribbon" style="flex-wrap: wrap; gap: 12px;">
-    <div style="display: flex; align-items: center; gap: 10px;">
-        <i class="fas fa-network-wired" style="font-size: 18px; color: #2563eb;"></i>
-        <div>
-            <strong>Connected Across All 5 Databases:</strong>
-            Events &amp; Volunteers (<strong>MySQL</strong> <code>10.213.198.141</code>) &bull;
-            Orphanage Homes &amp; Users (<strong>SQL Server</strong> <code>10.213.198.248</code>) &bull;
-            Children Registry (<strong>Local PostgreSQL</strong> <code>127.0.0.1</code>) &bull;
-            Supplies (<strong>Remote PostgreSQL</strong> <code>10.213.198.128</code>) &bull;
-            Donors &amp; Sponsors (<strong>MariaDB</strong> <code>10.213.198.163</code>)
-        </div>
-    </div>
-    <span class="badge badge-info" style="font-size: 11px;" id="events_live_db_badge">5 Databases Linked</span>
-</div>
-
 <!-- Metric KPI Cards -->
 <div class="metrics-grid" style="margin-bottom: 24px;">
     <div class="metric-card">
@@ -90,7 +74,7 @@
             </div>
         </div>
         <div class="metric-val" style="color: #d97706;" id="kpi_events_registrations">0 Assigned</div>
-        <div class="metric-sub">Linked in MySQL event_registration</div>
+        <div class="metric-sub">Registered volunteers for upcoming events</div>
     </div>
 
     <div class="metric-card">
@@ -117,7 +101,7 @@
                     <i class="fas fa-calendar-plus" style="color: #2563eb;"></i> Create Homepage Event
                 </h2>
                 <p style="font-size: 12px; color: #64748b; margin: 3px 0 0 0;">
-                    Saves to MySQL <code>event</code> &amp; <code>event_registration</code> and broadcasts to SQL Server <code>Notification</code>.
+                    Published events appear on the public homepage and notify on-duty staff.
                 </p>
             </div>
             <span class="badge badge-success">Homepage Live</span>

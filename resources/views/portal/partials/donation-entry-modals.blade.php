@@ -23,7 +23,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Amount ($ USD) / Fair Value *</label>
+                    <label class="form-label">Amount (RM) / Fair Value *</label>
                     <input type="number" id="staff_don_amount" class="form-control" value="250.00" min="1" step="0.5" required>
                 </div>
             </div>
@@ -99,7 +99,7 @@
 
             <div style="font-size: 12.5px; display: flex; flex-direction: column; gap: 8px;">
                 <div>Received from: <strong id="receipt_modal_donor">The Meridian Heritage Foundation</strong></div>
-                <div>Amount Recognized: <strong style="font-size: 18px; color: #065f46;" id="receipt_modal_amount">$5,000.00 USD</strong></div>
+                <div>Amount Recognized: <strong style="font-size: 18px; color: #065f46;" id="receipt_modal_amount">RM 5,000.00</strong></div>
                 <div>Payment Method: <strong id="receipt_modal_method">Direct Bank Wire</strong></div>
                 <div>Allocated Fund: <strong id="receipt_modal_fund">Child Medical & Dental Care</strong></div>
                 <div>Receiver: <strong id="receipt_modal_staff">Nurse Mary (Duty Staff Caregiver)</strong></div>

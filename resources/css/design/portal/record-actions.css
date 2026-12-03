@@ -22,12 +22,12 @@
     @apply tw:leading-[1.4]; @apply tw:no-underline; @apply tw:cursor-pointer;
     transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
 }
-.requisition-actions-panel .btn-director-approve { @apply tw:text-[#fff]; background: linear-gradient(135deg,#6355dc,#44349f); @apply tw:border-[#4a3da6]; box-shadow: 0 3px 0 #332779,0 5px 12px rgb(68 52 159 / 12%); }
+.requisition-actions-panel .btn-director-approve { @apply tw:text-[#fff]; background: #483d78; @apply tw:border-[#3c3266]; box-shadow: 0 2px 0 #2e2652; }
 .requisition-actions-panel .btn-director-approve > i { background: rgb(255 255 255 / 16%); @apply tw:p-[6px]; @apply tw:rounded-[7px]; }
 .requisition-actions-panel .director-link-action { background: #efedff; @apply tw:text-[#493a99]; @apply tw:border-[#dbd5fa]; }
 .residential-actions-panel .admin-card-head { @apply tw:flex-wrap; @apply tw:gap-[20px]; }
 .residential-toolbar { @apply tw:flex; @apply tw:items-center; @apply tw:flex-wrap; @apply tw:gap-[10px]; @apply tw:w-full; @apply tw:pt-[16px]; border-top: 1px solid #e7ece7; }
-.residential-actions-panel .residential-toolbar .btn-primary { color: white; background: linear-gradient(135deg,#258361,#176047); @apply tw:border-[#19664b]; box-shadow: 0 3px 0 #104a35,0 5px 12px rgb(23 96 71 / 12%); }
+.residential-actions-panel .residential-toolbar .btn-primary { color: white; background: #266047; @apply tw:border-[#1e4f3a]; box-shadow: 0 2px 0 #173f2e; }
 .residential-actions-panel [onclick^="openStaffKeyPaperModal"] { background: #eef2ff; @apply tw:border-[#cbd5fa]; @apply tw:text-[#354f9d]; }
 .residential-actions-panel [onclick^="openStaffRecordMedModal"] { background: #e8f6ef; @apply tw:border-[#bedfce]; @apply tw:text-[#216448]; }
 .residential-actions-panel [onclick^="openStaffDossierModal"] { background: #fff4df; @apply tw:border-[#e8d3a7]; @apply tw:text-[#775319]; }

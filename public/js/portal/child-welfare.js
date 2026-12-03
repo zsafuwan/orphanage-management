@@ -5,6 +5,29 @@
     'use strict';
 
     const STORAGE_KEY = 'hopehaven_children_registry_v2';
+    const AVATAR_TONES = ['#374d36', '#3f4e63', '#5f527a', '#6b5d47', '#355a53'];
+
+    function makeMonogramAvatar(name, seed = 0) {
+        const words = String(name || 'Child').trim().split(/\s+/).filter(Boolean);
+        const initials = words.length >= 2
+            ? (words[0][0] + words[1][0]).toUpperCase()
+            : (words[0] || 'CH').slice(0, 2).toUpperCase();
+        let hash = seed;
+        for (let i = 0; i < String(name || '').length; i++) {
+            hash = (hash * 31 + String(name).charCodeAt(i)) >>> 0;
+        }
+        const bg = AVATAR_TONES[hash % AVATAR_TONES.length];
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="${bg}"/><text x="80" y="92" text-anchor="middle" font-family="DM Sans, Arial, sans-serif" font-size="54" font-weight="700" fill="#f8f7f2">${initials}</text></svg>`;
+        return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    function safeChildAvatar(child) {
+        const src = String(child?.avatar || '').trim();
+        if (!src || /unsplash\.com/i.test(src)) {
+            return makeMonogramAvatar(child?.name || child?.preferredName || 'Child');
+        }
+        return src;
+    }
 
     // Initial Seed Data with Complete Medical and Academic Records
     const DEFAULT_CHILDREN = [
@@ -21,7 +44,7 @@
             schoolId: 'STJ-5044',
             grade: 'Grade 5',
             status: 'Active Ward',
-            avatar: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80',
+            avatar: makeMonogramAvatar('Maya Angelika Cruz'),
             admissionDate: '2022-03-15',
             basicMedical: {
                 bloodType: 'O+',
@@ -97,7 +120,7 @@
             schoolId: 'HJA-3012',
             grade: 'Grade 3',
             status: 'Active Ward',
-            avatar: 'https://images.unsplash.com/photo-1543610892-0b1f7e6d8ac1?w=150&auto=format&fit=crop&q=80',
+            avatar: makeMonogramAvatar('Lucas Ethan Tan'),
             admissionDate: '2023-02-10',
             basicMedical: {
                 bloodType: 'A+',
@@ -166,7 +189,7 @@
             schoolId: 'HMH-9082',
             grade: 'Grade 9',
             status: 'Active Ward',
-            avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
+            avatar: makeMonogramAvatar('Elijah Nathan Gomez'),
             admissionDate: '2022-01-14',
             basicMedical: {
                 bloodType: 'B+',
@@ -235,7 +258,7 @@
             schoolId: 'HJA-1005',
             grade: 'Grade 1',
             status: 'Active Ward',
-            avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
+            avatar: makeMonogramAvatar('Chloe Mei Lin'),
             admissionDate: '2025-04-10',
             basicMedical: {
                 bloodType: 'O+',
@@ -301,7 +324,7 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (Array.isArray(parsed)) {
-                        return parsed;
+                        return parsed.map(c => ({ ...c, avatar: safeChildAvatar(c) }));
                     }
                 }
             } catch (err) {
@@ -480,11 +503,8 @@
             return isNaN(age) || age < 0 ? null : age;
         },
 
-        getDefaultAvatar: function(gender) {
-            if (gender === 'Male') {
-                return 'https://images.unsplash.com/photo-1543610892-0b1f7e6d8ac1?w=150&auto=format&fit=crop&q=80';
-            }
-            return 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80';
+        getDefaultAvatar: function(gender, name) {
+            return makeMonogramAvatar(name || (gender === 'Male' ? 'Resident Boy' : 'Resident Girl'), gender === 'Male' ? 1 : 2);
         }
     };
 
@@ -578,7 +598,7 @@
                         <div class="child-profile-card">
                             <div>
                                 <div class="card-top-info">
-                                    <img src="${c.avatar}" class="avatar-large" alt="${this.escape(c.name)}" onerror="this.src='https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80'">
+                                    <img src="${safeChildAvatar(c)}" class="avatar-large" alt="${this.escape(c.name)}" onerror="this.onerror=null;this.src=window.HopeHavenChildStore.getDefaultAvatar('${this.escape(c.gender)}','${this.escape(c.name)}')">
                                     <label style="font-size:11px;cursor:pointer;">Change photo<input type="file" class="saved-child-photo-input" data-child-id="${c.id}" accept="image/jpeg,image/png,image/webp" aria-label="Change photo for ${this.escape(c.name)}" style="display:block;margin-top:4px;max-width:155px;font-size:10px;"></label>
                                     <div style="text-align: right;">
                                         <span class="badge badge-secondary" style="font-family: monospace;">${c.id}</span>
@@ -651,7 +671,7 @@
                     <tr class="searchable-item" data-category="${this.escape(c.dorm)}">
                         <td>
                             <div class="table-child-cell">
-                                <img src="${c.avatar}" class="table-child-avatar" alt="${this.escape(c.name)}" onerror="this.src='https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80'">
+                                <img src="${safeChildAvatar(c)}" class="table-child-avatar" alt="${this.escape(c.name)}" onerror="this.onerror=null;this.src=window.HopeHavenChildStore.getDefaultAvatar('${this.escape(c.gender)}','${this.escape(c.name)}')">
                                 <div>
                                     <div class="table-child-name">${this.escape(c.name)}</div>
                                     <div class="table-child-sub">"${this.escape(c.preferredName)}" &bull; ${c.age} yrs &bull; ${this.escape(c.gender)} &bull; <span style="font-family: monospace; font-weight: 700;">${c.id}</span></div>
@@ -744,7 +764,7 @@
                     <div class="portal-card searchable-item" style="padding: 24px;" data-category="${this.escape(c.dorm)}">
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
                             <div style="display: flex; align-items: center; gap: 10px;">
-                                <img src="${c.avatar}" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover;" alt="${this.escape(c.name)}" onerror="this.src='https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80'">
+                                <img src="${safeChildAvatar(c)}" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover;" alt="${this.escape(c.name)}" onerror="this.onerror=null;this.src=window.HopeHavenChildStore.getDefaultAvatar('${this.escape(c.gender)}','${this.escape(c.name)}')">
                                 <div>
                                     <h4 style="font-size: 15px; font-weight: 800; color: var(--dark);">${this.escape(c.name)}</h4>
                                     <span style="font-size: 11px; color: #64748b;">Blood Type: <strong>${med.bloodType || 'O+'}</strong> &bull; Age ${c.age} &bull; ${this.escape(c.gender)}</span>

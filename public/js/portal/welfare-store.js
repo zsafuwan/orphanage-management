@@ -1,6 +1,7 @@
 /**
  * HopeHaven Orphanage Management System
  * Shared Welfare Requisitions & Multi-Tier Approvals Store
+ * Workflow: Staff submits -> Director approves/rejects -> Admin approves/rejects -> Result visible to Director & Staff
  * File: public/js/portal/welfare-store.js
  */
 
@@ -27,7 +28,8 @@
             justification: 'Maya developed recurrent nighttime wheezing during the seasonal temperature drop. Her previous spacer has a micro-crack causing medication loss.',
             requestedBy: 'Nurse Mary (Active Caregiver)',
             requestedDate: 'Today · 08:30 AM',
-            status: 'Pending Admin Approval',
+            status: 'Pending Director Approval',
+            directorDecision: null,
             adminDecision: null
         },
         {
@@ -48,6 +50,12 @@
             requestedBy: 'Mr. David Tan (Lead Educator)',
             requestedDate: '2026-10-18',
             status: 'Pending Admin Approval',
+            directorDecision: {
+                decision: 'Approved',
+                reviewedBy: 'Sister Sarah (Orphanage Director)',
+                decisionDate: '2026-10-18 15:10',
+                remarks: 'Verified exam timetable. Approved and forwarded to Admin for education budget release.'
+            },
             adminDecision: null
         },
         {
@@ -68,8 +76,15 @@
             requestedBy: 'Nurse Jenny Adams',
             requestedDate: '2026-10-16',
             status: 'Approved',
+            directorDecision: {
+                decision: 'Approved',
+                reviewedBy: 'Sister Sarah (Orphanage Director)',
+                decisionDate: '2026-10-16 09:30 AM',
+                remarks: 'Urgent dental care confirmed by clinic referral. Endorsed for Admin approval.'
+            },
             adminDecision: {
-                approvedBy: 'Sister Grace (Executive Director)',
+                decision: 'Approved',
+                approvedBy: 'Sister Grace (Orphanage Admin)',
                 decisionDate: '2026-10-16 11:45 AM',
                 fundingSource: 'Orphanage Emergency Healthcare Fund',
                 remarks: 'Approved unconditionally. Hospital escort assigned to Volunteer Sarah.',
@@ -78,7 +93,7 @@
         },
         {
             id: 'WR-2026-039',
-            title: 'Winter Thermal Quilts & Flannel Sheet Sets for Boys Hall',
+            title: 'Thermal Quilts & Flannel Sheet Sets for Boys Hall',
             category: 'Clothing & Bedding',
             beneficiaryName: 'St. Francis Boys Hall (Dorm 2)',
             beneficiaryId: 'FAC-DORM-02',
@@ -89,12 +104,19 @@
                 { item: '12x Heavyweight Fleece Quilts', cost: 360.00 },
                 { item: '12x Flannel Bed Sheet Sets', cost: 216.00 }
             ],
-            justification: 'Seasonal temperature drop in hillside facility. Ensuring all boys have insulated winter bedding.',
+            justification: 'Seasonal temperature drop in hillside facility. Ensuring all boys have insulated bedding.',
             requestedBy: 'Brother Luke (Facility Caregiver)',
             requestedDate: '2026-10-10',
             status: 'Approved',
+            directorDecision: {
+                decision: 'Approved',
+                reviewedBy: 'Sister Sarah (Orphanage Director)',
+                decisionDate: '2026-10-10 17:00',
+                remarks: 'Confirmed bedding shortage in Boys Hall. Forwarded to Admin.'
+            },
             adminDecision: {
-                approvedBy: 'Sister Grace (Executive Director)',
+                decision: 'Approved',
+                approvedBy: 'Sister Grace (Orphanage Admin)',
                 decisionDate: '2026-10-11 14:00',
                 fundingSource: 'General Orphanage Welfare Allocation',
                 remarks: 'Approved with central storeroom stock drawing under Voucher VCH-882.',
@@ -117,9 +139,16 @@
             justification: 'Kenji reported discomfort during physical education classes.',
             requestedBy: 'Nurse Mary (Active Caregiver)',
             requestedDate: '2026-09-28',
-            status: 'Rejected',
+            status: 'Rejected by Admin',
+            directorDecision: {
+                decision: 'Approved',
+                reviewedBy: 'Sister Sarah (Orphanage Director)',
+                decisionDate: '2026-09-28 14:00',
+                remarks: 'Caregiver assessment verified. Forwarded to Admin for procurement check.'
+            },
             adminDecision: {
-                approvedBy: 'Sister Grace (Executive Director)',
+                decision: 'Rejected',
+                approvedBy: 'Sister Grace (Orphanage Admin)',
                 decisionDate: '2026-09-29 16:20',
                 fundingSource: 'N/A',
                 remarks: 'Declined for external purchase. Please draw from the unissued orthopedic shoe inventory donated by Beacon Medical Logistics in Storeroom Bay 3 first.',
@@ -158,7 +187,7 @@
             return list.find(r => r.id === id) || null;
         },
 
-        // STAFF-ONLY: Submit Requisition
+        // STAGE 1 — STAFF: Register support request (sent to Director first)
         createRequest: function(data) {
             const list = this.getAll();
             const newId = window.HopeHavenSync.nextId(list, 'WR');
@@ -173,10 +202,11 @@
                 urgency: data.urgency || 'Standard',
                 cost: parseFloat(data.cost) || 0,
                 lineItems: data.lineItems || [],
-                justification: data.justification || 'Logged by caregiver on Duty.',
+                justification: data.justification || 'Logged by caregiver on duty.',
                 requestedBy: data.requestedBy || 'Nurse Mary (Active Caregiver)',
                 requestedDate: 'Today · Just now',
-                status: 'Pending Admin Approval',
+                status: 'Pending Director Approval',
+                directorDecision: null,
                 adminDecision: null
             };
 
@@ -185,18 +215,55 @@
             return newTicket;
         },
 
-        // ADMIN-ONLY: Authorize Requisition
+        // STAGE 2A — DIRECTOR: Approve and forward to Admin
+        directorApproveRequest: function(id, directorName, remarks) {
+            const list = this.getAll();
+            const ticket = list.find(t => t.id === id);
+            if (!ticket || ticket.status !== 'Pending Director Approval') return null;
+
+            ticket.status = 'Pending Admin Approval';
+            ticket.directorDecision = {
+                decision: 'Approved',
+                reviewedBy: directorName || 'Sister Sarah (Orphanage Director)',
+                decisionDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · Forwarded to Admin',
+                remarks: remarks || 'Approved by Director and forwarded to Admin for final decision.'
+            };
+
+            this.saveAll(list);
+            return ticket;
+        },
+
+        // STAGE 2B — DIRECTOR: Reject (not sent to Admin)
+        directorRejectRequest: function(id, directorName, reason) {
+            const list = this.getAll();
+            const ticket = list.find(t => t.id === id);
+            if (!ticket || ticket.status !== 'Pending Director Approval') return null;
+
+            ticket.status = 'Rejected by Director';
+            ticket.directorDecision = {
+                decision: 'Rejected',
+                reviewedBy: directorName || 'Sister Sarah (Orphanage Director)',
+                decisionDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · Rejected',
+                remarks: reason || 'Rejected during Director review.'
+            };
+
+            this.saveAll(list);
+            return ticket;
+        },
+
+        // STAGE 3A — ADMIN: Final Approval (only after Director approved)
         approveRequest: function(id, adminName, fundingSource, remarks) {
             const list = this.getAll();
             const ticket = list.find(t => t.id === id);
-            if (!ticket) return null;
+            if (!ticket || ticket.status !== 'Pending Admin Approval') return null;
 
             ticket.status = 'Approved';
             ticket.adminDecision = {
-                approvedBy: adminName || 'Sister Grace (Executive Director)',
-                decisionDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · Authorized',
+                decision: 'Approved',
+                approvedBy: adminName || 'Sister Grace (Orphanage Admin)',
+                decisionDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · Approved',
                 fundingSource: fundingSource || 'Orphanage Emergency Healthcare Fund',
-                remarks: remarks || 'Approved for full payment and procurement.',
+                remarks: remarks || 'Approved by Admin for full payment and procurement.',
                 disbursementRef: `DISB-${Math.floor(1000 + Math.random() * 9000)}`
             };
 
@@ -204,18 +271,19 @@
             return ticket;
         },
 
-        // ADMIN-ONLY: Reject / Request Modification
+        // STAGE 3B — ADMIN: Final Rejection (only after Director approved)
         rejectRequest: function(id, adminName, reason) {
             const list = this.getAll();
             const ticket = list.find(t => t.id === id);
-            if (!ticket) return null;
+            if (!ticket || ticket.status !== 'Pending Admin Approval') return null;
 
-            ticket.status = 'Rejected';
+            ticket.status = 'Rejected by Admin';
             ticket.adminDecision = {
-                approvedBy: adminName || 'Sister Grace (Executive Director)',
-                decisionDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · Declined',
+                decision: 'Rejected',
+                approvedBy: adminName || 'Sister Grace (Orphanage Admin)',
+                decisionDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · Rejected',
                 fundingSource: 'N/A',
-                remarks: reason || 'Request denied after administrative assessment.',
+                remarks: reason || 'Rejected after Admin review.',
                 disbursementRef: null
             };
 

@@ -3,26 +3,18 @@
 /* Tailwind component source. Build with npm run build:design. */
 
         .admin-donations-hero {
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f766e 100%);
+            background: #243631;
             @apply tw:text-[#ffffff];
             border-radius: var(--radius-md);
             padding: 24px 28px;
             @apply tw:mb-[24px];
-            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.25);
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
             @apply tw:relative;
             @apply tw:overflow-hidden;
         }
 
         .admin-donations-hero::after {
-            content: '';
-            @apply tw:absolute;
-            @apply tw:top-[-30px];
-            @apply tw:right-[-30px];
-            @apply tw:w-[240px];
-            @apply tw:h-[240px];
-            background: radial-gradient(circle, rgba(20, 184, 166, 0.25) 0%, transparent 70%);
-            @apply tw:rounded-[50%];
-            @apply tw:pointer-events-none;
+            display: none;
         }
 
         .chart-timeframe-btn {
@@ -86,7 +78,7 @@
 
         .orphanage-rank-card.is-our-home {
             border: 2px solid #0f766e;
-            background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
+            background: #f5fbf9;
         }
 
         .rank-number-badge {

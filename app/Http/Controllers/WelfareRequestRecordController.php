@@ -60,7 +60,7 @@ class WelfareRequestRecordController extends Controller
                 'INSERT INTO dbo.Welfare_Request (Request_Date, Status, Orphanage_Id, User_Id) OUTPUT INSERTED.* VALUES (@Request_Date, @Status, @Orphanage_Id, @User_Id)',
                 [
                     'Request_Date' => $now,
-                    'Status' => 'Pending',
+                    'Status' => 'Pending Director',
                     'Orphanage_Id' => $orphanageId,
                     'User_Id' => $userId,
                 ]
@@ -116,7 +116,7 @@ class WelfareRequestRecordController extends Controller
 
             $welfareRequest = LocalBackupStore::upsert($key, 'welfare-request', 'Request_Id', [
                 'Request_Date' => $now,
-                'Status' => 'Pending',
+                'Status' => 'Pending Director',
                 'Orphanage_Id' => $orphanageId,
                 'User_Id' => $userId,
             ], null, $defaults);
@@ -166,40 +166,73 @@ class WelfareRequestRecordController extends Controller
         $data = $request->validate([
             'request_id' => 'required|integer|min:1',
             'decision' => 'required|string|max:50',
+            'stage' => 'nullable|string|in:director,admin',
             'approved_by' => 'nullable|string|max:100',
             'funding_source' => 'nullable|string|max:150',
             'remarks' => 'nullable|string|max:350',
         ]);
 
         $requestId = (int) $data['request_id'];
+        $stage = strtolower((string) ($data['stage'] ?? 'admin'));
+        $isDirectorStage = $stage === 'director';
         $isApproved = stripos($data['decision'], 'Reject') === false && stripos($data['decision'], 'Decline') === false && stripos($data['decision'], 'Return') === false;
-        $status = $isApproved ? 'Approved' : 'Rejected';
-        $decisionLabel = $isApproved ? 'Approved' : 'Rejected';
-        $adminName = $data['approved_by'] ?? 'Sister Grace (Executive Director)';
+
+        if ($isDirectorStage) {
+            $status = $isApproved ? 'Pending Admin' : 'Director Rejected';
+            $decisionLabel = $isApproved ? 'Director Approved' : 'Director Rejected';
+            $reviewerRole = 'Director';
+            $reviewerName = $data['approved_by'] ?? 'Sister Sarah (Orphanage Director)';
+            $funding = 'N/A';
+            $remarks = $data['remarks'] ?? ($isApproved ? 'Approved by Director and forwarded to Admin.' : 'Rejected during Director review.');
+            $notifMsg = "WR #{$requestId} {$decisionLabel} by {$reviewerName} | Remarks: {$remarks}";
+        } else {
+            $status = $isApproved ? 'Approved' : 'Admin Rejected';
+            $decisionLabel = $isApproved ? 'Admin Approved' : 'Admin Rejected';
+            $reviewerRole = 'Admin';
+            $reviewerName = $data['approved_by'] ?? 'Sister Grace (Orphanage Admin)';
+            $funding = $data['funding_source'] ?? 'Orphanage Welfare Fund';
+            $remarks = $data['remarks'] ?? ($isApproved ? 'Approved by Admin for beneficiary welfare.' : 'Rejected after Admin review.');
+            $notifMsg = "WR #{$requestId} {$decisionLabel} by {$reviewerName} | Fund: {$funding} | Remarks: {$remarks}";
+        }
+
         $now = now()->format('Y-m-d H:i:s');
-        $funding = $data['funding_source'] ?? 'Orphanage Welfare Fund';
-        $remarks = $data['remarks'] ?? ($isApproved ? 'Approved for beneficiary welfare.' : 'Declined after executive review.');
-        $notifMsg = "WR #{$requestId} {$decisionLabel} by {$adminName} | Fund: {$funding} | Remarks: {$remarks}";
 
         try {
-            $adminUser = $records->findOrCreateUser($adminName, 'Admin');
-            $adminUserId = (int) $adminUser['User_Id'];
+            $existingRows = $records->query('SELECT * FROM dbo.Welfare_Request WHERE Request_Id = @Request_Id', ['Request_Id' => $requestId]);
+            $currentStatus = (string) ($existingRows[0]['Status'] ?? '');
+
+            if (! $isDirectorStage && strcasecmp($currentStatus, 'Pending Admin') !== 0) {
+                return response()->json([
+                    'message' => 'Director approval is required before Admin can review this request.',
+                ], 422);
+            }
+
+            if ($isDirectorStage && $currentStatus !== '' && ! preg_match('/^pending(\s+director)?$/i', $currentStatus)) {
+                return response()->json([
+                    'message' => 'This request has already completed Director review.',
+                ], 422);
+            }
+
+            $reviewerUser = $records->findOrCreateUser($reviewerName, $reviewerRole);
+            $reviewerUserId = (int) $reviewerUser['User_Id'];
 
             $records->statement(
                 'UPDATE dbo.Welfare_Request SET Status = @Status WHERE Request_Id = @Request_Id',
                 ['Status' => $status, 'Request_Id' => $requestId]
             );
 
-            if ($isApproved) {
-                $records->statement(
-                    'UPDATE dbo.Request_Item SET Quantity_Approved = Quantity_Requested, Quantity_Fulfilled = Quantity_Requested WHERE Request_Id = @Request_Id',
-                    ['Request_Id' => $requestId]
-                );
-            } else {
-                $records->statement(
-                    'UPDATE dbo.Request_Item SET Quantity_Approved = 0, Quantity_Fulfilled = 0 WHERE Request_Id = @Request_Id',
-                    ['Request_Id' => $requestId]
-                );
+            if (! $isDirectorStage) {
+                if ($isApproved) {
+                    $records->statement(
+                        'UPDATE dbo.Request_Item SET Quantity_Approved = Quantity_Requested, Quantity_Fulfilled = Quantity_Requested WHERE Request_Id = @Request_Id',
+                        ['Request_Id' => $requestId]
+                    );
+                } else {
+                    $records->statement(
+                        'UPDATE dbo.Request_Item SET Quantity_Approved = 0, Quantity_Fulfilled = 0 WHERE Request_Id = @Request_Id',
+                        ['Request_Id' => $requestId]
+                    );
+                }
             }
 
             $approvalRows = $records->query(
@@ -207,12 +240,12 @@ class WelfareRequestRecordController extends Controller
                 [
                     'Decision' => $decisionLabel,
                     'Decision_Date' => $now,
-                    'User_Id' => $adminUserId,
+                    'User_Id' => $reviewerUserId,
                     'Request_Id' => $requestId,
                 ]
             );
 
-            $notification = $records->createNotification($notifMsg, $adminUserId, 'Unread');
+            $notification = $records->createNotification($notifMsg, $reviewerUserId, 'Unread');
             $updatedReq = $records->query('SELECT * FROM dbo.Welfare_Request WHERE Request_Id = @Request_Id', ['Request_Id' => $requestId]);
             $records->snapshot();
 
@@ -225,38 +258,61 @@ class WelfareRequestRecordController extends Controller
         } catch (\Throwable $e) {
             $defaults = WelfareRequestRecords::defaultSnapshot();
             $key = WelfareRequestRecords::BACKUP_KEY;
+            $snapshot = LocalBackupStore::read($key, $defaults);
 
-            $adminUser = LocalBackupStore::findOrCreateBy($key, 'user', 'User_Id', 'Username', $adminName, [
-                'Username' => mb_substr(trim($adminName), 0, 100),
-                'Role' => 'Admin',
+            $currentStatus = '';
+            foreach ($snapshot['welfare-request'] ?? [] as $reqRow) {
+                if ((int) ($reqRow['Request_Id'] ?? 0) === $requestId) {
+                    $currentStatus = (string) ($reqRow['Status'] ?? '');
+                    break;
+                }
+            }
+
+            if (! $isDirectorStage && strcasecmp($currentStatus, 'Pending Admin') !== 0) {
+                return response()->json([
+                    'message' => 'Director approval is required before Admin can review this request.',
+                ], 422);
+            }
+
+            if ($isDirectorStage && $currentStatus !== '' && ! preg_match('/^pending(\s+director)?$/i', $currentStatus)) {
+                return response()->json([
+                    'message' => 'This request has already completed Director review.',
+                ], 422);
+            }
+
+            $reviewerUser = LocalBackupStore::findOrCreateBy($key, 'user', 'User_Id', 'Username', $reviewerName, [
+                'Username' => mb_substr(trim($reviewerName), 0, 100),
+                'Role' => $reviewerRole,
             ], $defaults);
-            $adminUserId = (int) ($adminUser['User_Id'] ?? 1);
+            $reviewerUserId = (int) ($reviewerUser['User_Id'] ?? ($isDirectorStage ? 3 : 1));
 
             $updatedReq = LocalBackupStore::upsert($key, 'welfare-request', 'Request_Id', [
                 'Status' => $status,
             ], $requestId, $defaults);
 
-            $snapshot = LocalBackupStore::read($key, $defaults);
-            foreach ($snapshot['request-item'] ?? [] as $idx => $ri) {
-                if ((int) ($ri['Request_Id'] ?? 0) === $requestId) {
-                    $qtyReq = (int) ($ri['Quantity_Requested'] ?? 1);
-                    $snapshot['request-item'][$idx]['Quantity_Approved'] = $isApproved ? $qtyReq : 0;
-                    $snapshot['request-item'][$idx]['Quantity_Fulfilled'] = $isApproved ? $qtyReq : 0;
+            if (! $isDirectorStage) {
+                $snapshot = LocalBackupStore::read($key, $defaults);
+                foreach ($snapshot['request-item'] ?? [] as $idx => $ri) {
+                    if ((int) ($ri['Request_Id'] ?? 0) === $requestId) {
+                        $qtyReq = (int) ($ri['Quantity_Requested'] ?? 1);
+                        $snapshot['request-item'][$idx]['Quantity_Approved'] = $isApproved ? $qtyReq : 0;
+                        $snapshot['request-item'][$idx]['Quantity_Fulfilled'] = $isApproved ? $qtyReq : 0;
+                    }
                 }
+                LocalBackupStore::write($key, $snapshot);
             }
-            LocalBackupStore::write($key, $snapshot);
 
             $approval = LocalBackupStore::upsert($key, 'approval-history', 'Approval_Id', [
                 'Decision' => $decisionLabel,
                 'Decision_Date' => $now,
-                'User_Id' => $adminUserId,
+                'User_Id' => $reviewerUserId,
                 'Request_Id' => $requestId,
             ], null, $defaults);
 
             $notification = LocalBackupStore::upsert($key, 'notification', 'Notification_Id', [
                 'Message' => mb_substr($notifMsg, 0, 500),
                 'Status' => 'Unread',
-                'User_Id' => $adminUserId,
+                'User_Id' => $reviewerUserId,
             ], null, $defaults);
 
             return response()->json([

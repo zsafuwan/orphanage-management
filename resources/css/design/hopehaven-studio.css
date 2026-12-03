@@ -73,7 +73,7 @@
 .care-workspace :is(.adminator-hero,.director-hero-card,.page-header-card,.staff-inv-hero,.staff-welfare-hero,.staff-donations-hero,.staff-hero-card) h1 { font-family: 'Bricolage Grotesque',sans-serif; color: var(--studio-ink) !important; letter-spacing: -.045em !important; @apply tw:leading-[1.12]; }
 .care-workspace :is(.adminator-hero,.director-hero-card,.staff-inv-hero,.staff-welfare-hero,.staff-donations-hero) :is(p,.hero-sub,.hero-desc) { color: #5c6658 !important; }
 .care-workspace :is(.hero-title .accent-name,.hero-title .text-primary) { @apply tw:text-[#52673e]; }
-.care-workspace :is(.adminator-hero,.director-hero-card)::after { @apply tw:w-[160px]; @apply tw:h-[160px]; border: 1px solid #72885825; background: repeating-linear-gradient(45deg,transparent,transparent 9px,#72885815 9px,#72885815 10px); @apply tw:rounded-[28px]; transform: rotate(18deg); }
+.care-workspace :is(.adminator-hero,.director-hero-card)::after { display: none; }
 .care-workspace :is(.subsystem-pill,.staff-inv-badge,.staff-subsystem-pill,.hero-role-pill) { @apply tw:rounded-[30px]; @apply tw:tracking-[.08em]; }
 .care-workspace :is(.btn-primary,.staff-btn-save,.btn-pill-primary) { @apply tw:rounded-[13px]; background: #374d36 !important; border-color: #374d36 !important; color: #fff !important; @apply tw:font-bold; transition: transform .18s, box-shadow .18s; }
 .care-workspace :is(.btn-primary,.staff-btn-save,.btn-pill-primary):hover { transform: translateY(-2px); box-shadow: 0 4px 0 #2427351a; }
@@ -247,6 +247,42 @@
     height: 100%;
     object-fit: cover;
     display: block;
+}
+.care-home .contact-member-initials {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    font-family: 'Bricolage Grotesque', 'DM Sans', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: #f8f7f2;
+    letter-spacing: -0.02em;
+}
+.care-workspace .avatar-monogram {
+    display: inline-grid;
+    place-items: center;
+    color: #f8f7f2;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    flex-shrink: 0;
+}
+
+/* Hero photo card styling. */
+.care-home #rightImage {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+    gap: 20px;
+    padding: 36px 26px 26px;
+    background: #dfe6d4 url('https://www.caringliving.my/wp-content/uploads/elementor/thumbs/Malay_Kids-op0vyulggmlcmo77ulabnakjed96d4emq0zfbau94o.jpg') center / cover no-repeat;
+}
+.care-home .studio-photo-sticker {
+    right: 18px;
+    top: 22px;
 }
 .care-home .contact-member-name {
     margin: 0 0 3px;

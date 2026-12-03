@@ -239,8 +239,8 @@
         const supplySelect = document.getElementById('event_supply_select');
         if (supplySelect) {
             const items = [];
-            (pgsqlInv.inventory || []).forEach(i => items.push(`${i.name} (${i.quantity} in stock · PostgreSQL)`));
-            (sqlsrv.inventory || []).forEach(i => items.push(`${i.Name} (${i.Quantity} in stock · SQL Server)`));
+            (pgsqlInv.inventory || []).forEach(i => items.push(`${i.name} (${i.quantity} in stock)`));
+            (sqlsrv.inventory || []).forEach(i => items.push(`${i.Name} (${i.Quantity} in stock)`));
             const current = supplySelect.value;
             supplySelect.innerHTML = `<option value="">No specific inventory item required</option>` +
                 items.map(label => `<option value="${esc(label)}">${esc(label)}</option>`).join('');
@@ -411,7 +411,7 @@
                         </div>
                     </div>
                     <footer class="support-card-footer" style="margin-top: 12px; display: flex; justify-content: space-between; align-items: center;">
-                        <span><i class="fas fa-database" aria-hidden="true"></i> MySQL Event #${esc(ev.Event_ID)}</span>
+                        <span><i class="fas fa-calendar" aria-hidden="true"></i> Event #${esc(ev.Event_ID)}</span>
                         <div style="display: flex; gap: 8px;">
                             ${isStaffView ? `
                                 <button type="button" class="btn-outline btn-sm" style="padding: 4px 10px; font-size: 11.5px;" onclick="editStaffEvent(${Number(ev.Event_ID)})">
@@ -536,7 +536,7 @@
                 await window.HopeHavenMysqlDatabase.refresh();
                 window.renderStaffEventsList();
 
-                notify(`Event "${res.record?.Title || title}" published to MySQL and live on the Homepage!`, true);
+                notify(`Event "${res.record?.Title || title}" published on the Homepage.`, true);
             } catch (err) {
                 notify(err.message, false);
             } finally {
