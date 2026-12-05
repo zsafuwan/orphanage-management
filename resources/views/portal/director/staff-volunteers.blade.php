@@ -25,6 +25,20 @@
         </div>
     </div>
 
+    <div id="director_orphanage_scope_bar" class="orphanage-scope-bar is-director">
+        <div class="scope-bar-info">
+            <span class="scope-bar-badge"><i class="fas fa-crown"></i> Director Orphanage Scope</span>
+            <p class="scope-bar-text" id="director_scope_summary">Showing all staff assigned to this orphanage.</p>
+        </div>
+        <div class="scope-bar-control">
+            <label for="active_director_context_select">Active Director</label>
+            <select id="active_director_context_select" class="portal-select">
+                <option value="5">Sister Sarah · Rumah Anak Yatim Kasih (Melaka)</option>
+                <option value="6">Encik Hafiz Rahman · Rumah Kebajikan Harapan (Kuala Lumpur)</option>
+            </select>
+        </div>
+    </div>
+
     <!-- Director Staff KPIs -->
     <div class="dir-staff-kpis">
         <div class="dir-staff-kpi-card">
@@ -83,8 +97,8 @@
             <thead>
                 <tr>
                     <th>Staff Caregiver</th>
-                    <th>Orphanage Role & Wing</th>
-                    <th>Child Safeguarding & Police Check</th>
+                    <th>Orphanage &amp; Role</th>
+                    <th>Child Safeguarding &amp; Police Check</th>
                     <th>Medical & CPR Cert</th>
                     <th>Shift Status</th>
                     <th style="text-align: right;">Director Oversight</th>

@@ -89,6 +89,7 @@ Route::view('/donations/staff', 'portal.staff-donations')->name('donations.staff
 Route::view('/staff/events', 'portal.staff-events')->name('staff.events');
 Route::view('/events', 'portal.staff-events')->name('events');
 Route::view('/register', 'portal.register')->name('register');
+Route::view('/register-director', 'portal.register-director')->name('register.director');
 Route::get('/profile', function () {
     if (request('view') === 'director' || request('role') === 'director') {
         return view('portal.director.profile');

@@ -3,6 +3,16 @@
     'use strict';
 
     const SYNC_KEY = 'hopehaven_mysql_sync_ts';
+    const DIR_CTX_KEY = 'hopehaven_active_director_id';
+    const STAFF_ORPH_KEY = 'hopehaven_active_staff_orphanage_id';
+    const DEFAULT_ORPHANAGES = [
+        {Orphanage_Id: 1, Name: 'Rumah Anak Yatim Kasih', Address: 'Melaka'},
+        {Orphanage_Id: 2, Name: 'Rumah Kebajikan Harapan', Address: 'Kuala Lumpur'}
+    ];
+    const DEFAULT_DIRECTORS = [
+        {User_Id: 5, Username: 'Sister Sarah (DIR-2026-001)', Role: 'Director', Orphanage_Id: 1, Orphanage_Name: 'Rumah Anak Yatim Kasih'},
+        {User_Id: 6, Username: 'Encik Hafiz Rahman (DIR-2026-002)', Role: 'Director', Orphanage_Id: 2, Orphanage_Name: 'Rumah Kebajikan Harapan'}
+    ];
     const esc = value => window.HopeHavenSync ? window.HopeHavenSync.escape(value) : String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const today = () => new Date().toLocaleDateString('en-CA');
     const initials = name => {
@@ -159,6 +169,140 @@
         });
     }
 
+    function getOrphanages() {
+        const list = window.HopeHavenSqlsrvWelfare?.data?.orphanage;
+        return Array.isArray(list) && list.length > 0 ? list : DEFAULT_ORPHANAGES;
+    }
+
+    function getOrphanageById(orphanageId) {
+        if (orphanageId === null || orphanageId === undefined || orphanageId === '') return null;
+        return getOrphanages().find(h => Number(h.Orphanage_Id) === Number(orphanageId)) || null;
+    }
+
+    function getOrphanageLabel(orphanageId) {
+        if (orphanageId === null || orphanageId === undefined || orphanageId === '') {
+            return 'Unassigned Orphanage';
+        }
+        const home = getOrphanageById(orphanageId);
+        if (!home) return `Orphanage #${orphanageId}`;
+        return home.Address ? `${home.Name} (${home.Address})` : home.Name;
+    }
+
+    function getPortalRole() {
+        return document.body?.dataset?.portalRole || 'admin';
+    }
+
+    function getDirectors() {
+        const users = window.HopeHavenSqlsrvWelfare?.data?.user || [];
+        const homes = getOrphanages();
+        const directors = users
+            .filter(u => String(u.Role || '').toLowerCase() === 'director')
+            .map(u => {
+                let orphId = u.Orphanage_Id != null ? Number(u.Orphanage_Id) : null;
+                if (!orphId && u.Orphanage_Name) {
+                    const matched = homes.find(h => String(u.Orphanage_Name).toLowerCase().includes(String(h.Name).toLowerCase()));
+                    if (matched) orphId = Number(matched.Orphanage_Id);
+                }
+                return {
+                    ...u,
+                    Orphanage_Id: orphId || 1,
+                    Orphanage_Name: u.Orphanage_Name || getOrphanageById(orphId || 1)?.Name || 'HopeHaven Orphanage'
+                };
+            });
+        return directors.length > 0 ? directors : DEFAULT_DIRECTORS;
+    }
+
+    function getActiveDirector() {
+        const directors = getDirectors();
+        let savedId = null;
+        try {
+            savedId = localStorage.getItem(DIR_CTX_KEY);
+        } catch (_) {}
+        const found = savedId ? directors.find(d => String(d.User_Id) === String(savedId)) : null;
+        return found || directors[0];
+    }
+
+    function setActiveDirector(userId) {
+        try {
+            localStorage.setItem(DIR_CTX_KEY, String(userId));
+        } catch (_) {}
+    }
+
+    function getActiveStaffOrphanageId() {
+        const homes = getOrphanages();
+        let savedId = null;
+        try {
+            savedId = localStorage.getItem(STAFF_ORPH_KEY);
+        } catch (_) {}
+        const found = savedId ? homes.find(h => String(h.Orphanage_Id) === String(savedId)) : null;
+        return found ? Number(found.Orphanage_Id) : Number(homes[0]?.Orphanage_Id || 1);
+    }
+
+    function setActiveStaffOrphanageId(orphanageId) {
+        try {
+            localStorage.setItem(STAFF_ORPH_KEY, String(orphanageId));
+        } catch (_) {}
+    }
+
+    function getAdminOrphanageFilter() {
+        return document.getElementById('admin_orphanage_filter')?.value || 'all';
+    }
+
+    function syncScopeControls() {
+        const homes = getOrphanages();
+        const directors = getDirectors();
+        const activeDir = getActiveDirector();
+        const activeStaffOrphId = getActiveStaffOrphanageId();
+
+        const staffCtxSelect = document.getElementById('active_staff_context_select');
+        if (staffCtxSelect) {
+            staffCtxSelect.innerHTML = homes.map(h =>
+                `<option value="${esc(h.Orphanage_Id)}">${esc(getOrphanageLabel(h.Orphanage_Id))}</option>`
+            ).join('');
+            staffCtxSelect.value = String(activeStaffOrphId);
+            const scopeSummary = document.getElementById('staff_scope_summary');
+            if (scopeSummary) {
+                const dirNames = directors
+                    .filter(d => Number(d.Orphanage_Id) === Number(activeStaffOrphId))
+                    .map(d => String(d.Username || '').replace(/\s*\([^)]+\)\s*$/, '').trim())
+                    .filter(Boolean);
+                scopeSummary.textContent = `Showing only staff assigned to ${getOrphanageLabel(activeStaffOrphId)}${dirNames.length ? ' · Director: ' + dirNames.join(', ') : ''}.`;
+            }
+        }
+
+        const adminFilterSelect = document.getElementById('admin_orphanage_filter');
+        if (adminFilterSelect) {
+            const currentFilter = adminFilterSelect.value || 'all';
+            adminFilterSelect.innerHTML = [
+                '<option value="all">All Orphanages</option>',
+                ...homes.map(h => `<option value="${esc(h.Orphanage_Id)}">${esc(getOrphanageLabel(h.Orphanage_Id))}</option>`)
+            ].join('');
+            adminFilterSelect.value = [...adminFilterSelect.options].some(o => o.value === currentFilter) ? currentFilter : 'all';
+        }
+
+        const modalOrphSelect = document.getElementById('reg_pers_orphanage');
+        if (modalOrphSelect) {
+            const role = getPortalRole();
+            const currentModalOrph = modalOrphSelect.value;
+            modalOrphSelect.innerHTML = homes.map(h =>
+                `<option value="${esc(h.Orphanage_Id)}">${esc(getOrphanageLabel(h.Orphanage_Id))}</option>`
+            ).join('');
+            if (role === 'staff') {
+                modalOrphSelect.value = String(activeStaffOrphId);
+            } else if ([...modalOrphSelect.options].some(o => o.value === currentModalOrph)) {
+                modalOrphSelect.value = currentModalOrph;
+            }
+        }
+
+        const dirCtxSelect = document.getElementById('active_director_context_select');
+        if (dirCtxSelect) {
+            dirCtxSelect.innerHTML = directors.map(d =>
+                `<option value="${esc(d.User_Id)}">${esc(d.Username)} · ${esc(getOrphanageLabel(d.Orphanage_Id))}</option>`
+            ).join('');
+            dirCtxSelect.value = String(activeDir.User_Id);
+        }
+    }
+
     function enhanceCollapsibleCard(card) {
         const rows = card.querySelector('.info-rows');
         if (!rows || card.querySelector('details.personnel-details')) return;
@@ -191,10 +335,19 @@
 
     // 1. Render Staff & Volunteers Portal Page (/staff-volunteers & /staff/staff-volunteers)
     function renderStaffVolunteersPage() {
-        const directoryGrid = document.querySelector('#tab_directory .cards-grid-3');
+        const directoryContainer = document.getElementById('staff_directory_container') || document.querySelector('#tab_directory');
         const credentialsTbody = document.querySelector('#tab_credentials .portal-table tbody');
         const rosterGrid = document.querySelector('#tab_roster > div');
         const attendanceTbody = document.getElementById('attendance_tbody');
+        if (!directoryContainer && !credentialsTbody && !rosterGrid && !attendanceTbody) return;
+
+        syncScopeControls();
+
+        const portalRole = getPortalRole();
+        const homes = getOrphanages();
+        const directors = getDirectors();
+        const activeStaffOrphId = getActiveStaffOrphanageId();
+        const adminFilter = getAdminOrphanageFilter();
 
         const staffList = db.data.staff || [];
         const volList = db.data.volunteer || [];
@@ -205,11 +358,28 @@
         const staffQualList = db.data['staff-qualification'] || [];
         const trainingRecList = db.data['training-record'] || [];
 
-        // Update KPI cards on /staff-volunteers if present
+        const scopedStaff = portalRole === 'staff'
+            ? staffList.filter(s => Number(s.Orphanage_Id) === Number(activeStaffOrphId))
+            : (adminFilter === 'all'
+                ? staffList.slice()
+                : staffList.filter(s => Number(s.Orphanage_Id) === Number(adminFilter)));
+
+        const allowedStaffIds = new Set(scopedStaff.map(s => Number(s.Staff_Id)));
+        const scopedQuals = staffQualList.filter(sq => allowedStaffIds.has(Number(sq.Staff_Id)));
+        const scopedTrainings = trainingRecList.filter(tr => !tr.Staff_Id || allowedStaffIds.has(Number(tr.Staff_Id)));
+        const scopedDutyAssigns = dutyAssignList.filter(da => allowedStaffIds.has(Number(da.Staff_Id)));
+
+        // Update KPI cards on /staff-volunteers
         const metricCards = document.querySelectorAll('.metrics-grid .metric-card');
         if (metricCards.length >= 4) {
-            if (staffList.length > 0) {
-                metricCards[0].querySelector('.metric-val').textContent = `${staffList.length} Staff`;
+            metricCards[0].querySelector('.metric-val').textContent = `${scopedStaff.length} Staff`;
+            const staffSub = metricCards[0].querySelector('.metric-sub');
+            if (staffSub) {
+                staffSub.textContent = portalRole === 'staff'
+                    ? `At ${getOrphanageLabel(activeStaffOrphId)}`
+                    : (adminFilter === 'all'
+                        ? `Categorized across ${homes.length} orphanages`
+                        : `Filtered: ${getOrphanageLabel(adminFilter)}`);
             }
             if (volList.length > 0) {
                 metricCards[1].querySelector('.metric-val').textContent = `${volList.length} Active`;
@@ -218,11 +388,9 @@
                 const totalHrs = attendanceList.reduce((sum, item) => sum + parseAttendanceHours(item.Activity), 0);
                 metricCards[2].querySelector('.metric-val').textContent = `${Number.isInteger(totalHrs) ? totalHrs : totalHrs.toFixed(1)} hrs`;
             }
-            const totalCreds = staffQualList.length + trainingRecList.length;
-            if (totalCreds > 0) {
-                metricCards[3].querySelector('.metric-val').textContent = `${totalCreds} Active`;
-                metricCards[3].querySelector('.metric-sub').textContent = 'Verified qualifications & trainings';
-            }
+            const totalCreds = scopedQuals.length + scopedTrainings.length;
+            metricCards[3].querySelector('.metric-val').textContent = `${totalCreds} Active`;
+            metricCards[3].querySelector('.metric-sub').textContent = 'Verified qualifications & trainings';
         }
 
         // Populate Volunteer Select in Modal 2 (#modal_volunteer_hours)
@@ -235,12 +403,12 @@
             if ([...volSelect.options].some(o => o.value === currentVal)) volSelect.value = currentVal;
         }
 
-        // Populate Staff/Volunteer Select in Modal 3 (#modal_assign_shift)
+        // Populate Staff/Volunteer Select in Modal 3 (#modal_assign_shift) scoped by orphanage
         const shiftSelect = document.querySelector('#modal_assign_shift select');
-        if (shiftSelect && (staffList.length > 0 || volList.length > 0)) {
+        if (shiftSelect && (scopedStaff.length > 0 || volList.length > 0)) {
             const currentVal = shiftSelect.value;
-            const staffOpts = staffList.map(s =>
-                `<option value="staff:${esc(s.Staff_Id)}" data-name="${esc(s.Name)}">${esc(s.Name)} (Staff · ${esc(s.Position || 'Caregiver')})</option>`
+            const staffOpts = scopedStaff.map(s =>
+                `<option value="staff:${esc(s.Staff_Id)}" data-name="${esc(s.Name)}">${esc(s.Name)} (Staff · ${esc(getOrphanageById(s.Orphanage_Id)?.Name || 'Unassigned')})</option>`
             );
             const volOpts = volList.map(v =>
                 `<option value="volunteer:${esc(v.Volunteer_Id)}" data-name="${esc(v.Name)}">${esc(v.Name)} (Volunteer)</option>`
@@ -249,126 +417,207 @@
             if ([...shiftSelect.options].some(o => o.value === currentVal)) shiftSelect.value = currentVal;
         }
 
-        // Tab 1: Directory Cards
-        if (directoryGrid && (staffList.length > 0 || volList.length > 0)) {
-            const staffCardsHtml = staffList.map((s, idx) => {
-                const quals = getStaffQualifications(s.Staff_Id);
-                const trainings = getPersonTrainings(s.Staff_Id, null);
-                const duties = getStaffDuties(s.Staff_Id);
-                const photo = monogramAvatar(s.Name, idx);
-                const credLabel = quals[0]?.name || trainings[0]?.name || 'Verified Staff Record';
-                const tags = [
-                    ...quals.map(q => q.name),
-                    ...trainings.map(t => t.name),
-                    ...duties.map(d => d.name)
-                ].slice(0, 3);
-                if (!tags.length) tags.push(s.Position || 'Caregiver Operations', staffCode(s.Staff_Id));
+        const buildStaffCardHtml = (s, idx) => {
+            const quals = getStaffQualifications(s.Staff_Id);
+            const trainings = getPersonTrainings(s.Staff_Id, null);
+            const duties = getStaffDuties(s.Staff_Id);
+            const photo = monogramAvatar(s.Name, idx);
+            const credLabel = quals[0]?.name || trainings[0]?.name || 'Verified Staff Record';
+            const orphLabel = getOrphanageLabel(s.Orphanage_Id);
+            const tags = [
+                ...quals.map(q => q.name),
+                ...trainings.map(t => t.name),
+                ...duties.map(d => d.name)
+            ].slice(0, 3);
+            if (!tags.length) tags.push(s.Position || 'Caregiver Operations', staffCode(s.Staff_Id));
 
-                return `
-                    <div class="searchable-staff" data-category="Staff" data-staff-id="${esc(s.Staff_Id)}">
-                        <div class="child-profile-card">
-                            <div>
-                                <div class="card-top-info">
-                                    <img src="${photo}" class="avatar-large" alt="${esc(s.Name)}">
-                                    <div style="text-align: right;">
-                                        <div style="margin-top: 4px;"><span class="badge badge-success">Cleared</span></div>
-                                    </div>
-                                </div>
-                                <div class="profile-name">${esc(s.Name)}</div>
-                                <div class="profile-meta-line">${esc(s.Position || 'Permanent Caregiver')}</div>
-                                <div class="info-rows">
-                                    <div class="info-row">
-                                        <span class="info-row-label"><i class="fas fa-id-badge" aria-hidden="true"></i> Staff ID:</span>
-                                        <span class="info-row-val">${esc(staffCode(s.Staff_Id))}</span>
-                                    </div>
-                                    <div class="info-row">
-                                        <span class="info-row-label"><i class="fas fa-phone"></i> Phone:</span>
-                                        <span class="info-row-val">${esc(s.Contact_Number || 'Not provided')}</span>
-                                    </div>
-                                    <div class="info-row">
-                                        <span class="info-row-label"><i class="fas fa-certificate"></i> Credential:</span>
-                                        <span class="info-row-val" style="color: #10b981;">${esc(credLabel)}</span>
-                                    </div>
+            return `
+                <div class="searchable-staff" data-category="Staff" data-staff-id="${esc(s.Staff_Id)}" data-orphanage-id="${esc(s.Orphanage_Id ?? '')}">
+                    <div class="child-profile-card">
+                        <div>
+                            <div class="card-top-info">
+                                <img src="${photo}" class="avatar-large" alt="${esc(s.Name)}">
+                                <div style="text-align: right;">
+                                    <div style="margin-top: 4px;"><span class="badge badge-success">Cleared</span></div>
                                 </div>
                             </div>
-                            <div class="personnel-skill-tags" style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
-                                ${tags.map(t => `<span class="badge badge-secondary">${esc(t)}</span>`).join(' ')}
+                            <div class="profile-name">${esc(s.Name)}</div>
+                            <div class="profile-meta-line">${esc(s.Position || 'Permanent Caregiver')}</div>
+                            <div class="info-rows">
+                                <div class="info-row">
+                                    <span class="info-row-label"><i class="fas fa-house-chimney-user" aria-hidden="true"></i> Orphanage:</span>
+                                    <span class="info-row-val"><span class="orphanage-pill">${esc(orphLabel)}</span></span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-row-label"><i class="fas fa-id-badge" aria-hidden="true"></i> Staff ID:</span>
+                                    <span class="info-row-val">${esc(staffCode(s.Staff_Id))}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-row-label"><i class="fas fa-phone"></i> Phone:</span>
+                                    <span class="info-row-val">${esc(s.Contact_Number || 'Not provided')}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-row-label"><i class="fas fa-certificate"></i> Credential:</span>
+                                    <span class="info-row-val" style="color: #10b981;">${esc(credLabel)}</span>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                `;
-            }).join('');
-
-            const volCardsHtml = volList.map((v, idx) => {
-                const attendances = getVolunteerAttendances(v.Volunteer_Id);
-                const hrs = attendances.reduce((sum, a) => sum + parseAttendanceHours(a.Activity), 0);
-                const trainings = getPersonTrainings(null, v.Volunteer_Id);
-                const events = getVolunteerEvents(v.Volunteer_Id);
-                const photo = monogramAvatar(v.Name, idx + 2);
-                const latestActivity = attendances[0] ? parseAttendanceParts(attendances[0].Activity).title : 'Community Volunteer Corps';
-                const tags = [
-                    ...events.map(e => e.title),
-                    ...trainings.map(t => t.name),
-                    ...attendances.slice(0, 2).map(a => parseAttendanceParts(a.Activity).title)
-                ].slice(0, 3);
-                if (!tags.length) tags.push('Active Volunteer', `ID #${v.Volunteer_Id}`);
-
-                return `
-                    <div class="searchable-staff" data-category="Volunteer" data-volunteer-id="${esc(v.Volunteer_Id)}">
-                        <div class="child-profile-card">
-                            <div>
-                                <div class="card-top-info">
-                                    <img src="${photo}" class="avatar-large" alt="${esc(v.Name)}">
-                                    <div style="text-align: right;">
-                                        <span class="badge badge-info" style="background: rgba(255, 44, 90, 0.12); color: var(--primary);">Active Volunteer</span>
-                                        <div style="margin-top: 4px;"><span class="badge badge-success">${Number.isInteger(hrs) ? hrs : hrs.toFixed(1)} Hours</span></div>
-                                    </div>
-                                </div>
-                                <div class="profile-name">${esc(v.Name)}</div>
-                                <div class="profile-meta-line">${esc(latestActivity)}</div>
-                                <div class="info-rows">
-                                    <div class="info-row">
-                                        <span class="info-row-label"><i class="fas fa-envelope" aria-hidden="true"></i> Email:</span>
-                                        <span class="info-row-val">${esc(v.Email || 'Not provided')}</span>
-                                    </div>
-                                    <div class="info-row">
-                                        <span class="info-row-label"><i class="fas fa-phone"></i> Phone:</span>
-                                        <span class="info-row-val">${esc(v.Contact_Number || 'Not provided')}</span>
-                                    </div>
-                                    <div class="info-row">
-                                        <span class="info-row-label"><i class="fas fa-shield-alt"></i> Clearance:</span>
-                                        <span class="info-row-val" style="color: #10b981;">Registered Volunteer</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="personnel-skill-tags" style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
-                                ${tags.map(t => `<span class="badge badge-secondary">${esc(t)}</span>`).join(' ')}
-                            </div>
+                        <div class="personnel-skill-tags" style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
+                            ${tags.map(t => `<span class="badge badge-secondary">${esc(t)}</span>`).join(' ')}
                         </div>
                     </div>
-                `;
-            }).join('');
+                </div>
+            `;
+        };
 
-            directoryGrid.innerHTML = staffCardsHtml + volCardsHtml;
-            directoryGrid.querySelectorAll('.child-profile-card').forEach(enhanceCollapsibleCard);
+        const volCardsHtml = volList.map((v, idx) => {
+            const attendances = getVolunteerAttendances(v.Volunteer_Id);
+            const hrs = attendances.reduce((sum, a) => sum + parseAttendanceHours(a.Activity), 0);
+            const trainings = getPersonTrainings(null, v.Volunteer_Id);
+            const events = getVolunteerEvents(v.Volunteer_Id);
+            const photo = monogramAvatar(v.Name, idx + 2);
+            const latestActivity = attendances[0] ? parseAttendanceParts(attendances[0].Activity).title : 'Community Volunteer Corps';
+            const tags = [
+                ...events.map(e => e.title),
+                ...trainings.map(t => t.name),
+                ...attendances.slice(0, 2).map(a => parseAttendanceParts(a.Activity).title)
+            ].slice(0, 3);
+            if (!tags.length) tags.push('Active Volunteer', `ID #${v.Volunteer_Id}`);
+
+            return `
+                <div class="searchable-staff" data-category="Volunteer" data-volunteer-id="${esc(v.Volunteer_Id)}">
+                    <div class="child-profile-card">
+                        <div>
+                            <div class="card-top-info">
+                                <img src="${photo}" class="avatar-large" alt="${esc(v.Name)}">
+                                <div style="text-align: right;">
+                                    <span class="badge badge-info" style="background: rgba(255, 44, 90, 0.12); color: var(--primary);">Active Volunteer</span>
+                                    <div style="margin-top: 4px;"><span class="badge badge-success">${Number.isInteger(hrs) ? hrs : hrs.toFixed(1)} Hours</span></div>
+                                </div>
+                            </div>
+                            <div class="profile-name">${esc(v.Name)}</div>
+                            <div class="profile-meta-line">${esc(latestActivity)}</div>
+                            <div class="info-rows">
+                                <div class="info-row">
+                                    <span class="info-row-label"><i class="fas fa-envelope" aria-hidden="true"></i> Email:</span>
+                                    <span class="info-row-val">${esc(v.Email || 'Not provided')}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-row-label"><i class="fas fa-phone"></i> Phone:</span>
+                                    <span class="info-row-val">${esc(v.Contact_Number || 'Not provided')}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-row-label"><i class="fas fa-shield-alt"></i> Clearance:</span>
+                                    <span class="info-row-val" style="color: #10b981;">Registered Volunteer</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="personnel-skill-tags" style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
+                            ${tags.map(t => `<span class="badge badge-secondary">${esc(t)}</span>`).join(' ')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        // Tab 1: Directory Categorized by Orphanage
+        if (directoryContainer) {
+            const buildOrphanageGroupHtml = (title, subtitle, directorText, countText, cardsHtml, emptyText) => `
+                <section class="orphanage-group-section">
+                    <header class="orphanage-group-header">
+                        <div class="orphanage-group-title-wrap">
+                            <h3><i class="fas fa-home" aria-hidden="true"></i> ${esc(title)}</h3>
+                            <div class="orphanage-group-meta">
+                                ${subtitle ? `<span>${esc(subtitle)}</span>` : ''}
+                                ${directorText ? `<span class="orphanage-director-tag"><i class="fas fa-crown" aria-hidden="true"></i> ${esc(directorText)}</span>` : ''}
+                            </div>
+                        </div>
+                        <span class="orphanage-count-pill">${esc(countText)}</span>
+                    </header>
+                    ${cardsHtml
+                        ? `<div class="cards-grid-3">${cardsHtml}</div>`
+                        : `<div class="portal-card" style="padding: 24px; text-align: center; color: #64748b;">${esc(emptyText)}</div>`}
+                </section>
+            `;
+
+            const sections = [];
+            const targetHomes = portalRole === 'staff'
+                ? homes.filter(h => Number(h.Orphanage_Id) === Number(activeStaffOrphId))
+                : (adminFilter === 'all'
+                    ? homes
+                    : homes.filter(h => Number(h.Orphanage_Id) === Number(adminFilter)));
+
+            targetHomes.forEach(home => {
+                const groupStaff = scopedStaff.filter(s => Number(s.Orphanage_Id) === Number(home.Orphanage_Id));
+                if (portalRole !== 'staff' && adminFilter === 'all' && groupStaff.length === 0) return;
+                const homeDirs = directors
+                    .filter(d => Number(d.Orphanage_Id) === Number(home.Orphanage_Id))
+                    .map(d => String(d.Username || '').replace(/\s*\([^)]+\)\s*$/, '').trim())
+                    .filter(Boolean);
+                const cardsHtml = groupStaff.map((s, idx) => buildStaffCardHtml(s, idx)).join('');
+                sections.push(buildOrphanageGroupHtml(
+                    home.Name,
+                    home.Address || 'HopeHaven Network Home',
+                    homeDirs.length ? `Director: ${homeDirs.join(', ')}` : 'No Director assigned',
+                    `${groupStaff.length} ${groupStaff.length === 1 ? 'Staff Member' : 'Staff Members'}`,
+                    cardsHtml,
+                    'No permanent staff registered for this orphanage yet.'
+                ));
+            });
+
+            if (portalRole === 'admin' && adminFilter === 'all') {
+                const knownHomeIds = new Set(homes.map(h => Number(h.Orphanage_Id)));
+                const unassignedStaff = scopedStaff.filter(s => !s.Orphanage_Id || !knownHomeIds.has(Number(s.Orphanage_Id)));
+                if (unassignedStaff.length > 0) {
+                    const cardsHtml = unassignedStaff.map((s, idx) => buildStaffCardHtml(s, idx)).join('');
+                    sections.push(buildOrphanageGroupHtml(
+                        'Unassigned / Cross-Campus Staff',
+                        'Not yet assigned to a specific orphanage',
+                        '',
+                        `${unassignedStaff.length} Staff`,
+                        cardsHtml,
+                        ''
+                    ));
+                }
+            }
+
+            if (volList.length > 0) {
+                sections.push(buildOrphanageGroupHtml(
+                    'Community Volunteers',
+                    'Shared volunteer corps supporting orphanage programs',
+                    '',
+                    `${volList.length} Active`,
+                    volCardsHtml,
+                    ''
+                ));
+            }
+
+            if (sections.length > 0) {
+                directoryContainer.innerHTML = sections.join('');
+                directoryContainer.querySelectorAll('.child-profile-card').forEach(enhanceCollapsibleCard);
+            }
 
             const dirTabBtn = document.querySelector('.tab-btn[data-tab="tab_directory"]');
             if (dirTabBtn) {
-                dirTabBtn.innerHTML = `<i class="fas fa-users"></i> Staff & Volunteers Directory (${staffList.length + volList.length})`;
+                dirTabBtn.innerHTML = `<i class="fas fa-users"></i> Staff & Volunteers Directory (${scopedStaff.length + volList.length})`;
             }
         }
 
-        // Tab 2: Credentials, Qualifications & Trainings Table
-        if (credentialsTbody && (staffQualList.length > 0 || trainingRecList.length > 0 || (db.data.qualification || []).length > 0 || (db.data.training || []).length > 0)) {
+        // Tab 2: Credentials, Qualifications & Trainings Table (Scoped)
+        if (credentialsTbody) {
             const rows = [];
 
-            staffQualList.forEach(sq => {
-                const staff = staffList.find(s => Number(s.Staff_Id) === Number(sq.Staff_Id));
+            scopedQuals.forEach(sq => {
+                const staff = scopedStaff.find(s => Number(s.Staff_Id) === Number(sq.Staff_Id));
                 const qual = (db.data.qualification || []).find(q => Number(q.Qualification_id) === Number(sq.Qualification_Id));
                 const year = sq.Year_Obtained || new Date().getFullYear();
+                const orphName = staff ? getOrphanageLabel(staff.Orphanage_Id) : 'Assigned Orphanage';
                 rows.push(`
                     <tr>
-                        <td><strong>${esc(staff ? staff.Name : 'Staff #' + sq.Staff_Id)}</strong> (Staff)</td>
+                        <td>
+                            <strong>${esc(staff ? staff.Name : 'Staff #' + sq.Staff_Id)}</strong> (Staff)
+                            <div style="margin-top:4px;"><span class="orphanage-pill">${esc(orphName)}</span></div>
+                        </td>
                         <td>${esc(qual ? qual.Qualification_name : 'Qualification #' + sq.Qualification_Id)}</td>
                         <td>Official Qualification Registry</td>
                         <td style="font-family: monospace;">${esc(year)}-01-01</td>
@@ -378,12 +627,13 @@
                 `);
             });
 
-            trainingRecList.forEach(tr => {
+            scopedTrainings.forEach(tr => {
                 const training = (db.data.training || []).find(t => Number(t.Training_Id) === Number(tr.Training_Id));
-                const staff = tr.Staff_Id ? staffList.find(s => Number(s.Staff_Id) === Number(tr.Staff_Id)) : null;
+                const staff = tr.Staff_Id ? scopedStaff.find(s => Number(s.Staff_Id) === Number(tr.Staff_Id)) : null;
                 const vol = tr.Volunteer_Id ? volList.find(v => Number(v.Volunteer_Id) === Number(tr.Volunteer_Id)) : null;
+                if (tr.Staff_Id && !staff) return;
                 const personLabel = staff
-                    ? `<strong>${esc(staff.Name)}</strong> (Staff)`
+                    ? `<strong>${esc(staff.Name)}</strong> (Staff)<div style="margin-top:4px;"><span class="orphanage-pill">${esc(getOrphanageLabel(staff.Orphanage_Id))}</span></div>`
                     : vol
                         ? `<strong>${esc(vol.Name)}</strong> (Volunteer)`
                         : '<strong>Care Team Member</strong>';
@@ -402,55 +652,60 @@
                 `);
             });
 
-            if (rows.length > 0) {
-                credentialsTbody.innerHTML = rows.join('');
-            }
+            credentialsTbody.innerHTML = rows.length > 0
+                ? rows.join('')
+                : '<tr><td colspan="6" style="text-align:center; padding: 24px; color: #64748b;">No qualification or training records for the selected orphanage scope.</td></tr>';
         }
 
-        // Tab 3: Duty Roster & Scheduled Events
-        if (rosterGrid && (dutyAssignList.length > 0 || dutyList.length > 0 || eventList.length > 0)) {
+        // Tab 3: Duty Roster & Scheduled Events (Scoped)
+        if (rosterGrid) {
             const cards = [];
 
-            dutyAssignList.forEach(da => {
+            scopedDutyAssigns.forEach(da => {
                 const duty = dutyList.find(d => Number(d.Duty_Id) === Number(da.Duty_Id));
-                const staff = staffList.find(s => Number(s.Staff_Id) === Number(da.Staff_Id));
+                const staff = scopedStaff.find(s => Number(s.Staff_Id) === Number(da.Staff_Id));
+                if (!staff) return;
                 cards.push(`
                     <div class="portal-card" style="padding: 22px;">
-                        <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                            <span class="badge badge-secondary">${esc(staff?.Position || 'Duty Assignment')}</span>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 6px; gap: 6px; flex-wrap: wrap;">
+                            <span class="badge badge-secondary">${esc(staff.Position || 'Duty Assignment')}</span>
                             <span class="badge badge-success">Scheduled</span>
                         </div>
                         <h4 style="font-size: 15px; font-weight: 800;">${esc(duty ? duty.Duty_name : 'Duty #' + da.Duty_Id)}</h4>
-                        <p style="font-size: 12px; color: #64748b; margin-top: 4px;">Assigned to: <strong>${esc(staff ? staff.Name : 'Staff #' + da.Staff_Id)}</strong> (Staff)</p>
+                        <p style="font-size: 12px; color: #64748b; margin-top: 4px;">Assigned to: <strong>${esc(staff.Name)}</strong></p>
+                        <div style="margin-top: 6px;"><span class="orphanage-pill">${esc(getOrphanageLabel(staff.Orphanage_Id))}</span></div>
                         <div style="margin-top: 12px; font-size: 12px; background: #f8fafc; padding: 10px; border-radius: 6px;">
-                            <div><i class="fas fa-map-marker-alt"></i> Location: HopeHaven Orphanage Wing</div>
+                            <div><i class="fas fa-map-marker-alt"></i> Location: ${esc(getOrphanageById(staff.Orphanage_Id)?.Name || 'HopeHaven Orphanage')}</div>
                             <div><i class="fas fa-clock"></i> Date: ${esc(da.Assignment_date || today())}</div>
                         </div>
                     </div>
                 `);
             });
 
-            // Any unassigned duties in duty table
-            dutyList.forEach(d => {
-                if (dutyAssignList.some(da => Number(da.Duty_Id) === Number(d.Duty_Id))) return;
-                cards.push(`
-                    <div class="portal-card" style="padding: 22px;">
-                        <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                            <span class="badge badge-secondary">Orphanage Duty</span>
-                            <span class="badge badge-success">Active</span>
+            if (portalRole !== 'staff' && adminFilter === 'all') {
+                dutyList.forEach(d => {
+                    if (dutyAssignList.some(da => Number(da.Duty_Id) === Number(d.Duty_Id))) return;
+                    cards.push(`
+                        <div class="portal-card" style="padding: 22px;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                                <span class="badge badge-secondary">Orphanage Duty</span>
+                                <span class="badge badge-success">Active</span>
+                            </div>
+                            <h4 style="font-size: 15px; font-weight: 800;">${esc(d.Duty_name)}</h4>
+                            <p style="font-size: 12px; color: #64748b; margin-top: 4px;">Duty ID: <strong>#${esc(d.Duty_Id)}</strong></p>
+                            <div style="margin-top: 12px; font-size: 12px; background: #f8fafc; padding: 10px; border-radius: 6px;">
+                                <div><i class="fas fa-map-marker-alt"></i> Location: HopeHaven Main Campus</div>
+                                <div><i class="fas fa-clock"></i> Daily Caregiving Roster</div>
+                            </div>
                         </div>
-                        <h4 style="font-size: 15px; font-weight: 800;">${esc(d.Duty_name)}</h4>
-                        <p style="font-size: 12px; color: #64748b; margin-top: 4px;">Duty ID: <strong>#${esc(d.Duty_Id)}</strong></p>
-                        <div style="margin-top: 12px; font-size: 12px; background: #f8fafc; padding: 10px; border-radius: 6px;">
-                            <div><i class="fas fa-map-marker-alt"></i> Location: HopeHaven Main Campus</div>
-                            <div><i class="fas fa-clock"></i> Daily Caregiving Roster</div>
-                        </div>
-                    </div>
-                `);
-            });
+                    `);
+                });
+            }
 
             // Events & Event Registrations
             eventList.forEach(ev => {
+                if (ev.Orphanage_ID && portalRole === 'staff' && Number(ev.Orphanage_ID) !== Number(activeStaffOrphId)) return;
+                if (ev.Orphanage_ID && portalRole === 'admin' && adminFilter !== 'all' && Number(ev.Orphanage_ID) !== Number(adminFilter)) return;
                 const regs = (db.data['event-registration'] || []).filter(er => Number(er.Event_Id) === Number(ev.Event_ID));
                 const volNames = regs.map(er => {
                     const v = volList.find(item => Number(item.Volunteer_Id) === Number(er.Volunteer_Id));
@@ -472,9 +727,9 @@
                 `);
             });
 
-            if (cards.length > 0) {
-                rosterGrid.innerHTML = cards.join('');
-            }
+            rosterGrid.innerHTML = cards.length > 0
+                ? cards.join('')
+                : '<div class="portal-card" style="padding: 28px; text-align: center; color: #64748b;">No duty shifts scheduled for this orphanage yet.</div>';
         }
 
         // Tab 4: Volunteer Attendance Log
@@ -502,59 +757,75 @@
         const tables = document.querySelectorAll('.dir-staff-table');
         if (!tables.length) return;
 
+        syncScopeControls();
+
+        const activeDir = getActiveDirector();
+        const activeOrphId = Number(activeDir.Orphanage_Id || 1);
+        const activeOrphLabel = getOrphanageLabel(activeOrphId);
+
+        const scopeSummary = document.getElementById('director_scope_summary');
+        if (scopeSummary) {
+            scopeSummary.textContent = `${activeDir.Username} · Managing all staff assigned to ${activeOrphLabel}.`;
+        }
+
         const staffList = db.data.staff || [];
+        const scopedStaff = staffList.filter(s => Number(s.Orphanage_Id) === activeOrphId);
+        const scopedStaffIds = new Set(scopedStaff.map(s => Number(s.Staff_Id)));
         const volList = db.data.volunteer || [];
-        const dutyAssignList = db.data['duty-assignment'] || [];
+        const dutyAssignList = (db.data['duty-assignment'] || []).filter(da => scopedStaffIds.has(Number(da.Staff_Id)));
 
         const kpiVals = document.querySelectorAll('.dir-staff-kpi-card .dir-staff-kpi-val');
         if (kpiVals.length >= 4) {
-            if (staffList.length > 0) kpiVals[0].textContent = `${staffList.length} Caregivers`;
+            kpiVals[0].textContent = `${scopedStaff.length} Caregivers`;
             if (volList.length > 0) kpiVals[1].textContent = `${volList.length} Active`;
-            if (dutyAssignList.length > 0 || staffList.length > 0) {
-                kpiVals[3].textContent = `${dutyAssignList.length || staffList.length} On Duty`;
-            }
+            kpiVals[3].textContent = `${dutyAssignList.length || scopedStaff.length} On Duty`;
         }
 
-        // Table 1: Permanent Staff Roster
+        // Table 1: Permanent Staff Roster (Scoped to Director's Orphanage)
         const staffTbody = tables[0]?.querySelector('tbody');
-        if (staffTbody && staffList.length > 0) {
+        if (staffTbody) {
             const headBadge = tables[0].closest('.dir-staff-table-card')?.querySelector('.director-card-head .badge');
             if (headBadge) {
-                headBadge.innerHTML = `<i class="fas fa-check"></i> All ${staffList.length} Vetted & Certified`;
+                headBadge.innerHTML = `<i class="fas fa-check"></i> ${scopedStaff.length} Staff at ${esc(getOrphanageById(activeOrphId)?.Name || activeOrphLabel)}`;
             }
-            staffTbody.innerHTML = staffList.map((s, idx) => {
-                const av = initials(s.Name);
-                const palette = avatarColors[idx % avatarColors.length];
-                const quals = getStaffQualifications(s.Staff_Id);
-                const trainings = getPersonTrainings(s.Staff_Id, null);
-                const duties = getStaffDuties(s.Staff_Id);
-                const certName = quals[0]?.name || trainings[0]?.name || 'Pediatric CPR & Child Safe';
-                const certSub = quals[0] ? `Obtained ${quals[0].year}` : (trainings[0] ? `${trainings[0].status} (${trainings[0].completionDate})` : 'Valid Accreditation');
-                const shiftText = duties[0] ? `On Duty · ${duties[0].name}` : 'On Duty · Day Shift';
+            staffTbody.innerHTML = scopedStaff.length > 0
+                ? scopedStaff.map((s, idx) => {
+                    const av = initials(s.Name);
+                    const palette = avatarColors[idx % avatarColors.length];
+                    const quals = getStaffQualifications(s.Staff_Id);
+                    const trainings = getPersonTrainings(s.Staff_Id, null);
+                    const duties = getStaffDuties(s.Staff_Id);
+                    const certName = quals[0]?.name || trainings[0]?.name || 'Pediatric CPR & Child Safe';
+                    const certSub = quals[0] ? `Obtained ${quals[0].year}` : (trainings[0] ? `${trainings[0].status} (${trainings[0].completionDate})` : 'Valid Accreditation');
+                    const shiftText = duties[0] ? `On Duty · ${duties[0].name}` : 'On Duty · Day Shift';
 
-                return `
-                    <tr>
-                        <td>
-                            <div class="user-cell">
-                                <div class="user-cell-avatar" style="background:${palette.bg}; color:${palette.color};">${esc(av)}</div>
-                                <div>
-                                    <div class="user-cell-name">${esc(s.Name)}</div>
-                                    <div class="user-cell-dept">Staff ID: ${esc(staffCode(s.Staff_Id))}${s.Contact_Number ? ' · ' + esc(s.Contact_Number) : ''}</div>
+                    return `
+                        <tr>
+                            <td>
+                                <div class="user-cell">
+                                    <div class="user-cell-avatar" style="background:${palette.bg}; color:${palette.color};">${esc(av)}</div>
+                                    <div>
+                                        <div class="user-cell-name">${esc(s.Name)}</div>
+                                        <div class="user-cell-dept">Staff ID: ${esc(staffCode(s.Staff_Id))}${s.Contact_Number ? ' · ' + esc(s.Contact_Number) : ''}</div>
+                                    </div>
                                 </div>
-                            </div>
-                        </td>
-                        <td>${esc(s.Position || 'Lead Clinical Caregiver')}<br><span style="font-size: 11px; color: #64748b;">Orphanage Operations</span></td>
-                        <td><span class="vetted-badge"><i class="fas fa-shield-check"></i> PDRM Vetted (${new Date().getFullYear()})</span></td>
-                        <td>${esc(certName)}<br><span style="font-size: 11px; color: #10b981; font-weight: 700;">${esc(certSub)}</span></td>
-                        <td><span class="status-pill" style="background:#ecfdf5; color:#047857; font-size:11px; font-weight:700;">${esc(shiftText)}</span></td>
-                        <td style="text-align: right;">
-                            <button type="button" class="btn-director-review" data-staff-id="${esc(s.Staff_Id)}" onclick="openStaffDossier('${esc(s.Name).replace(/'/g, "\\'")}', '${esc(s.Position || 'Caregiver').replace(/'/g, "\\'")}', '${esc(av)}')">
-                                <i class="fas fa-file-shield"></i> PDF
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+                            </td>
+                            <td>
+                                <span class="orphanage-pill">${esc(activeOrphLabel)}</span>
+                                <div style="margin-top: 4px; font-size: 12px; color: #334155;">${esc(s.Position || 'Lead Clinical Caregiver')}</div>
+                            </td>
+                            <td><span class="vetted-badge"><i class="fas fa-shield-check"></i> PDRM Vetted (${new Date().getFullYear()})</span></td>
+                            <td>${esc(certName)}<br><span style="font-size: 11px; color: #10b981; font-weight: 700;">${esc(certSub)}</span></td>
+                            <td><span class="status-pill" style="background:#ecfdf5; color:#047857; font-size:11px; font-weight:700;">${esc(shiftText)}</span></td>
+                            <td style="text-align: right;">
+                                <button type="button" class="btn-director-review" data-staff-id="${esc(s.Staff_Id)}" onclick="openStaffDossier('${esc(s.Name).replace(/'/g, "\\'")}', '${esc(s.Position || 'Caregiver').replace(/'/g, "\\'")}', '${esc(av)}')">
+                                    <i class="fas fa-file-shield"></i> PDF
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('')
+                : `<tr><td colspan="6" style="text-align:center; padding: 28px; color: #64748b;">No permanent staff registered for ${esc(activeOrphLabel)} yet. Use "Register New Staff" to add caregivers.</td></tr>`;
         }
 
         // Table 2: Active Volunteer Corps
@@ -592,14 +863,38 @@
         const recentList = document.getElementById('recent_staff_list');
         if (!recentList) return;
 
+        syncScopeControls();
+
+        const activeDir = getActiveDirector();
+        const activeOrphId = Number(activeDir.Orphanage_Id || 1);
+        const activeOrphLabel = getOrphanageLabel(activeOrphId);
+        const dirDisplayName = String(activeDir.Username || 'Sister Sarah').replace(/\s*\([^)]+\)\s*$/, '').trim();
+
+        const orphIdInput = document.getElementById('staff_orphanage_id');
+        const orphNameInput = document.getElementById('staff_orphanage_name');
+        const previewOrph = document.getElementById('preview_orphanage');
+        const authName = document.getElementById('director_authorizer_name');
+        const authAvatar = document.getElementById('director_authorizer_avatar');
+        const authOrph = document.getElementById('director_authorizer_orphanage');
+        const previewAuthBy = document.getElementById('preview_authorized_by');
+
+        if (orphIdInput) orphIdInput.value = String(activeOrphId);
+        if (orphNameInput) orphNameInput.value = activeOrphLabel;
+        if (previewOrph) previewOrph.textContent = activeOrphLabel;
+        if (authName) authName.textContent = dirDisplayName;
+        if (authAvatar) authAvatar.textContent = initials(dirDisplayName);
+        if (authOrph) authOrph.textContent = activeOrphLabel;
+        if (previewAuthBy) previewAuthBy.textContent = `Authorized by: ${dirDisplayName}`;
+
         const staffList = db.data.staff || [];
+        const scopedStaff = staffList.filter(s => Number(s.Orphanage_Id) === activeOrphId);
         const maxId = staffList.reduce((max, s) => Math.max(max, Number(s.Staff_Id) || 0), 0);
         const nextCode = staffCode(maxId + 1);
 
         const metricVals = document.querySelectorAll('.dir-reg-metric-card .dir-reg-metric-val');
-        if (metricVals.length >= 2 && staffList.length > 0) {
-            metricVals[0].textContent = `${staffList.length} Caregivers`;
-            metricVals[1].textContent = nextCode;
+        if (metricVals.length >= 2) {
+            metricVals[0].textContent = `${scopedStaff.length} Caregivers`;
+            if (staffList.length > 0) metricVals[1].textContent = nextCode;
         }
 
         const staffIdInput = document.getElementById('staff_id_input');
@@ -607,8 +902,8 @@
         if (staffIdInput && staffList.length > 0) staffIdInput.value = nextCode;
         if (previewId && staffList.length > 0) previewId.textContent = nextCode;
 
-        if (staffList.length > 0) {
-            recentList.innerHTML = staffList.map((s, idx) => {
+        recentList.innerHTML = scopedStaff.length > 0
+            ? scopedStaff.map((s, idx) => {
                 const av = initials(s.Name);
                 const palette = avatarColors[idx % avatarColors.length];
                 const duties = getStaffDuties(s.Staff_Id);
@@ -625,8 +920,8 @@
                         <span class="vetted-badge"><i class="fas fa-check-circle"></i> On Duty</span>
                     </div>
                 `;
-            }).join('');
-        }
+            }).join('')
+            : `<div style="padding: 20px; text-align: center; color: #64748b; font-size: 13px;">No staff registered yet for ${esc(activeOrphLabel)}.</div>`;
     }
 
     // 4. Render Staff Profile Page (/staff/profile)
@@ -801,12 +1096,14 @@
                 const phone = inputs[3]?.value?.trim() || '';
                 const qualification = document.getElementById('reg_pers_qualification')?.value?.trim() || '';
                 const training = document.getElementById('reg_pers_training')?.value?.trim() || '';
+                const orphanageId = Number(document.getElementById('reg_pers_orphanage')?.value) || getActiveStaffOrphanageId();
 
                 await db.save('personnel', {
                     type: classification === 'Active Volunteer' ? 'volunteer' : 'staff',
                     Name: name,
                     Position: jobRole,
                     Department: department,
+                    Orphanage_Id: orphanageId,
                     Email: email || null,
                     Contact_Number: phone || null,
                     Qualification_name: qualification || (classification !== 'Active Volunteer' && jobRole ? jobRole + ' Certification' : null),
@@ -937,6 +1234,7 @@
             const shiftSelect = document.getElementById('staff_shift_select');
             const shift = shiftSelect && shiftSelect.value ? shiftSelect.options[shiftSelect.selectedIndex].text : '';
             const password = document.getElementById('staff_password_input')?.value?.trim() || 'Caregiver@2026';
+            const orphanageId = Number(document.getElementById('staff_orphanage_id')?.value) || Number(getActiveDirector().Orphanage_Id || 1);
             const authCheck = document.getElementById('director_authorizer_check');
 
             if (!name || !email || !phone || !shift) {
@@ -959,6 +1257,7 @@
                     Position: role,
                     Contact_Number: phone,
                     Email: email,
+                    Orphanage_Id: orphanageId,
                     Duty_name: shift,
                     Qualification_name: `${role} License`,
                     Training_Name: 'PDRM Safeguarding & Pediatric First Aid'
@@ -1024,25 +1323,22 @@
                 }).catch(() => {});
             }
         }
-
-        // 7. Admin Provision Form (#admin_provision_form on /register)
-        if (form.id === 'admin_provision_form') {
-            const fullName = document.getElementById('admin_full_name')?.value?.trim();
-            const adminId = document.getElementById('admin_id')?.value?.trim();
-            const pw = document.getElementById('admin_password')?.value;
-            const pwConfirm = document.getElementById('admin_password_confirmation')?.value;
-            if (fullName && pw && pw === pwConfirm) {
-                db.save('personnel', {
-                    type: 'staff',
-                    Name: fullName,
-                    Position: `Administrator (${adminId || 'ADM'})`.slice(0, 50)
-                }).then(() => {
-                    broadcastSync();
-                    return db.refresh();
-                }).catch(() => {});
-            }
-        }
     }, true);
+
+    // Context switches & cross-module sync
+    document.addEventListener('change', event => {
+        if (event.target?.id === 'active_staff_context_select') {
+            setActiveStaffOrphanageId(event.target.value);
+            renderAll();
+        } else if (event.target?.id === 'active_director_context_select') {
+            setActiveDirector(event.target.value);
+            renderAll();
+        } else if (event.target?.id === 'admin_orphanage_filter') {
+            renderAll();
+        }
+    });
+
+    document.addEventListener('sqlsrv-welfare-loaded', () => renderAll());
 
     // Hook into imperative action functions across portal pages
     document.addEventListener('DOMContentLoaded', () => {

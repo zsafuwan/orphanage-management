@@ -290,6 +290,133 @@
     transition: none;
   }
 }
+.orphanage-scope-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  border: 1px solid #d9dfd2;
+  border-radius: 16px;
+  background: #ffffff;
+}
+.orphanage-scope-bar.is-staff {
+  background: #f5f9f4;
+  border-color: #cde0cb;
+}
+.orphanage-scope-bar.is-admin {
+  background: #f6f4fb;
+  border-color: #ded6f2;
+}
+.scope-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.scope-bar-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #eef2e5;
+  color: #2f6145;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+.orphanage-scope-bar.is-admin .scope-bar-badge {
+  background: #efeafa;
+  color: #51415f;
+}
+.scope-bar-text {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3a4a3e;
+}
+.scope-bar-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.scope-bar-control label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #526356;
+  white-space: nowrap;
+}
+.orphanage-group-section {
+  margin-bottom: 24px;
+}
+.orphanage-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  border: 1px solid #dce2d5;
+  border-radius: 16px;
+  background: #f8faf6;
+}
+.orphanage-group-title-wrap h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #1c3c32;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.orphanage-group-title-wrap h3 i {
+  color: #2f6145;
+}
+.orphanage-group-meta {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: #5c6c60;
+}
+.orphanage-director-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #efeafa;
+  color: #51415f;
+  font-weight: 700;
+  font-size: 11.5px;
+}
+.orphanage-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #eef2e5;
+  color: #2f6145;
+  font-size: 12px;
+  font-weight: 800;
+}
+.orphanage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eef2e5;
+  color: #2f6145;
+  font-size: 11px;
+  font-weight: 700;
+}
 @property --tw-font-weight {
   syntax: "*";
   inherits: false;

@@ -233,7 +233,7 @@ class StaffVolunteerRecords
         }
     }
 
-    public function findOrCreateStaff(string $name, ?string $position = null, ?string $phone = null): int
+    public function findOrCreateStaff(string $name, ?string $position = null, ?string $phone = null, ?int $orphanageId = null, ?int $userId = null): int
     {
         $conn = $this->db();
         $name = mb_substr(trim($name), 0, 100);
@@ -247,6 +247,12 @@ class StaffVolunteerRecords
             if ($phone !== null && $phone !== '') {
                 $updates['Contact_Number'] = mb_substr(trim($phone), 0, 20);
             }
+            if ($orphanageId !== null) {
+                $updates['Orphanage_Id'] = $orphanageId;
+            }
+            if ($userId !== null) {
+                $updates['User_Id'] = $userId;
+            }
             if (! empty($updates)) {
                 $conn->table('staff')->where('Staff_Id', $existing->Staff_Id)->update($updates);
             }
@@ -258,8 +264,8 @@ class StaffVolunteerRecords
             'Name' => $name,
             'Position' => $position ? mb_substr(trim($position), 0, 50) : 'Caregiver Staff',
             'Contact_Number' => $phone ? mb_substr(trim($phone), 0, 20) : null,
-            'Orphanage_Id' => null,
-            'User_Id' => null,
+            'Orphanage_Id' => $orphanageId,
+            'User_Id' => $userId,
         ], 'Staff_Id');
     }
 

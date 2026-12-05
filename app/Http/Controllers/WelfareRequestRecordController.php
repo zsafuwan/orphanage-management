@@ -387,6 +387,8 @@ class WelfareRequestRecordController extends Controller
             'role' => 'nullable|string|max:50',
             'email' => 'nullable|string|max:150',
             'admin_id' => 'nullable|string|max:50',
+            'orphanage_id' => 'nullable|integer|min:1',
+            'orphanage_name' => 'nullable|string|max:150',
         ]);
 
         $displayUsername = trim($data['username']);
@@ -395,12 +397,26 @@ class WelfareRequestRecordController extends Controller
         }
 
         $role = $data['role'] ?? 'Admin';
-        $notifMsg = "New {$role} account provisioned: {$displayUsername}".(! empty($data['email']) ? " ({$data['email']})" : '');
+        $orphanageId = isset($data['orphanage_id']) ? (int) $data['orphanage_id'] : null;
+        $orphanageName = ! empty($data['orphanage_name']) ? trim((string) $data['orphanage_name']) : null;
+        $orphanageSuffix = $orphanageName ? " · Orphanage: {$orphanageName}" : '';
+        $notifMsg = "New {$role} account provisioned: {$displayUsername}".(! empty($data['email']) ? " ({$data['email']})" : '').$orphanageSuffix;
 
         try {
             $user = $records->findOrCreateUser($displayUsername, $role);
-            $notification = $records->createNotification($notifMsg, (int) $user['User_Id'], 'Unread');
+            $notification = $records->createNotification(mb_substr($notifMsg, 0, 500), (int) $user['User_Id'], 'Unread');
             $records->snapshot();
+
+            if ($orphanageId !== null || $orphanageName !== null) {
+                $user['Orphanage_Id'] = $orphanageId;
+                $user['Orphanage_Name'] = $orphanageName;
+                LocalBackupStore::upsert(WelfareRequestRecords::BACKUP_KEY, 'user', 'User_Id', [
+                    'Username' => $user['Username'] ?? $displayUsername,
+                    'Role' => $user['Role'] ?? $role,
+                    'Orphanage_Id' => $orphanageId,
+                    'Orphanage_Name' => $orphanageName,
+                ], isset($user['User_Id']) ? (int) $user['User_Id'] : null, WelfareRequestRecords::defaultSnapshot());
+            }
 
             return response()->json([
                 'saved' => true,
@@ -413,7 +429,17 @@ class WelfareRequestRecordController extends Controller
             $user = LocalBackupStore::findOrCreateBy($key, 'user', 'User_Id', 'Username', $displayUsername, [
                 'Username' => $displayUsername,
                 'Role' => $role,
+                'Orphanage_Id' => $orphanageId,
+                'Orphanage_Name' => $orphanageName,
             ], $defaults);
+            if ($orphanageId !== null || $orphanageName !== null) {
+                $user = LocalBackupStore::upsert($key, 'user', 'User_Id', [
+                    'Username' => $user['Username'] ?? $displayUsername,
+                    'Role' => $user['Role'] ?? $role,
+                    'Orphanage_Id' => $orphanageId,
+                    'Orphanage_Name' => $orphanageName,
+                ], isset($user['User_Id']) ? (int) $user['User_Id'] : null, $defaults);
+            }
             $notification = LocalBackupStore::upsert($key, 'notification', 'Notification_Id', [
                 'Message' => mb_substr($notifMsg, 0, 500),
                 'Status' => 'Unread',

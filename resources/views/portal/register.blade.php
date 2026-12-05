@@ -97,7 +97,7 @@
 
                 <!-- Section: Mandatory Core Credentials -->
                 <div class="form-section-divider">
-                    <i class="fas fa-id-card"></i> Administrator Identity & Credentials
+                    <i class="fas fa-id-card"></i> Administrator Identity &amp; Credentials
                 </div>
 
                 <div class="form-grid-2">
@@ -586,6 +586,16 @@
     const selectedTierTitle = 'System Administrator';
     const selectedDepartment = 'Systems & IT Infrastructure';
 
+    function escHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, function(c) {
+            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+        });
+    }
+
+    function escAttr(str) {
+        return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
     // Auto-increment Next Admin ID
     function generateNextAdminId() {
         var year = new Date().getFullYear();
@@ -753,33 +763,33 @@
         var btn = $('#btn_provision_submit');
         var originalBtnHtml = btn.html();
 
-        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Creating account ' + adminId + '...');
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Creating account ' + escHtml(adminId) + '...');
 
         setTimeout(function() {
             btn.prop('disabled', false).html(originalBtnHtml);
 
             // Compute initials
-            var initials = fullName.split(' ').map(function(n) { return n[0]; }).join('').substring(0, 2).toUpperCase();
+            var initials = fullName.split(' ').filter(Boolean).map(function(n) { return n[0]; }).join('').substring(0, 2).toUpperCase() || 'AD';
 
             // Append to table
             var newRow = 
-                '<tr class="newly-added" data-admin-id="' + adminId + '" data-name="' + fullName + '" data-email="' + email + '">' +
-                    '<td><span class="badge-admin-id"><i class="fas fa-id-badge"></i> ' + adminId + '</span></td>' +
+                '<tr class="newly-added" data-admin-id="' + escHtml(adminId) + '" data-name="' + escHtml(fullName) + '" data-email="' + escHtml(email) + '">' +
+                    '<td><span class="badge-admin-id"><i class="fas fa-id-badge"></i> ' + escHtml(adminId) + '</span></td>' +
                     '<td>' +
                         '<div class="admin-profile-cell">' +
-                            '<div class="admin-avatar" style="background: #355a53;">' + initials + '</div>' +
+                            '<div class="admin-avatar" style="background: #355a53;">' + escHtml(initials) + '</div>' +
                             '<div>' +
-                                '<div class="admin-cell-name">' + fullName + '</div>' +
-                                '<div class="admin-cell-email">' + selectedDepartment + '</div>' +
+                                '<div class="admin-cell-name">' + escHtml(fullName) + '</div>' +
+                                '<div class="admin-cell-email">' + escHtml(selectedDepartment) + '</div>' +
                             '</div>' +
                         '</div>' +
                     '</td>' +
-                    '<td><code>' + email + '</code></td>' +
-                    '<td><span class="badge-role super"><i class="fas fa-user-shield"></i> ' + selectedTierTitle + '</span></td>' +
+                    '<td><code>' + escHtml(email) + '</code></td>' +
+                    '<td><span class="badge-role super"><i class="fas fa-user-shield"></i> ' + escHtml(selectedTierTitle) + '</span></td>' +
                     '<td><span style="color: #334155; font-size: 12px; font-weight: 500;">Sister Grace (ADM-001)</span></td>' +
                     '<td><span class="status-indicator active"><span class="status-dot"></span> Active</span></td>' +
                     '<td style="text-align: right;">' +
-                        '<button class="table-action-btn" onclick="viewCredentialsModal(\'' + adminId + '\', \'' + fullName + '\', \'' + email + '\', \'' + selectedTierTitle + '\', \'Sister Grace (ADM-001)\', \'' + password + '\')">' +
+                        '<button class="table-action-btn" onclick="viewCredentialsModal(\'' + escAttr(adminId) + '\', \'' + escAttr(fullName) + '\', \'' + escAttr(email) + '\', \'' + escAttr(selectedTierTitle) + '\', \'Sister Grace (ADM-001)\', \'' + escAttr(password) + '\')">' +
                             '<i class="fas fa-file-invoice"></i> Voucher' +
                         '</button>' +
                     '</td>' +
@@ -808,7 +818,7 @@
             $('#pw_strength_fill').removeClass('weak medium strong').css('width', '0%');
             $('#pw_strength_text').text('Minimum 8 characters with letters & numbers').css('color', '#64748b');
 
-        }, 900);
+        }, 350);
     }
 
     // Filter directory table

@@ -21,12 +21,26 @@
             </p>
         </div>
         <div class="dir-authorizer-badge">
-            <div class="dir-authorizer-avatar">SS</div>
+            <div class="dir-authorizer-avatar" id="director_authorizer_avatar">SS</div>
             <div class="dir-authorizer-meta">
-                <label><i class="fas fa-signature"></i> Approving Admin</label>
-                <span>Sister Sarah Montgomery</span>
-                <div style="font-size: 11px; color: #c7d2fe;">Orphanage Executive Director</div>
+                <label><i class="fas fa-signature"></i> Approving Director</label>
+                <span id="director_authorizer_name">Sister Sarah</span>
+                <div id="director_authorizer_orphanage" style="font-size: 11px; color: #c7d2fe;">Rumah Anak Yatim Kasih (Melaka)</div>
             </div>
+        </div>
+    </div>
+
+    <div id="director_orphanage_scope_bar" class="orphanage-scope-bar is-director" style="margin-bottom: 22px;">
+        <div class="scope-bar-info">
+            <span class="scope-bar-badge"><i class="fas fa-crown"></i> Director Orphanage Scope</span>
+            <p class="scope-bar-text">Active Director account determines which orphanage newly registered staff are assigned to and displayed under.</p>
+        </div>
+        <div class="scope-bar-control">
+            <label for="active_director_context_select">Active Director</label>
+            <select id="active_director_context_select" class="dir-select">
+                <option value="5">Sister Sarah · Rumah Anak Yatim Kasih (Melaka)</option>
+                <option value="6">Encik Hafiz Rahman · Rumah Kebajikan Harapan (Kuala Lumpur)</option>
+            </select>
         </div>
     </div>
 
@@ -82,11 +96,16 @@
                 <span style="font-size: 12px; color: #64748b;">Required fields are marked *</span>
             </div>
             <form class="dir-reg-form" onsubmit="submitStaffRegistration(event)">
-                <!-- Staff details -->
-                <div class="form-group-grid" style="grid-template-columns: minmax(0, 1fr);">
+                <!-- Staff details & Assigned Orphanage -->
+                <div class="form-group-grid">
                     <div class="dir-input-group">
                         <label for="staff_name_input">Full Name *</label>
                         <input type="text" id="staff_name_input" class="dir-input" placeholder="e.g. Nurul Huda Binti Ahmad" required>
+                    </div>
+                    <div class="dir-input-group">
+                        <label for="staff_orphanage_name">Assigned Orphanage (Locked to Director) *</label>
+                        <input type="hidden" id="staff_orphanage_id" value="1">
+                        <input type="text" id="staff_orphanage_name" class="dir-input" value="Rumah Anak Yatim Kasih (Melaka)" style="background: #f8fafc; font-weight: 700; color: #2f6145;" readonly>
                     </div>
                 </div>
 
@@ -172,12 +191,13 @@
                     <div>
                         <div class="staff-badge-name" id="preview_name">New Caregiver</div>
                         <div class="staff-badge-role" id="preview_role">Lead Clinical Caregiver</div>
+                        <div id="preview_orphanage" style="font-size: 11.5px; margin-top: 4px; color: #fde047; font-weight: 700;">Rumah Anak Yatim Kasih (Melaka)</div>
                         <div id="preview_shift" style="font-size: 12px; margin-top: 6px; color: #dbeafe;">Shift not selected</div>
 
                     </div>
                 </div>
                 <div class="staff-badge-footer">
-                    <span>Authorized by: Sister Sarah</span>
+                    <span id="preview_authorized_by">Authorized by: Sister Sarah</span>
                     <span><i class="fas fa-shield-check"></i> 100% Vetted</span>
                 </div>
             </div>

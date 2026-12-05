@@ -32,6 +32,29 @@
     @endif
 </div>
 
+@if($isStaff)
+<div id="staff_orphanage_scope_bar" class="orphanage-scope-bar is-staff">
+    <div class="scope-bar-info">
+        <span class="scope-bar-badge"><i class="fas fa-house-user"></i> Orphanage Scope</span>
+        <p class="scope-bar-text" id="staff_scope_summary">Showing staff working at your assigned orphanage only.</p>
+    </div>
+    <div class="scope-bar-control">
+        <label for="active_staff_context_select">Active Staff Orphanage</label>
+        <select id="active_staff_context_select" class="portal-select">
+            <option value="1">Rumah Anak Yatim Kasih (Melaka)</option>
+            <option value="2">Rumah Kebajikan Harapan (Kuala Lumpur)</option>
+        </select>
+    </div>
+</div>
+@else
+<div id="admin_orphanage_scope_bar" class="orphanage-scope-bar is-admin">
+    <div class="scope-bar-info">
+        <span class="scope-bar-badge"><i class="fas fa-sitemap"></i> Admin System Scope</span>
+        <p class="scope-bar-text">Viewing all staff registered across every orphanage, categorized by home.</p>
+    </div>
+</div>
+@endif
+
 <!-- Metric KPI Cards -->
 <div class="metrics-grid">
     <div class="metric-card">
@@ -101,7 +124,14 @@
         <i class="fas fa-search"></i>
         <input type="text" class="portal-input search-input" data-search-target=".searchable-staff" placeholder="Search by name, role, or department...">
     </div>
-    <div style="display: flex; gap: 10px;">
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        @if(!$isStaff)
+            <select id="admin_orphanage_filter" class="portal-select" aria-label="Filter staff by orphanage">
+                <option value="all">All Orphanages</option>
+                <option value="1">Rumah Anak Yatim Kasih (Melaka)</option>
+                <option value="2">Rumah Kebajikan Harapan (Kuala Lumpur)</option>
+            </select>
+        @endif
         <select class="portal-select category-filter" data-filter-target=".searchable-staff">
             <option value="All">All Staff Types</option>
             <option value="Staff">Permanent Staff</option>
@@ -112,6 +142,7 @@
 
 <!-- TAB 1: PERSONNEL DIRECTORY -->
 <div id="tab_directory" class="tab-pane personnel-directory">
+    <div id="staff_directory_container">
     <div class="cards-grid-3">
         <!-- Person 1 -->
         <div class="searchable-staff" data-category="Staff">
@@ -301,6 +332,7 @@
                 </div>
             </div>
         </div>
+    </div>
     </div>
 </div>
 
@@ -499,6 +531,14 @@
                     <label class="form-label">Phone</label>
                     <input type="text" class="form-control" placeholder="+1 (555) 000-0000">
                 </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="reg_pers_orphanage">Assigned Orphanage (For Permanent Staff)</label>
+                <select id="reg_pers_orphanage" class="form-control">
+                    <option value="1">Rumah Anak Yatim Kasih (Melaka)</option>
+                    <option value="2">Rumah Kebajikan Harapan (Kuala Lumpur)</option>
+                </select>
             </div>
 
             <div class="form-row">

@@ -24,6 +24,8 @@ class StaffVolunteerRecordController extends Controller
             'Department' => 'nullable|string|max:50',
             'Contact_Number' => 'nullable|string|max:20',
             'Email' => 'nullable|email|max:100',
+            'Orphanage_Id' => 'nullable|integer|min:1',
+            'User_Id' => 'nullable|integer|min:1',
             'Duty_name' => 'nullable|string|max:100',
             'Qualification_name' => 'nullable|string|max:100',
             'Year_Obtained' => 'nullable|digits:4',
@@ -79,6 +81,9 @@ class StaffVolunteerRecordController extends Controller
                     $position = mb_substr($position.' · '.$data['Department'], 0, 50);
                 }
 
+                $orphanageId = isset($data['Orphanage_Id']) ? (int) $data['Orphanage_Id'] : null;
+                $userId = isset($data['User_Id']) ? (int) $data['User_Id'] : null;
+
                 if (! empty($data['Staff_Id']) && $records->db()->table('staff')->where('Staff_Id', $data['Staff_Id'])->exists()) {
                     $staffId = (int) $data['Staff_Id'];
                     $updates = ['Name' => mb_substr(trim($data['Name']), 0, 100)];
@@ -88,12 +93,20 @@ class StaffVolunteerRecordController extends Controller
                     if (! empty($data['Contact_Number'])) {
                         $updates['Contact_Number'] = mb_substr(trim($data['Contact_Number']), 0, 20);
                     }
+                    if ($orphanageId !== null) {
+                        $updates['Orphanage_Id'] = $orphanageId;
+                    }
+                    if ($userId !== null) {
+                        $updates['User_Id'] = $userId;
+                    }
                     $records->db()->table('staff')->where('Staff_Id', $staffId)->update($updates);
                 } else {
                     $staffId = $records->findOrCreateStaff(
                         $data['Name'],
                         $position ?: 'Caregiver Staff',
-                        $data['Contact_Number'] ?? null
+                        $data['Contact_Number'] ?? null,
+                        $orphanageId,
+                        $userId
                     );
                 }
 
@@ -131,13 +144,28 @@ class StaffVolunteerRecordController extends Controller
             }
 
             $position = $data['Position'] ?? ($data['Department'] ?? 'Caregiver Staff');
+            $orphanageId = isset($data['Orphanage_Id']) ? (int) $data['Orphanage_Id'] : 1;
+            $userId = isset($data['User_Id']) ? (int) $data['User_Id'] : null;
             $row = LocalBackupStore::upsert($key, 'staff', 'Staff_Id', [
                 'Name' => mb_substr(trim($data['Name']), 0, 100),
                 'Position' => mb_substr(trim($position), 0, 50),
                 'Contact_Number' => $data['Contact_Number'] ?? null,
-                'Orphanage_Id' => 1,
-                'User_Id' => 2,
+                'Orphanage_Id' => $orphanageId,
+                'User_Id' => $userId,
             ], isset($data['Staff_Id']) ? (int) $data['Staff_Id'] : null, $defaults);
+
+            if (! empty($data['Duty_name']) && ! empty($row['Staff_Id'])) {
+                $dutyRow = LocalBackupStore::findOrCreateBy($key, 'duty', 'Duty_Id', 'Duty_name', $data['Duty_name'], [
+                    'Duty_name' => mb_substr(trim($data['Duty_name']), 0, 100),
+                ], $defaults);
+                if (! empty($dutyRow['Duty_Id'])) {
+                    LocalBackupStore::upsert($key, 'duty-assignment', null, [
+                        'Staff_Id' => (int) $row['Staff_Id'],
+                        'Duty_Id' => (int) $dutyRow['Duty_Id'],
+                        'Assignment_date' => now()->toDateString(),
+                    ], null, $defaults);
+                }
+            }
 
             return response()->json(['type' => 'staff', 'record' => $row, 'backup_failover' => true]);
         }

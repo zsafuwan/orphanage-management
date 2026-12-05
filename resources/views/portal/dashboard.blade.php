@@ -33,6 +33,9 @@
         <a href="{{ route('register') }}" class="btn-outline btn-sm" title="Create a new admin account">
             <i class="fas fa-user-shield" style="color: var(--primary);"></i> Create Admin
         </a>
+        <a href="{{ route('register.director') }}" class="btn-outline btn-sm" title="Register an orphanage director">
+            <i class="fas fa-crown" style="color: #4f46e5;"></i> Register Director
+        </a>
         <button class="btn-primary btn-sm" onclick="exportSanctuaryReport()">
             <i class="fas fa-download"></i> Download Report
         </button>

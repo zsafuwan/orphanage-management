@@ -376,25 +376,34 @@
 
     function renderRegisterUsers() {
         const users = db.data.user || [];
+        const homes = db.data.orphanage || [];
+
+        const dirOrphSelect = document.getElementById('director_orphanage_id');
+        if (dirOrphSelect && homes.length > 0) {
+            const currentVal = dirOrphSelect.value;
+            dirOrphSelect.innerHTML = homes.map(h =>
+                `<option value="${esc(h.Orphanage_Id)}">${esc(h.Name)}${h.Address ? ' (' + esc(h.Address) + ')' : ''}</option>`
+            ).join('');
+            if ([...dirOrphSelect.options].some(o => o.value === currentVal)) {
+                dirOrphSelect.value = currentVal;
+            }
+        }
+
         if (users.length === 0) return;
 
-        // 1. /register (Admin Directory Table)
+        const gradients = ['#374d36', '#3f4e63', '#5f527a', '#6b5d47'];
+
+        // 1. /register (System Admin Directory Table)
         const adminsTbody = document.getElementById('admins_tbody');
         if (adminsTbody) {
+            const adminUsers = users.filter(u => String(u.Role || '').toLowerCase() === 'admin');
             adminsTbody.querySelectorAll('tr[data-sqlsrv-user]').forEach(tr => tr.remove());
 
-            const gradients = [
-                '#374d36',
-                '#3f4e63',
-                '#5f527a',
-                '#6b5d47'
-            ];
-
-            const rowsHtml = users.map((u, idx) => {
+            const rowsHtml = adminUsers.map((u, idx) => {
                 const code = `USR-SQL-${String(u.User_Id).padStart(3, '0')}`;
-                const username = String(u.Username || 'user');
-                const role = String(u.Role || 'Staff');
-                const initials = username.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'US';
+                const username = String(u.Username || 'admin');
+                const role = String(u.Role || 'Admin');
+                const initials = username.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'AD';
                 const email = username.includes('@') ? username : `${username.toLowerCase().replace(/[^a-z0-9.]/g, '')}@hopehaven.org`;
                 const grad = gradients[idx % gradients.length];
 
@@ -416,7 +425,7 @@
                         </td>
                         <td><code>${esc(email)}</code></td>
                         <td>
-                            <span class="badge-role ${role.toLowerCase() === 'admin' ? 'super' : 'welfare'}">
+                            <span class="badge-role super">
                                 <i class="fas fa-user-shield"></i> ${esc(role)}
                             </span>
                         </td>
@@ -435,36 +444,80 @@
                 `;
             }).join('');
 
-            adminsTbody.insertAdjacentHTML('afterbegin', rowsHtml);
+            if (rowsHtml) adminsTbody.insertAdjacentHTML('afterbegin', rowsHtml);
             const totalRows = adminsTbody.querySelectorAll('tr').length;
             const statTotal = document.getElementById('stat_total_admins');
             const badgeCount = document.getElementById('admin_count_badge');
-            if (statTotal) statTotal.textContent = `${totalRows} Accounts`;
+            if (statTotal) statTotal.textContent = `${totalRows} Admins`;
             if (badgeCount) badgeCount.textContent = `${totalRows} Registered`;
         }
 
-        // 2. /director/register-staff (Recent Staff List)
-        const recentStaffList = document.getElementById('recent_staff_list');
-        if (recentStaffList) {
-            recentStaffList.querySelectorAll('[data-sqlsrv-user]').forEach(el => el.remove());
-            const staffHtml = users.map(u => {
-                const username = String(u.Username || 'staff');
-                const role = String(u.Role || 'Staff');
-                const initials = username.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'ST';
-                return `
-                    <div class="recent-staff-item" data-sqlsrv-user="true">
-                        <div class="user-cell">
-                            <div class="user-cell-avatar" style="background:#e0e7ff; color:#4338ca;">${esc(initials)}</div>
-                            <div>
-                                <div class="user-cell-name">${esc(username)}</div>
-                                <div class="user-cell-dept">${esc(role)} · SQL-USR-${String(u.User_Id).padStart(2, '0')}</div>
-                            </div>
-                        </div>
-                        <span class="vetted-badge"><i class="fas fa-check-circle"></i> Active</span>
-                    </div>
-                `;
-            }).join('');
-            recentStaffList.insertAdjacentHTML('afterbegin', staffHtml);
+        // 2. /register-director (Orphanage Director Directory Table)
+        const directorsTbody = document.getElementById('directors_tbody');
+        if (directorsTbody) {
+            const directorUsers = users.filter(u => String(u.Role || '').toLowerCase() === 'director');
+            if (directorUsers.length > 0) {
+                const coveredHomeIds = new Set();
+                const rowsHtml = directorUsers.map((u, idx) => {
+                    const rawName = String(u.Username || 'Director');
+                    const idMatch = rawName.match(/\((DIR-[0-9]{4}-[0-9]{3,4})\)/i);
+                    const dirCode = idMatch ? idMatch[1].toUpperCase() : `USR-SQL-${String(u.User_Id).padStart(3, '0')}`;
+                    const cleanName = rawName.replace(/\s*\(DIR-[0-9]{4}-[0-9]{3,4}\)\s*$/i, '').trim() || rawName;
+                    const home = u.Orphanage_Id ? homes.find(h => Number(h.Orphanage_Id) === Number(u.Orphanage_Id)) : null;
+                    if (u.Orphanage_Id) coveredHomeIds.add(Number(u.Orphanage_Id));
+                    const orphanageLabel = home
+                        ? `${home.Name}${home.Address ? ' (' + home.Address + ')' : ''}`
+                        : (u.Orphanage_Name || 'Assigned Orphanage');
+                    const initials = cleanName.split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'DR';
+                    const email = cleanName.includes('@') ? cleanName : `${cleanName.toLowerCase().replace(/[^a-z0-9]/g, '.').replace(/\.+/g, '.').replace(/^\.|\.$/g, '')}@hopehaven.org`;
+                    const grad = gradients[idx % gradients.length];
+
+                    return `
+                        <tr data-sqlsrv-director="true" data-director-id="${esc(dirCode)}">
+                            <td>
+                                <span class="badge-admin-id">
+                                    <i class="fas fa-id-badge"></i> ${esc(dirCode)}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="admin-profile-cell">
+                                    <div class="admin-avatar" style="background: ${grad};">${esc(initials)}</div>
+                                    <div>
+                                        <div class="admin-cell-name">${esc(cleanName)}</div>
+                                        <div class="admin-cell-email">Orphanage Director</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef2e5;color:#2f6145;">
+                                    <i class="fas fa-home"></i> ${esc(orphanageLabel)}
+                                </span>
+                            </td>
+                            <td><code>${esc(email)}</code></td>
+                            <td><span style="color: #334155; font-size: 12px; font-weight: 500;">Sister Grace (ADM-001)</span></td>
+                            <td>
+                                <span class="status-indicator active">
+                                    <span class="status-dot"></span> Active
+                                </span>
+                            </td>
+                            <td style="text-align: right;">
+                                <button class="table-action-btn" onclick="viewDirectorVoucherModal('${escJs(dirCode)}', '${escJs(cleanName)}', '${escJs(orphanageLabel)}', '${escJs(email)}', 'Sister Grace (ADM-001)')">
+                                    <i class="fas fa-file-invoice"></i> Voucher
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                directorsTbody.innerHTML = rowsHtml;
+
+                const statTotalDirs = document.getElementById('stat_total_directors');
+                const badgeDirCount = document.getElementById('director_count_badge');
+                const statCovered = document.getElementById('stat_covered_orphanages');
+                if (statTotalDirs) statTotalDirs.textContent = `${directorUsers.length} Directors`;
+                if (badgeDirCount) badgeDirCount.textContent = `${directorUsers.length} Registered`;
+                if (statCovered && coveredHomeIds.size > 0) statCovered.textContent = `${coveredHomeIds.size} Homes`;
+            }
         }
     }
 
@@ -776,7 +829,7 @@
             return;
         }
 
-        // 5. Admin Provision Form (#admin_provision_form on /register) -> saves to SQL Server dbo.[User] & dbo.Notification
+        // 5. Admin Provision Form (#admin_provision_form on /register) -> saves Admin to SQL Server dbo.[User] & dbo.Notification
         if (form.id === 'admin_provision_form') {
             const fullName = document.getElementById('admin_full_name')?.value?.trim() || '';
             const email = document.getElementById('admin_email')?.value?.trim() || '';
@@ -798,18 +851,50 @@
             return;
         }
 
+        // 5b. Director Provision Form (#director_provision_form on /register-director) -> saves Director + Orphanage to dbo.[User]
+        if (form.id === 'director_provision_form') {
+            const orphanageSelect = document.getElementById('director_orphanage_id');
+            const orphanageId = orphanageSelect?.value ? Number(orphanageSelect.value) : null;
+            const orphanageName = orphanageSelect && orphanageSelect.selectedIndex >= 0
+                ? orphanageSelect.options[orphanageSelect.selectedIndex].text.trim()
+                : null;
+            const fullName = document.getElementById('director_full_name')?.value?.trim() || '';
+            const email = document.getElementById('director_email')?.value?.trim() || '';
+            const directorId = document.getElementById('director_id')?.value?.trim() || '';
+            const pw = document.getElementById('director_password')?.value || '';
+            const pwConfirm = document.getElementById('director_password_confirmation')?.value || '';
+
+            if (fullName && orphanageId && pw && pw === pwConfirm) {
+                db.save('user', {
+                    username: fullName,
+                    role: 'Director',
+                    email: email,
+                    admin_id: directorId,
+                    orphanage_id: orphanageId,
+                    orphanage_name: orphanageName
+                }).then(() => {
+                    broadcastSync();
+                    return db.refresh();
+                }).catch(err => console.warn('SQL Server director save error:', err.message));
+            }
+            return;
+        }
+
         // 6. Director Register Staff Form (.dir-reg-form on /director/register-staff) -> saves to SQL Server dbo.[User]
         if (form.classList.contains('dir-reg-form')) {
             const name = document.getElementById('staff_name_input')?.value?.trim() || '';
             const email = document.getElementById('staff_email_input')?.value?.trim() || '';
             const staffId = document.getElementById('staff_id_input')?.value?.trim() || '';
+            const orphanageIdVal = document.getElementById('staff_orphanage_id')?.value || '';
+            const orphanageName = document.getElementById('staff_orphanage_name')?.value?.trim() || '';
 
             if (name) {
                 db.save('user', {
                     username: name,
                     role: 'Staff',
                     email: email,
-                    admin_id: staffId
+                    admin_id: staffId,
+                    ...(orphanageIdVal ? {orphanage_id: Number(orphanageIdVal), orphanage_name: orphanageName} : {})
                 }).then(() => {
                     broadcastSync();
                     return db.refresh();

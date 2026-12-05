@@ -156,6 +156,10 @@
                             <i class="fas fa-user-shield"></i>
                             <span>Register Admin</span>
                         </a>
+                        <a href="{{ route('register.director') }}" class="nav-item {{ request()->routeIs('register.director') ? 'active' : '' }}">
+                            <i class="fas fa-crown"></i>
+                            <span>Register Director</span>
+                        </a>
                         @endif
                     @endif
                 </div>
