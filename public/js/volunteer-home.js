@@ -142,8 +142,41 @@
         return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    function inferMalaysiaCoords(address) {
+        const addr = String(address || '').toLowerCase();
+        if (addr.includes('melaka')) return {state: 'Melaka', lat: 2.1896, lng: 102.2501};
+        if (addr.includes('kuala lumpur') || addr.includes('kl')) return {state: 'Kuala Lumpur', lat: 3.1390, lng: 101.6869};
+        if (addr.includes('penang') || addr.includes('pulau pinang')) return {state: 'Penang', lat: 5.4164, lng: 100.3327};
+        if (addr.includes('johor')) return {state: 'Johor', lat: 1.4927, lng: 103.7414};
+        if (addr.includes('perak') || addr.includes('ipoh')) return {state: 'Perak', lat: 4.5975, lng: 101.0901};
+        if (addr.includes('pahang') || addr.includes('kuantan')) return {state: 'Pahang', lat: 3.8077, lng: 103.3260};
+        return {state: 'Selangor', lat: 3.0738, lng: 101.5183};
+    }
+
     function computeNearbyList() {
-        let items = MALAYSIA_HOMES.map(home => {
+        const dbHomes = (state.orphanages || []).map(o => {
+            const name = String(o.Name || 'HopeHaven Home').trim();
+            const address = String(o.Address || 'Malaysia').trim();
+            const inferred = inferMalaysiaCoords(address);
+            return {
+                id: 'db-home-' + String(o.Orphanage_Id || name),
+                name,
+                city: address.split(',')[0].trim() || inferred.state,
+                state: inferred.state,
+                address,
+                focus: 'Registered HopeHaven Partner Home',
+                lat: inferred.lat,
+                lng: inferred.lng
+            };
+        });
+
+        const seenNames = new Set(dbHomes.map(h => h.name.toLowerCase()));
+        const combined = [
+            ...dbHomes,
+            ...MALAYSIA_HOMES.filter(h => !seenNames.has(String(h.name).trim().toLowerCase()))
+        ];
+
+        let items = combined.map(home => {
             const distanceKm = state.userLocation
                 ? haversineKm(state.userLocation.lat, state.userLocation.lng, home.lat, home.lng)
                 : null;
@@ -1130,6 +1163,7 @@
             // Keep graceful empty state if API requests fail
         }
 
+        renderNearbyOrphanages();
         populateDonationFilters();
         renderDonationStats();
         renderUpcomingEvents();

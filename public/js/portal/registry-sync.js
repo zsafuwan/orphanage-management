@@ -80,6 +80,8 @@
     function refresh() {
         const children=window.HopeHavenChildStore.getAll();
         document.querySelectorAll('[data-child-count]').forEach(node=>{node.textContent=children.length;});
+        const welfareMeta=document.querySelector('.subsystem-admin-card.s-welfare .s-meta');
+        if(welfareMeta)welfareMeta.innerHTML=`<i class="fas fa-user-graduate"></i> ${children.length} Active Profiles`;
         document.querySelectorAll('.kpi-card').forEach(card=>{const label=card.querySelector('.kpi-label')?.textContent.trim(); if(label==='Children in Care') card.querySelector('.kpi-value').textContent=children.length+' Children';});
         const schooling=children.filter(child=>Number(child.age)>=5).length;
         document.querySelectorAll('[data-schooling-summary]').forEach(node=>{node.textContent=`${schooling} in school-age care · ${children.length-schooling} in early childhood care`;});
@@ -116,7 +118,7 @@
         if(button.dataset.registryAction==='medical') {
             window.openChildMedicalDossier(child, hasValue(med.allergies));
             const timeline=document.querySelector('.dossier-timeline');
-            if(timeline)timeline.innerHTML=(child.timeline||[]).filter(item=>item.category==='medical').map(item=>`<div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-title">${escape(item.title)}</div><div class="timeline-desc">${escape(item.date)} · ${escape(item.detail)}</div></div>`).join('')||'<p>No clinical milestones recorded.</p>';
+            if(timeline)timeline.innerHTML=(child.timeline||[]).filter(item=>item.category==='medical'||(item.category==='followup'&&!String(item.detail||'').startsWith('[ACADEMIC'))).map(item=>`<div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-title">${escape(item.title)}</div><div class="timeline-desc">${escape(item.date)} · ${escape(item.detail)}</div></div>`).join('')||'<p>No clinical milestones recorded.</p>';
         } else {
             const subjects=latest(child)?.subjects||[];
             const scores=subjects.map(subject=>`<tr>${cell(subject.name)}${cell(subject.score+'%')}${cell(subject.grade||'—')}${cell(subject.remarks||'Not recorded')}</tr>`).join('')||'<tr><td colspan="4">No subject results recorded.</td></tr>';

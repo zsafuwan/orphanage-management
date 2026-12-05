@@ -379,78 +379,10 @@
     </section>
 </div>
 
-<!-- Main Adminator Grid (Row 3: Adminator Weather Widget + Quick Chat Messenger) -->
+<!-- Main Adminator Grid (Row 3: Quick Chat Messenger) -->
 <div class="adminator-grid">
-    <!-- Card 5: Adminator Weather Forecast Widget -->
-    <section class="col-6 admin-card">
-        <div class="admin-card-head">
-            <div class="card-title-wrap">
-                <span class="eyebrow">Local Climate & Orphanage Yard</span>
-                <h2 class="card-title">Orphanage Weather Forecast</h2>
-            </div>
-            <span style="font-size: 11px; font-weight: 700; color: #64748b;">
-                <i class="fas fa-location-dot" style="color: var(--primary);"></i> HopeHaven Campus
-            </span>
-        </div>
-
-        <div class="adminator-wx-hero">
-            <div class="wx-temp-wrap">
-                <div class="wx-icon-box">
-                    <i class="fas fa-cloud-sun"></i>
-                </div>
-                <div>
-                    <div class="wx-temp-number">74<sup>°F</sup></div>
-                    <div class="wx-condition-desc">Partly <strong>Sunny</strong> · Mild outdoor play conditions</div>
-                </div>
-            </div>
-            <div class="wx-location-date">
-                <h5>{{ now()->format('l') }}</h5>
-                <p>{{ now()->format('M d, Y') }}</p>
-            </div>
-        </div>
-
-        <!-- 7-Day Mini Forecast Strip -->
-        <div class="wx-week-forecast">
-            <div class="wx-day-cell is-today">
-                <div class="wx-day-name">TODAY</div>
-                <div class="wx-day-icon"><i class="fas fa-sun"></i></div>
-                <div class="wx-day-temp">74°</div>
-            </div>
-            <div class="wx-day-cell">
-                <div class="wx-day-name">FRI</div>
-                <div class="wx-day-icon"><i class="fas fa-cloud-sun"></i></div>
-                <div class="wx-day-temp">72°</div>
-            </div>
-            <div class="wx-day-cell">
-                <div class="wx-day-name">SAT</div>
-                <div class="wx-day-icon"><i class="fas fa-sun"></i></div>
-                <div class="wx-day-temp">76°</div>
-            </div>
-            <div class="wx-day-cell">
-                <div class="wx-day-name">SUN</div>
-                <div class="wx-day-icon"><i class="fas fa-cloud"></i></div>
-                <div class="wx-day-temp">70°</div>
-            </div>
-            <div class="wx-day-cell">
-                <div class="wx-day-name">MON</div>
-                <div class="wx-day-icon"><i class="fas fa-cloud-rain"></i></div>
-                <div class="wx-day-temp">66°</div>
-            </div>
-            <div class="wx-day-cell">
-                <div class="wx-day-name">TUE</div>
-                <div class="wx-day-icon"><i class="fas fa-cloud-sun"></i></div>
-                <div class="wx-day-temp">71°</div>
-            </div>
-            <div class="wx-day-cell">
-                <div class="wx-day-name">WED</div>
-                <div class="wx-day-icon"><i class="fas fa-sun"></i></div>
-                <div class="wx-day-temp">75°</div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Card 6: Adminator Quick Messenger Chat Widget -->
-    <section class="col-6 admin-card">
+    <!-- Card 5: Adminator Quick Messenger Chat Widget -->
+    <section class="col-12 admin-card">
         <div class="admin-card-head">
             <div class="card-title-wrap">
                 <span class="eyebrow">Coordination Channel</span>

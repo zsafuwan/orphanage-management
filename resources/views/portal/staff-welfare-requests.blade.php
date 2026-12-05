@@ -157,6 +157,13 @@
 
         <form onsubmit="handleStaffSubmitRequestForm(event)">
             <div class="form-group">
+                <label class="form-label" for="req_child_select">Beneficiary Child &amp; Orphanage *</label>
+                <select id="req_child_select" class="form-control" required>
+                    <option value="Maya Cruz|CH-2024-001|Rumah Anak Yatim Kasih">Maya Cruz (Rumah Anak Yatim Kasih)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
                 <label class="form-label">Request Title *</label>
                 <input type="text" id="req_title_input" class="form-control" placeholder="e.g. Specialized Vision Eyeglasses & Scratch-Resistant Lenses" required>
             </div>

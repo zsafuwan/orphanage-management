@@ -582,12 +582,12 @@
             </p>
         </div>
         <div class="staff-modal-body">
-            <form onsubmit="event.preventDefault(); closeStaffModal('modal_storeroom_request'); notifyStaff('Request Sent', 'Urgent supplies request sent to Storeroom Manager!', 'warning', 'fas fa-dolly');">
+            <form onsubmit="handleStoreroomRequestSubmit(event)">
                 <div class="staff-field-group">
-                    <label class="staff-field-label">
+                    <label class="staff-field-label" for="storeroom_req_category">
                         <i class="fas fa-tag"></i> Item Category
                     </label>
-                    <select class="staff-input-control">
+                    <select id="storeroom_req_category" class="staff-input-control">
                         <option>Pediatric Medical & First Aid</option>
                         <option>Baby Hygiene & Nursery Supplies</option>
                         <option>Educational Books & Stationery</option>
@@ -596,19 +596,19 @@
                 </div>
 
                 <div class="staff-field-group">
-                    <label class="staff-field-label">
+                    <label class="staff-field-label" for="storeroom_req_desc">
                         <i class="fas fa-box"></i> Item Description & Quantity *
                     </label>
-                    <input type="text" class="staff-input-control" placeholder="e.g. 3 packs of baby wipes, 2 bottles Dettol" required>
+                    <input type="text" id="storeroom_req_desc" class="staff-input-control" placeholder="e.g. 3 packs of baby wipes, 2 bottles Dettol" required>
                 </div>
 
                 <div class="staff-field-group">
-                    <label class="staff-field-label">
+                    <label class="staff-field-label" for="storeroom_req_priority">
                         <i class="fas fa-exclamation-circle"></i> Priority
                     </label>
-                    <select class="staff-input-control">
-                        <option>Normal (Deliver during regular 15:00 dispatch)</option>
-                        <option>Urgent (Required within 1 hour)</option>
+                    <select id="storeroom_req_priority" class="staff-input-control">
+                        <option value="Standard">Normal (Deliver during regular 15:00 dispatch)</option>
+                        <option value="Emergency">Urgent (Required within 1 hour)</option>
                     </select>
                 </div>
 
@@ -1497,7 +1497,8 @@
             condition: condition,
             allergies: allergies,
             medicalNotes: notes,
-            avatar: window.HopeHavenChildPhoto.get(e.target),        });
+            avatar: window.HopeHavenChildPhoto.get(e.target),
+        });
 
         closeStaffModal('modal_staff_add_child');
         e.target.reset();

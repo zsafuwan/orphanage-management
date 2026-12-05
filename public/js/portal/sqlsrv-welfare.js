@@ -59,7 +59,10 @@
             syncInventoryRequisitions();
             renderTopbarNotifications();
             renderRegisterUsers();
+            renderDirectorProfile();
+            populateReqChildSelect();
             renderDashboardWelfare();
+            applyWelfareOverrides();
             document.dispatchEvent(new CustomEvent('sqlsrv-welfare-loaded', {detail: db.data}));
             return db.data;
         }
@@ -397,59 +400,70 @@
         const adminsTbody = document.getElementById('admins_tbody');
         if (adminsTbody) {
             const adminUsers = users.filter(u => String(u.Role || '').toLowerCase() === 'admin');
-            adminsTbody.querySelectorAll('tr[data-sqlsrv-user]').forEach(tr => tr.remove());
+            if (adminUsers.length > 0) {
+                adminsTbody.innerHTML = adminUsers.map((u, idx) => {
+                    const rawName = String(u.Username || 'admin');
+                    const idMatch = rawName.match(/\((ADM-[0-9]{4}-[0-9]{3,4})\)/i);
+                    const code = idMatch ? idMatch[1].toUpperCase() : `USR-SQL-${String(u.User_Id).padStart(3, '0')}`;
+                    const username = rawName.replace(/\s*\(ADM-[0-9]{4}-[0-9]{3,4}\)\s*$/i, '').trim() || rawName;
+                    const role = String(u.Role || 'Admin');
+                    const initials = username.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'AD';
+                    const email = username.includes('@') ? username : `${username.toLowerCase().replace(/[^a-z0-9.]/g, '')}@hopehaven.org`;
+                    const grad = gradients[idx % gradients.length];
 
-            const rowsHtml = adminUsers.map((u, idx) => {
-                const code = `USR-SQL-${String(u.User_Id).padStart(3, '0')}`;
-                const username = String(u.Username || 'admin');
-                const role = String(u.Role || 'Admin');
-                const initials = username.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'AD';
-                const email = username.includes('@') ? username : `${username.toLowerCase().replace(/[^a-z0-9.]/g, '')}@hopehaven.org`;
-                const grad = gradients[idx % gradients.length];
-
-                return `
-                    <tr data-sqlsrv-user="true" data-admin-id="${esc(code)}" data-name="${esc(username)}" data-email="${esc(email)}">
-                        <td>
-                            <span class="badge-admin-id">
-                                <i class="fas fa-database"></i> ${esc(code)}
-                            </span>
-                        </td>
-                        <td>
-                            <div class="admin-profile-cell">
-                                <div class="admin-avatar" style="background: ${grad};">${esc(initials)}</div>
-                                <div>
-                                    <div class="admin-cell-name">${esc(username)}</div>
-                                    <div class="admin-cell-email">Account #${esc(u.User_Id)}</div>
+                    return `
+                        <tr data-sqlsrv-user="true" data-admin-id="${esc(code)}" data-name="${esc(username)}" data-email="${esc(email)}">
+                            <td>
+                                <span class="badge-admin-id">
+                                    <i class="fas fa-database"></i> ${esc(code)}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="admin-profile-cell">
+                                    <div class="admin-avatar" style="background: ${grad};">${esc(initials)}</div>
+                                    <div>
+                                        <div class="admin-cell-name">${esc(username)}</div>
+                                        <div class="admin-cell-email">Account #${esc(u.User_Id)}</div>
+                                    </div>
                                 </div>
-                            </div>
-                        </td>
-                        <td><code>${esc(email)}</code></td>
-                        <td>
-                            <span class="badge-role super">
-                                <i class="fas fa-user-shield"></i> ${esc(role)}
-                            </span>
-                        </td>
-                        <td><span style="color: #334155; font-size: 12px; font-weight: 500;">HopeHaven Portal</span></td>
-                        <td>
-                            <span class="status-indicator active">
-                                <span class="status-dot"></span> Active
-                            </span>
-                        </td>
-                        <td style="text-align: right;">
-                            <button class="table-action-btn" onclick="viewCredentialsModal('${escJs(code)}', '${escJs(username)}', '${escJs(email)}', '${escJs(role)}', 'HopeHaven Portal')">
-                                <i class="fas fa-file-invoice"></i> Voucher
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+                            </td>
+                            <td><code>${esc(email)}</code></td>
+                            <td>
+                                <span class="badge-role super">
+                                    <i class="fas fa-user-shield"></i> ${esc(role)}
+                                </span>
+                            </td>
+                            <td><span style="color: #334155; font-size: 12px; font-weight: 500;">HopeHaven Portal</span></td>
+                            <td>
+                                <span class="status-indicator active">
+                                    <span class="status-dot"></span> Active
+                                </span>
+                            </td>
+                            <td style="text-align: right;">
+                                <button class="table-action-btn" onclick="viewCredentialsModal('${escJs(code)}', '${escJs(username)}', '${escJs(email)}', '${escJs(role)}', 'HopeHaven Portal')">
+                                    <i class="fas fa-file-invoice"></i> Voucher
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
 
-            if (rowsHtml) adminsTbody.insertAdjacentHTML('afterbegin', rowsHtml);
-            const totalRows = adminsTbody.querySelectorAll('tr').length;
-            const statTotal = document.getElementById('stat_total_admins');
-            const badgeCount = document.getElementById('admin_count_badge');
-            if (statTotal) statTotal.textContent = `${totalRows} Admins`;
-            if (badgeCount) badgeCount.textContent = `${totalRows} Registered`;
+                const totalRows = adminsTbody.querySelectorAll('tr').length;
+                const statTotal = document.getElementById('stat_total_admins');
+                const badgeCount = document.getElementById('admin_count_badge');
+                if (statTotal) statTotal.textContent = `${totalRows} Admins`;
+                if (badgeCount) badgeCount.textContent = `${totalRows} Registered`;
+
+                const maxNum = adminUsers.reduce((max, u) => {
+                    const m = String(u.Username || '').match(/ADM-\d{4}-(\d+)/i);
+                    const n = m ? parseInt(m[1], 10) : Number(u.User_Id || 0);
+                    return Math.max(max, isNaN(n) ? 0 : n);
+                }, adminUsers.length);
+                const nextNum = Math.max(adminUsers.length + 1, maxNum + 1);
+                window.nextIdNumber = nextNum;
+                const nextEl = document.getElementById('stat_next_id');
+                if (nextEl) nextEl.textContent = `ADM-${new Date().getFullYear()}-${String(nextNum).padStart(3, '0')}`;
+            }
         }
 
         // 2. /register-director (Orphanage Director Directory Table)
@@ -517,8 +531,86 @@
                 if (statTotalDirs) statTotalDirs.textContent = `${directorUsers.length} Directors`;
                 if (badgeDirCount) badgeDirCount.textContent = `${directorUsers.length} Registered`;
                 if (statCovered && coveredHomeIds.size > 0) statCovered.textContent = `${coveredHomeIds.size} Homes`;
+
+                const maxDirNum = directorUsers.reduce((max, u) => {
+                    const m = String(u.Username || '').match(/DIR-\d{4}-(\d+)/i);
+                    const n = m ? parseInt(m[1], 10) : 0;
+                    return Math.max(max, isNaN(n) ? 0 : n);
+                }, directorUsers.length);
+                const nextDirNum = Math.max(directorUsers.length + 1, maxDirNum + 1);
+                window.nextDirectorIdNumber = nextDirNum;
+                const nextDirEl = document.getElementById('stat_next_director_id');
+                if (nextDirEl) nextDirEl.textContent = `DIR-${new Date().getFullYear()}-${String(nextDirNum).padStart(3, '0')}`;
             }
         }
+    }
+
+    function renderDirectorProfile() {
+        const hero = document.querySelector('.dir-profile-hero');
+        if (!hero) return;
+
+        const users = db.data.user || [];
+        const homes = db.data.orphanage || [];
+        const directors = users.filter(u => String(u.Role || '').toLowerCase() === 'director');
+        if (directors.length === 0) return;
+
+        let savedId = null;
+        try {
+            savedId = localStorage.getItem('hopehaven_active_director_id');
+        } catch (_) {}
+        const activeDir = (savedId ? directors.find(d => String(d.User_Id) === String(savedId)) : null) || directors[0];
+        if (!activeDir) return;
+
+        const rawName = String(activeDir.Username || 'Sister Sarah');
+        const cleanName = rawName.replace(/\s*\(DIR-[0-9]{4}-[0-9]{3,4}\)\s*$/i, '').trim() || rawName;
+        const initials = cleanName.split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'DR';
+
+        let matchedHome = activeDir.Orphanage_Id ? homes.find(h => Number(h.Orphanage_Id) === Number(activeDir.Orphanage_Id)) : null;
+        if (!matchedHome && activeDir.Orphanage_Name) {
+            matchedHome = homes.find(h => String(activeDir.Orphanage_Name).toLowerCase().includes(String(h.Name || '').toLowerCase()));
+        }
+        const homeLabel = matchedHome
+            ? `${matchedHome.Name}${matchedHome.Address ? ' (' + matchedHome.Address + ')' : ''}`
+            : (activeDir.Orphanage_Name || 'HopeHaven Orphanage');
+
+        const avatarEl = hero.querySelector('.dir-avatar-circle');
+        if (avatarEl) avatarEl.textContent = initials;
+
+        const nameEl = hero.querySelector('.dir-profile-name');
+        if (nameEl) {
+            const badge = nameEl.querySelector('.dir-badge-pill');
+            nameEl.textContent = cleanName + ' ';
+            if (badge) nameEl.appendChild(badge);
+        }
+
+        const titleEl = hero.querySelector('.dir-profile-title');
+        if (titleEl) {
+            titleEl.textContent = `Orphanage Director · ${homeLabel}`;
+        }
+
+        const fieldSpans = document.querySelectorAll('.dir-info-grid .dir-field-box span');
+        if (fieldSpans.length >= 5) {
+            const email = cleanName.includes('@')
+                ? cleanName
+                : `${cleanName.toLowerCase().replace(/[^a-z0-9]/g, '.').replace(/\.+/g, '.').replace(/^\.|\.$/g, '')}@hopehaven.org.my`;
+            fieldSpans[0].textContent = email;
+            fieldSpans[4].textContent = `${homeLabel} · Director User #${activeDir.User_Id}`;
+        }
+    }
+
+    function populateReqChildSelect() {
+        const sel = document.getElementById('req_child_select');
+        if (!sel) return;
+        const children = window.HopeHavenChildStore?.getAll?.() || [];
+        if (children.length === 0) return;
+
+        const current = sel.value;
+        sel.innerHTML = children.map(c => {
+            const dorm = c.dorm || 'Rumah Anak Yatim Kasih';
+            const val = `${c.name}|${c.id}|${dorm}`;
+            return `<option value="${esc(val)}">${esc(c.name)} (${esc(dorm)})</option>`;
+        }).join('');
+        if ([...sel.options].some(o => o.value === current)) sel.value = current;
     }
 
     function renderDashboardWelfare() {
@@ -879,32 +971,91 @@
             }
             return;
         }
-
-        // 6. Director Register Staff Form (.dir-reg-form on /director/register-staff) -> saves to SQL Server dbo.[User]
-        if (form.classList.contains('dir-reg-form')) {
-            const name = document.getElementById('staff_name_input')?.value?.trim() || '';
-            const email = document.getElementById('staff_email_input')?.value?.trim() || '';
-            const staffId = document.getElementById('staff_id_input')?.value?.trim() || '';
-            const orphanageIdVal = document.getElementById('staff_orphanage_id')?.value || '';
-            const orphanageName = document.getElementById('staff_orphanage_name')?.value?.trim() || '';
-
-            if (name) {
-                db.save('user', {
-                    username: name,
-                    role: 'Staff',
-                    email: email,
-                    admin_id: staffId,
-                    ...(orphanageIdVal ? {orphanage_id: Number(orphanageIdVal), orphanage_name: orphanageName} : {})
-                }).then(() => {
-                    broadcastSync();
-                    return db.refresh();
-                }).catch(err => console.warn('SQL Server staff user save error:', err.message));
-            }
-            return;
-        }
     }, true);
 
+    function applyWelfareOverrides() {
+        // Wrap Director Broadcast Directive to persist into SQL Server dbo.Notification
+        if (typeof window.directEmergencyNotice === 'function' && !window.directEmergencyNotice._sqlsrvWrapped) {
+            const wrappedNotice = async function () {
+                const notice = prompt('Broadcast Directive to All Caregivers & Staff on Duty:\n(Saved to SQL Server Notification Ledger)', 'Urgent Advisory: Review evening ward check-in and medical supplies.');
+                if (!notice || !notice.trim()) return;
+                const users = db.data.user || [];
+                let activeDir = null;
+                try {
+                    const savedId = localStorage.getItem('hopehaven_active_director_id');
+                    if (savedId) activeDir = users.find(u => String(u.User_Id) === String(savedId));
+                } catch (_) {}
+                if (!activeDir) activeDir = users.find(u => /director/i.test(String(u.Role || ''))) || users[0];
+
+                try {
+                    await db.save('notification', {
+                        Message: `[Director Directive] ${notice.trim()}`.slice(0, 500),
+                        Status: 'Unread',
+                        User_Id: Number(activeDir?.User_Id || 1)
+                    });
+                    notify(`Director Directive saved & broadcast: "${notice.trim()}"`, true);
+                    broadcastSync();
+                    await db.refresh();
+                } catch (err) {
+                    notify(err.message, false);
+                }
+            };
+            wrappedNotice._sqlsrvWrapped = true;
+            window.directEmergencyNotice = wrappedNotice;
+        }
+
+        // Staff Child Welfare Storeroom Supply Request modal (#modal_storeroom_request) -> SQL Server Welfare_Request + Request_Item
+        window.handleStoreroomRequestSubmit = async function (event) {
+            event.preventDefault();
+            const cat = document.getElementById('storeroom_req_category')?.value?.trim() || 'Ward Supplies';
+            const desc = document.getElementById('storeroom_req_desc')?.value?.trim() || '';
+            const priority = document.getElementById('storeroom_req_priority')?.value || 'Standard';
+            if (!desc) {
+                notify('Please enter the supply item description and quantity.', false);
+                return;
+            }
+
+            let activeOrphId = 1;
+            try {
+                activeOrphId = Number(localStorage.getItem('hopehaven_active_staff_orphanage_id') || 1) || 1;
+            } catch (_) {}
+            const home = (db.data.orphanage || []).find(h => Number(h.Orphanage_Id) === activeOrphId);
+            const homeName = home ? home.Name : 'Rumah Anak Yatim Kasih';
+
+            try {
+                const res = await db.save('request', {
+                    title: `Storeroom Supply: ${desc}`.slice(0, 150),
+                    category: cat,
+                    beneficiary_name: 'Residential Ward',
+                    dorm: homeName,
+                    urgency: priority,
+                    cost: 50,
+                    justification: `Category: ${cat} | Requested item: ${desc}`,
+                    requested_by: 'staff01',
+                    line_items: [{item: desc.slice(0, 150), qty: 1, cost: 50}]
+                });
+                event.target.reset();
+                window.closeStaffModal?.('modal_storeroom_request');
+                const reqId = res.request?.Request_Id || '';
+                if (typeof window.notifyStaff === 'function') {
+                    window.notifyStaff('Supply Request Saved', `Requisition WR-${reqId || 'SQL'} saved to database and routed to Director.`, 'warning', 'fas fa-dolly');
+                } else {
+                    notify(`Supply Request WR-${reqId || 'SQL'} saved to SQL Server.`, true);
+                }
+                broadcastSync();
+                await db.refresh();
+            } catch (err) {
+                notify(err.message, false);
+            }
+        };
+    }
+
+    document.addEventListener('care-data-loaded', populateReqChildSelect);
+
     document.addEventListener('DOMContentLoaded', () => {
+        populateReqChildSelect();
+        setTimeout(applyWelfareOverrides, 250);
+
         // Hook markAllNotificationsRead in topbar to update SQL Server dbo.Notification
         const origMarkRead = window.markAllNotificationsRead;
         window.markAllNotificationsRead = async function (e) {

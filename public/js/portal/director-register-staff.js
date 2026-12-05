@@ -3,7 +3,7 @@
  * Handles live preview, input synchronization, validation, and credential issuing
  */
 
-let lastRegisteredStaff = null;
+window.lastRegisteredStaff = window.lastRegisteredStaff || null;
 
 document.addEventListener('DOMContentLoaded', function () {
     initLivePreview();
@@ -86,7 +86,7 @@ function submitStaffRegistration(e) {
     document.getElementById('success_staff_id').innerText = staffId;
     document.getElementById('success_staff_password').innerText = password;
 
-    lastRegisteredStaff = {
+    window.lastRegisteredStaff = {
         name: name,
         id: staffId,
         role: role,
@@ -137,8 +137,9 @@ function appendRecentStaff(name, role, id, shift) {
  * Copy staff credentials to clipboard
  */
 function copyStaffCredentials() {
-    if (!lastRegisteredStaff) return;
-    const text = `HopeHaven Orphanage Staff Credentials:\nName: ${lastRegisteredStaff.name}\nStaff ID: ${lastRegisteredStaff.id}\nRole: ${lastRegisteredStaff.role}\nAssigned Shift: ${lastRegisteredStaff.shift}\nTemporary Password: ${lastRegisteredStaff.password}\nPortal URL: ${window.location.origin}/staff/child-welfare`;
+    const staffRecord = window.lastRegisteredStaff;
+    if (!staffRecord) return;
+    const text = `HopeHaven Orphanage Staff Credentials:\nName: ${staffRecord.name}\nStaff ID: ${staffRecord.id}\nRole: ${staffRecord.role}\nAssigned Shift: ${staffRecord.shift}\nTemporary Password: ${staffRecord.password}\nPortal URL: ${window.location.origin}/staff/child-welfare`;
 
     if (navigator.clipboard) {
         navigator.clipboard.writeText(text).then(() => {
@@ -158,7 +159,7 @@ function copyStaffCredentials() {
  */
 function printStaffCredentialSlip() {
     if (window.HopeHavenPdf) {
-        window.HopeHavenPdf.downloadStaffCredentialSlip(lastRegisteredStaff);
+        window.HopeHavenPdf.downloadStaffCredentialSlip(window.lastRegisteredStaff);
         return;
     }
     if (typeof showPortalToast === 'function') {

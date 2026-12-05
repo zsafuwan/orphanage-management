@@ -119,6 +119,14 @@
                 el.value = selected;
             }
         });
+        const dormFilter = document.querySelector('select.category-filter[data-filter-target=".searchable-item"]');
+        if (dormFilter && Array.isArray(db.data.orphanage) && db.data.orphanage.length > 0) {
+            const current = dormFilter.value || 'All';
+            dormFilter.replaceChildren(new Option('All Orphanages', 'All'));
+            db.data.orphanage.forEach(row => dormFilter.add(new Option(row.Orphanage_Name, row.Orphanage_Name)));
+            if ([...dormFilter.options].some(o => o.value === current)) dormFilter.value = current;
+            else dormFilter.value = 'All';
+        }
     }
     function notify(message, success = false) {
         if (window.showPortalToast) window.showPortalToast(message, success);
@@ -131,7 +139,30 @@
         modal_staff_key_paper: form => paper(form, true),
         modal_record_medical: form => medical(form, false),
         modal_staff_record_med: form => medical(form, true),
-        modal_health_appointment: form => db.save('appointment', {Child_Id:value('health_appointment_child_select'), Appointment_Date:form.querySelector('input[type="date"]').value, Appointment_Purpose:value('health_appointment_specialty')})
+        modal_health_appointment: form => {
+            const specialty = value('health_appointment_specialty');
+            const clinic = value('health_appointment_clinic');
+            const purpose = clinic ? `${specialty} @ ${clinic}` : specialty;
+            return db.save('appointment', {Child_Id:value('health_appointment_child_select'), Appointment_Date:form.querySelector('input[type="date"]').value, Appointment_Purpose:purpose});
+        },
+        modal_log_vitals: form => {
+            const sel = document.getElementById('vitals_child_select');
+            const selectedName = sel?.value?.trim() || '';
+            const selectedOption = sel?.options[sel.selectedIndex];
+            const directId = selectedOption?.dataset?.childId || (Number.isInteger(Number(selectedName)) && Number(selectedName) > 0 ? selectedName : '');
+            const matched = directId
+                ? children.find(c => String(c.id) === String(directId))
+                : children.find(c => String(c.name || '').trim().toLowerCase() === selectedName.toLowerCase());
+            const childId = matched?.id || children[0]?.id;
+            if (!childId) throw new Error('Select a registered child first.');
+            const temp = value('vitals_temp');
+            const pulse = value('vitals_pulse');
+            const moodSelect = document.getElementById('vitals_mood');
+            const mood = moodSelect ? (moodSelect.options[moodSelect.selectedIndex]?.text || moodSelect.value) : '';
+            const notes = value('vitals_notes');
+            const remarks = `[VITALS] Temp: ${temp}°C | Pulse: ${pulse} BPM | Mood: ${mood}${notes ? ' | Notes: ' + notes : ''}`;
+            return db.save('followup', {Child_Id: Number(childId), Followup_Date: today(), Followup_Remarks: remarks});
+        }
     };
     async function admission(form, prefix) {
         if (!window.HopeHavenChildPhoto.ready(form)) throw new Error('Please finish selecting a valid child photo.');

@@ -776,8 +776,13 @@
 
         const kpiVals = document.querySelectorAll('.dir-staff-kpi-card .dir-staff-kpi-val');
         if (kpiVals.length >= 4) {
+            const clearedCount = scopedStaff.filter(s =>
+                getStaffQualifications(s.Staff_Id).length > 0 || getPersonTrainings(s.Staff_Id, null).length > 0
+            ).length;
+            const clearedPct = scopedStaff.length > 0 ? Math.round((clearedCount / scopedStaff.length) * 100) : 0;
             kpiVals[0].textContent = `${scopedStaff.length} Caregivers`;
             if (volList.length > 0) kpiVals[1].textContent = `${volList.length} Active`;
+            kpiVals[2].textContent = `${clearedPct}% Cleared`;
             kpiVals[3].textContent = `${dutyAssignList.length || scopedStaff.length} On Duty`;
         }
 
@@ -1264,6 +1269,21 @@
                 });
 
                 const newStaffId = res.record?.Staff_Id ? staffCode(res.record.Staff_Id) : (document.getElementById('staff_id_input')?.value || 'HH-CARE-09');
+                const orphanageName = document.getElementById('staff_orphanage_name')?.value?.trim() || getOrphanageLabel(orphanageId);
+
+                if (window.HopeHavenSqlsrvWelfare?.save) {
+                    try {
+                        await window.HopeHavenSqlsrvWelfare.save('user', {
+                            username: email || name,
+                            role: 'Staff',
+                            email,
+                            admin_id: newStaffId,
+                            orphanage_id: orphanageId,
+                            orphanage_name: orphanageName
+                        });
+                        window.HopeHavenSqlsrvWelfare.refresh?.().catch(() => {});
+                    } catch (_) {}
+                }
 
                 const setElText = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
                 setElText('success_staff_name', name);
@@ -1290,7 +1310,7 @@
         }
 
         // 5. Staff Profile Inline Form (#profile_inline_form) & Modal Form (#modal_edit_profile_form)
-        if (form.id === 'profile_inline_form' || form.id === 'modal_edit_profile_form') {
+        if ((form.id === 'profile_inline_form' || form.id === 'modal_edit_profile_form') && (getPortalRole() === 'staff' || window.location.pathname.startsWith('/staff/'))) {
             const isModal = form.id === 'modal_edit_profile_form';
             const fullname = document.getElementById(isModal ? 'modal_input_fullname' : 'inline_input_fullname')?.value?.trim();
             const phone = document.getElementById(isModal ? 'modal_input_phone' : 'inline_input_phone')?.value?.trim();
@@ -1342,6 +1362,62 @@
 
     // Hook into imperative action functions across portal pages
     document.addEventListener('DOMContentLoaded', () => {
+        // Hydrate Director Staff Safeguarding Dossier Modal (#modal_staff_safeguarding_dossier) from MySQL records
+        const origOpenStaffDossier = window.openStaffDossier;
+        window.openStaffDossier = function (name, role, avatar, staffId) {
+            if (typeof origOpenStaffDossier === 'function') {
+                origOpenStaffDossier(name, role, avatar);
+            }
+            window.activeStaffName = name;
+
+            const staffRow = (db.data.staff || []).find(s =>
+                (staffId && Number(s.Staff_Id) === Number(staffId)) ||
+                String(s.Name || '').trim().toLowerCase() === String(name || '').trim().toLowerCase()
+            );
+
+            const quals = staffRow ? getStaffQualifications(staffRow.Staff_Id) : [];
+            const trainings = staffRow ? getPersonTrainings(staffRow.Staff_Id, null) : [];
+            const duties = staffRow ? getStaffDuties(staffRow.Staff_Id) : [];
+
+            const pdrmEl = document.getElementById('dossier_pdrm_status');
+            if (pdrmEl) {
+                const vetted = quals.length > 0 || trainings.length > 0;
+                pdrmEl.style.color = vetted ? '#059669' : '#d97706';
+                pdrmEl.innerHTML = vetted
+                    ? '<i class="fas fa-check-circle"></i> Verified &amp; Cleared'
+                    : '<i class="fas fa-clock"></i> Pending Safeguarding Entry';
+            }
+
+            const cprEl = document.getElementById('dossier_cpr_status');
+            if (cprEl) {
+                cprEl.style.color = quals.length > 0 ? '#059669' : '#64748b';
+                cprEl.textContent = quals.length > 0
+                    ? `${quals[0].name} (${quals[0].year})`
+                    : 'No qualification logged yet';
+            }
+
+            const listEl = document.getElementById('dossier_credentials_list');
+            if (listEl) {
+                const lines = [];
+                if (staffRow) {
+                    lines.push(`<div>Home Assignment: <strong>${esc(getOrphanageLabel(staffRow.Orphanage_Id))}</strong> (${esc(staffCode(staffRow.Staff_Id))})</div>`);
+                }
+                quals.forEach(q => {
+                    lines.push(`<div style="margin-top:4px;">Qualification: <strong>${esc(q.name)}</strong> (Obtained ${esc(q.year)})</div>`);
+                });
+                trainings.forEach(t => {
+                    lines.push(`<div style="margin-top:4px;">Training: <strong>${esc(t.name)}</strong> — ${esc(t.status)} (${esc(t.completionDate)}) by ${esc(t.trainer)}</div>`);
+                });
+                if (duties.length > 0) {
+                    lines.push(`<div style="margin-top:4px;">Assigned Shift: <strong>${esc(duties[0].name)}</strong> (${esc(duties[0].date)})</div>`);
+                }
+                if (quals.length === 0 && trainings.length === 0) {
+                    lines.push('<div style="margin-top:4px; color:#64748b;">No qualification or training records logged yet. Click Renew Director Endorsement to log one.</div>');
+                }
+                listEl.innerHTML = lines.join('');
+            }
+        };
+
         // Director Endorsement button inside #modal_staff_safeguarding_dossier
         window.endorseCaregiverCredentials = async function () {
             const staffName = window.activeStaffName || document.getElementById('dossier_staff_name')?.innerText?.trim() || 'Caregiver';

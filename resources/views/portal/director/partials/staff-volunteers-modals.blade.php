@@ -17,18 +17,17 @@
             <div class="dossier-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 16px;">
                 <div class="dossier-box">
                     <div class="dossier-box-label">PDRM Police Background Check</div>
-                    <div class="dossier-box-value" style="color: #059669;"><i class="fas fa-check-circle"></i> Vetted & Cleared</div>
+                    <div class="dossier-box-value" id="dossier_pdrm_status" style="color: #059669;"><i class="fas fa-check-circle"></i> Vetted &amp; Cleared</div>
                 </div>
                 <div class="dossier-box">
-                    <div class="dossier-box-label">Pediatric First Aid & CPR</div>
-                    <div class="dossier-box-value" style="color: #059669;">Valid to Dec 2027</div>
+                    <div class="dossier-box-label">Qualifications &amp; Certifications</div>
+                    <div class="dossier-box-value" id="dossier_cpr_status" style="color: #059669;">Valid Accreditation</div>
                 </div>
             </div>
 
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 16px; font-size: 12px; color: #334155;">
-                <div style="font-weight: 700; color: #475569; margin-bottom: 6px; text-transform: uppercase;">Child Protection Accreditation</div>
-                <div>JKM Registered Childcare License: <strong>JKM/PAKK/2026-9812</strong></div>
-                <div style="margin-top: 4px;">Typhoid Vaccination: <strong>Administered Sep 2026 (Annual)</strong></div>
+            <div id="dossier_credentials_box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 16px; font-size: 12px; color: #334155;">
+                <div style="font-weight: 700; color: #475569; margin-bottom: 6px; text-transform: uppercase;">Child Protection &amp; Training Records</div>
+                <div id="dossier_credentials_list">Select a staff caregiver to view logged qualifications and training completions.</div>
             </div>
         </div>
         <div class="director-modal-foot">

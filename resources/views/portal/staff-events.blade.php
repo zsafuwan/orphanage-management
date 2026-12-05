@@ -167,6 +167,23 @@
 
             <div class="form-row">
                 <div class="form-group">
+                    <label class="form-label" for="event_orphanage_select">Host Orphanage *</label>
+                    <select id="event_orphanage_select" class="form-control" onchange="syncCustomLocationFromOrphanage(this)">
+                        <option value="1|Rumah Anak Yatim Kasih (Melaka)">Rumah Anak Yatim Kasih (Melaka)</option>
+                        <option value="2|Rumah Kebajikan Harapan (Kuala Lumpur)">Rumah Kebajikan Harapan (Kuala Lumpur)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="event_staff_select">Assigned Staff Coordinator</label>
+                    <select id="event_staff_select" class="form-control">
+                        <option value="">Nurse Mary (On-Duty Staff)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
                     <label class="form-label" for="event_location_input">Venue / Room Details *</label>
                     <input type="text" id="event_location_input" class="form-control" value="Rumah Anak Yatim Kasih (Melaka)" placeholder="e.g. Rumah Anak Yatim Kasih · Main Study Hall" maxlength="150" required>
                 </div>

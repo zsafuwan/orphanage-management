@@ -117,51 +117,92 @@ class InventoryRecordController extends Controller
             'reason' => 'nullable|string|max:255',
         ]);
 
-        return $records->db()->transaction(function () use ($records, $data) {
-            $conn = $records->db();
-            $item = null;
-            if (! empty($data['item_id'])) {
-                $item = $conn->table('inventory')->where('item_id', (int) $data['item_id'])->first();
-            }
-            if (! $item && ! empty($data['name'])) {
-                $item = $conn->table('inventory')->whereRaw('LOWER(name) = LOWER(?)', [trim($data['name'])])->first();
-            }
-            if (! $item) {
-                $item = $records->findOrCreateItem($data['name'] ?? 'Ward Supply Item', 'Medical', 'Ward Alpha Cupboard', (int) $data['quantity'], 5);
-            }
+        try {
+            return $records->db()->transaction(function () use ($records, $data) {
+                $conn = $records->db();
+                $item = null;
+                if (! empty($data['item_id'])) {
+                    $item = $conn->table('inventory')->where('item_id', (int) $data['item_id'])->first();
+                }
+                if (! $item && ! empty($data['name'])) {
+                    $item = $conn->table('inventory')->whereRaw('LOWER(name) = LOWER(?)', [trim($data['name'])])->first();
+                }
+                if (! $item) {
+                    $item = $records->findOrCreateItem($data['name'] ?? 'Ward Supply Item', 'Medical', 'Ward Alpha Cupboard', (int) $data['quantity'], 5);
+                }
 
-            $oldQty = (int) ($item->quantity ?? 0);
+                $oldQty = (int) ($item->quantity ?? 0);
+                $newQty = (int) $data['quantity'];
+                $diff = $newQty - $oldQty;
+
+                $conn->table('inventory')->where('item_id', $item->item_id)->update([
+                    'quantity' => $newQty,
+                ]);
+
+                if ($diff > 0) {
+                    $supplierId = $records->findOrCreateSupplier('HopeHaven Central Storeroom');
+                    $conn->table('stock_receipt')->insertGetId([
+                        'quantity' => $diff,
+                        'receipt_date' => now()->toDateString(),
+                        'supplier_id' => $supplierId,
+                        'item_id' => $item->item_id,
+                        'received_from' => mb_substr(trim($data['reason'] ?? 'Stock Count Adjustment'), 0, 100),
+                    ], 'receipt_id');
+                } elseif ($diff < 0) {
+                    $conn->table('stock_issue')->insertGetId([
+                        'quantity' => abs($diff),
+                        'issue_date' => now()->toDateString(),
+                        'purpose' => mb_substr(trim($data['reason'] ?? 'Stock Count Adjustment'), 0, 255),
+                        'item_id' => $item->item_id,
+                        'request_item_id' => null,
+                    ], 'issue_id');
+                }
+
+                return response()->json([
+                    'saved' => true,
+                    'item' => $conn->table('inventory')->where('item_id', $item->item_id)->first(),
+                ]);
+            });
+        } catch (\Throwable $e) {
+            $defaults = InventoryRecords::defaultSnapshot();
+            $key = InventoryRecords::BACKUP_KEY;
+            $item = $this->findOrCreateBackupItem($key, $data, 'Medical', 'Ward Alpha Cupboard', (int) $data['quantity'], 5, $defaults);
+            $oldQty = (int) ($item['quantity'] ?? 0);
             $newQty = (int) $data['quantity'];
             $diff = $newQty - $oldQty;
 
-            $conn->table('inventory')->where('item_id', $item->item_id)->update([
+            $updated = LocalBackupStore::upsert($key, 'inventory', 'item_id', [
                 'quantity' => $newQty,
-            ]);
+            ], (int) $item['item_id'], $defaults);
 
             if ($diff > 0) {
-                $supplierId = $records->findOrCreateSupplier('HopeHaven Central Storeroom');
-                $conn->table('stock_receipt')->insertGetId([
+                $sup = LocalBackupStore::findOrCreateBy($key, 'supplier', 'supplier_id', 'supplier_name', 'HopeHaven Central Storeroom', [
+                    'supplier_name' => 'HopeHaven Central Storeroom',
+                    'contact_number' => null,
+                ], $defaults);
+                LocalBackupStore::upsert($key, 'stock-receipt', 'receipt_id', [
                     'quantity' => $diff,
                     'receipt_date' => now()->toDateString(),
-                    'supplier_id' => $supplierId,
-                    'item_id' => $item->item_id,
+                    'supplier_id' => (int) ($sup['supplier_id'] ?? 1),
+                    'item_id' => (int) $updated['item_id'],
                     'received_from' => mb_substr(trim($data['reason'] ?? 'Stock Count Adjustment'), 0, 100),
-                ], 'receipt_id');
+                ], null, $defaults);
             } elseif ($diff < 0) {
-                $conn->table('stock_issue')->insertGetId([
+                LocalBackupStore::upsert($key, 'stock-issue', 'issue_id', [
                     'quantity' => abs($diff),
                     'issue_date' => now()->toDateString(),
                     'purpose' => mb_substr(trim($data['reason'] ?? 'Stock Count Adjustment'), 0, 255),
-                    'item_id' => $item->item_id,
+                    'item_id' => (int) $updated['item_id'],
                     'request_item_id' => null,
-                ], 'issue_id');
+                ], null, $defaults);
             }
 
             return response()->json([
                 'saved' => true,
-                'item' => $conn->table('inventory')->where('item_id', $item->item_id)->first(),
+                'item' => $updated,
+                'backup_failover' => true,
             ]);
-        });
+        }
     }
 
     public function receiveStock(Request $request, InventoryRecords $records)
@@ -177,46 +218,82 @@ class InventoryRecordController extends Controller
             'received_from' => 'nullable|string|max:100',
         ]);
 
-        return $records->db()->transaction(function () use ($records, $data) {
-            $conn = $records->db();
-            $item = null;
-            if (! empty($data['item_id'])) {
-                $item = $conn->table('inventory')->where('item_id', (int) $data['item_id'])->first();
+        try {
+            return $records->db()->transaction(function () use ($records, $data) {
+                $conn = $records->db();
+                $item = null;
+                if (! empty($data['item_id'])) {
+                    $item = $conn->table('inventory')->where('item_id', (int) $data['item_id'])->first();
+                }
+                if (! $item && ! empty($data['name'])) {
+                    $item = $records->findOrCreateItem(
+                        $data['name'],
+                        $data['category'] ?? 'Medical',
+                        $data['location'] ?? 'Central Storeroom',
+                        0,
+                        5
+                    );
+                }
+                abort_unless($item, 422, 'Please specify a valid inventory item.');
+
+                $supplierName = $data['supplier_name'] ?? $data['received_from'] ?? 'Verified Merchant';
+                $supplierId = $records->findOrCreateSupplier($supplierName, $data['contact_number'] ?? null);
+
+                $qty = (int) $data['quantity'];
+                $newTotal = ((int) ($item->quantity ?? 0)) + $qty;
+                $conn->table('inventory')->where('item_id', $item->item_id)->update([
+                    'quantity' => $newTotal,
+                ]);
+
+                $receiptId = (int) $conn->table('stock_receipt')->insertGetId([
+                    'quantity' => $qty,
+                    'receipt_date' => now()->toDateString(),
+                    'supplier_id' => $supplierId,
+                    'item_id' => $item->item_id,
+                    'received_from' => mb_substr(trim($data['received_from'] ?? $supplierName), 0, 100),
+                ], 'receipt_id');
+
+                return response()->json([
+                    'saved' => true,
+                    'item' => $conn->table('inventory')->where('item_id', $item->item_id)->first(),
+                    'receipt' => $conn->table('stock_receipt')->where('receipt_id', $receiptId)->first(),
+                ]);
+            });
+        } catch (\Throwable $e) {
+            if (empty($data['item_id']) && empty($data['name'])) {
+                abort(422, 'Please specify a valid inventory item.');
             }
-            if (! $item && ! empty($data['name'])) {
-                $item = $records->findOrCreateItem(
-                    $data['name'],
-                    $data['category'] ?? 'Medical',
-                    $data['location'] ?? 'Central Storeroom',
-                    0,
-                    5
-                );
-            }
-            abort_unless($item, 422, 'Please specify a valid inventory item.');
+            $defaults = InventoryRecords::defaultSnapshot();
+            $key = InventoryRecords::BACKUP_KEY;
+            $item = $this->findOrCreateBackupItem($key, $data, $data['category'] ?? 'Medical', $data['location'] ?? 'Central Storeroom', 0, 5, $defaults);
 
             $supplierName = $data['supplier_name'] ?? $data['received_from'] ?? 'Verified Merchant';
-            $supplierId = $records->findOrCreateSupplier($supplierName, $data['contact_number'] ?? null);
+            $sup = LocalBackupStore::findOrCreateBy($key, 'supplier', 'supplier_id', 'supplier_name', $supplierName, [
+                'supplier_name' => mb_substr(trim($supplierName), 0, 100),
+                'contact_number' => ! empty($data['contact_number']) ? mb_substr(trim($data['contact_number']), 0, 20) : null,
+            ], $defaults);
 
             $qty = (int) $data['quantity'];
-            $newTotal = ((int) ($item->quantity ?? 0)) + $qty;
-            $conn->table('inventory')->where('item_id', $item->item_id)->update([
+            $newTotal = ((int) ($item['quantity'] ?? 0)) + $qty;
+            $updated = LocalBackupStore::upsert($key, 'inventory', 'item_id', [
                 'quantity' => $newTotal,
-            ]);
+            ], (int) $item['item_id'], $defaults);
 
-            $receiptId = (int) $conn->table('stock_receipt')->insertGetId([
+            $receipt = LocalBackupStore::upsert($key, 'stock-receipt', 'receipt_id', [
                 'quantity' => $qty,
                 'receipt_date' => now()->toDateString(),
-                'supplier_id' => $supplierId,
-                'item_id' => $item->item_id,
+                'supplier_id' => (int) ($sup['supplier_id'] ?? 1),
+                'item_id' => (int) $updated['item_id'],
                 'received_from' => mb_substr(trim($data['received_from'] ?? $supplierName), 0, 100),
-            ], 'receipt_id');
+            ], null, $defaults);
 
             return response()->json([
                 'saved' => true,
-                'item' => $conn->table('inventory')->where('item_id', $item->item_id)->first(),
-                'receipt' => $conn->table('stock_receipt')->where('receipt_id', $receiptId)->first(),
+                'item' => $updated,
+                'receipt' => $receipt,
+                'backup_failover' => true,
             ]);
-        });
+        }
     }
 
     public function issueStock(Request $request, InventoryRecords $records)
@@ -231,45 +308,72 @@ class InventoryRecordController extends Controller
             'request_item_id' => 'nullable|integer|min:1',
         ]);
 
-        return $records->db()->transaction(function () use ($records, $data) {
-            $conn = $records->db();
-            $item = null;
-            if (! empty($data['item_id'])) {
-                $item = $conn->table('inventory')->where('item_id', (int) $data['item_id'])->first();
-            }
-            if (! $item && ! empty($data['name'])) {
-                $item = $conn->table('inventory')->whereRaw('LOWER(name) = LOWER(?)', [trim($data['name'])])->first();
-            }
-            if (! $item) {
-                $item = $records->findOrCreateItem(
-                    $data['name'] ?? 'Ward Supply Item',
-                    $data['category'] ?? 'Medical',
-                    $data['location'] ?? 'Ward Alpha Cupboard',
-                    (int) $data['quantity'],
-                    3
-                );
-            }
+        try {
+            return $records->db()->transaction(function () use ($records, $data) {
+                $conn = $records->db();
+                $item = null;
+                if (! empty($data['item_id'])) {
+                    $item = $conn->table('inventory')->where('item_id', (int) $data['item_id'])->first();
+                }
+                if (! $item && ! empty($data['name'])) {
+                    $item = $conn->table('inventory')->whereRaw('LOWER(name) = LOWER(?)', [trim($data['name'])])->first();
+                }
+                if (! $item) {
+                    $item = $records->findOrCreateItem(
+                        $data['name'] ?? 'Ward Supply Item',
+                        $data['category'] ?? 'Medical',
+                        $data['location'] ?? 'Ward Alpha Cupboard',
+                        (int) $data['quantity'],
+                        3
+                    );
+                }
 
+                $qty = (int) $data['quantity'];
+                $newTotal = max(0, ((int) ($item->quantity ?? 0)) - $qty);
+                $conn->table('inventory')->where('item_id', $item->item_id)->update([
+                    'quantity' => $newTotal,
+                ]);
+
+                $issueId = (int) $conn->table('stock_issue')->insertGetId([
+                    'quantity' => $qty,
+                    'issue_date' => now()->toDateString(),
+                    'purpose' => mb_substr(trim($data['purpose'] ?? 'Issued to Residential Ward'), 0, 255),
+                    'item_id' => $item->item_id,
+                    'request_item_id' => $data['request_item_id'] ?? null,
+                ], 'issue_id');
+
+                return response()->json([
+                    'saved' => true,
+                    'item' => $conn->table('inventory')->where('item_id', $item->item_id)->first(),
+                    'issue' => $conn->table('stock_issue')->where('issue_id', $issueId)->first(),
+                ]);
+            });
+        } catch (\Throwable $e) {
+            $defaults = InventoryRecords::defaultSnapshot();
+            $key = InventoryRecords::BACKUP_KEY;
             $qty = (int) $data['quantity'];
-            $newTotal = max(0, ((int) ($item->quantity ?? 0)) - $qty);
-            $conn->table('inventory')->where('item_id', $item->item_id)->update([
-                'quantity' => $newTotal,
-            ]);
+            $item = $this->findOrCreateBackupItem($key, $data, $data['category'] ?? 'Medical', $data['location'] ?? 'Ward Alpha Cupboard', $qty, 3, $defaults);
 
-            $issueId = (int) $conn->table('stock_issue')->insertGetId([
+            $newTotal = max(0, ((int) ($item['quantity'] ?? 0)) - $qty);
+            $updated = LocalBackupStore::upsert($key, 'inventory', 'item_id', [
+                'quantity' => $newTotal,
+            ], (int) $item['item_id'], $defaults);
+
+            $issue = LocalBackupStore::upsert($key, 'stock-issue', 'issue_id', [
                 'quantity' => $qty,
                 'issue_date' => now()->toDateString(),
                 'purpose' => mb_substr(trim($data['purpose'] ?? 'Issued to Residential Ward'), 0, 255),
-                'item_id' => $item->item_id,
+                'item_id' => (int) $updated['item_id'],
                 'request_item_id' => $data['request_item_id'] ?? null,
-            ], 'issue_id');
+            ], null, $defaults);
 
             return response()->json([
                 'saved' => true,
-                'item' => $conn->table('inventory')->where('item_id', $item->item_id)->first(),
-                'issue' => $conn->table('stock_issue')->where('issue_id', $issueId)->first(),
+                'item' => $updated,
+                'issue' => $issue,
+                'backup_failover' => true,
             ]);
-        });
+        }
     }
 
     public function registerSupplier(Request $request, InventoryRecords $records)
@@ -280,15 +384,31 @@ class InventoryRecordController extends Controller
             'category_name' => 'nullable|string|max:100',
         ]);
 
-        return $records->db()->transaction(function () use ($records, $data) {
-            if (! empty($data['category_name'])) {
-                $records->findOrCreateCategory($data['category_name']);
-            }
-            $supplierId = $records->findOrCreateSupplier($data['supplier_name'], $data['contact_number'] ?? null);
-            $row = $records->db()->table('supplier')->where('supplier_id', $supplierId)->first();
+        try {
+            return $records->db()->transaction(function () use ($records, $data) {
+                if (! empty($data['category_name'])) {
+                    $records->findOrCreateCategory($data['category_name']);
+                }
+                $supplierId = $records->findOrCreateSupplier($data['supplier_name'], $data['contact_number'] ?? null);
+                $row = $records->db()->table('supplier')->where('supplier_id', $supplierId)->first();
 
-            return response()->json(['record' => $row]);
-        });
+                return response()->json(['record' => $row]);
+            });
+        } catch (\Throwable $e) {
+            $defaults = InventoryRecords::defaultSnapshot();
+            $key = InventoryRecords::BACKUP_KEY;
+            if (! empty($data['category_name'])) {
+                LocalBackupStore::findOrCreateBy($key, 'item-category', 'category_id', 'category_name', $data['category_name'], [
+                    'category_name' => mb_substr(trim($data['category_name']), 0, 100),
+                ], $defaults);
+            }
+            $row = LocalBackupStore::findOrCreateBy($key, 'supplier', 'supplier_id', 'supplier_name', $data['supplier_name'], [
+                'supplier_name' => mb_substr(trim($data['supplier_name']), 0, 100),
+                'contact_number' => ! empty($data['contact_number']) ? mb_substr(trim($data['contact_number']), 0, 20) : null,
+            ], $defaults);
+
+            return response()->json(['record' => $row, 'backup_failover' => true]);
+        }
     }
 
     public function save(Request $request, string $resource, InventoryRecords $records)
@@ -297,18 +417,63 @@ class InventoryRecordController extends Controller
         $data = $request->validate($records->rules($resource));
         $id = $request->validate(['record_id' => 'nullable|integer|min:1'])['record_id'] ?? null;
 
-        $row = $records->db()->transaction(function () use ($records, $table, $key, $data, $id) {
-            $conn = $records->db();
-            if ($key && $id) {
-                abort_unless($conn->table($table)->where($key, $id)->exists(), 404);
-                $conn->table($table)->where($key, $id)->update($data);
-            } else {
-                $id = (int) $conn->table($table)->insertGetId($data, $key);
+        try {
+            $row = $records->db()->transaction(function () use ($records, $table, $key, $data, $id) {
+                $conn = $records->db();
+                if ($key && $id) {
+                    abort_unless($conn->table($table)->where($key, $id)->exists(), 404);
+                    $conn->table($table)->where($key, $id)->update($data);
+                } else {
+                    $id = (int) $conn->table($table)->insertGetId($data, $key);
+                }
+
+                return $conn->table($table)->where($key, $id)->first();
+            });
+
+            return response()->json(['record' => $row]);
+        } catch (\Throwable $e) {
+            $defaults = InventoryRecords::defaultSnapshot();
+            $row = LocalBackupStore::upsert(InventoryRecords::BACKUP_KEY, $resource, $key, $data, $id ? (int) $id : null, $defaults);
+
+            return response()->json(['record' => $row, 'backup_failover' => true]);
+        }
+    }
+
+    private function findOrCreateBackupItem(string $key, array $data, string $defaultCategory, string $defaultLocation, int $initialQty, int $minStock, array $defaults): array
+    {
+        $snapshot = LocalBackupStore::read($key, $defaults);
+        $rows = array_values(array_map(fn ($r) => (array) $r, $snapshot['inventory'] ?? []));
+
+        if (! empty($data['item_id'])) {
+            foreach ($rows as $existing) {
+                if ((int) ($existing['item_id'] ?? 0) === (int) $data['item_id']) {
+                    return $existing;
+                }
             }
+        }
 
-            return $conn->table($table)->where($key, $id)->first();
-        });
+        $name = trim((string) ($data['name'] ?? 'Ward Supply Item'));
+        foreach ($rows as $existing) {
+            if (mb_strtolower(trim((string) ($existing['name'] ?? ''))) === mb_strtolower($name)) {
+                return $existing;
+            }
+        }
 
-        return response()->json(['record' => $row]);
+        $cat = LocalBackupStore::findOrCreateBy($key, 'item-category', 'category_id', 'category_name', $defaultCategory, [
+            'category_name' => mb_substr(trim($defaultCategory), 0, 100),
+        ], $defaults);
+        $home = LocalBackupStore::findOrCreateBy($key, 'orphanage', 'orphanage_id', 'name', $defaultLocation, [
+            'organization_id' => 1,
+            'name' => mb_substr(trim($defaultLocation), 0, 100),
+            'address' => 'HopeHaven Campus',
+        ], $defaults);
+
+        return LocalBackupStore::upsert($key, 'inventory', 'item_id', [
+            'name' => mb_substr($name ?: 'Ward Supply Item', 0, 100),
+            'quantity' => max(0, $initialQty),
+            'minimum_stock' => max(0, $minStock),
+            'orphanage_id' => (int) ($home['orphanage_id'] ?? 1),
+            'category_id' => (int) ($cat['category_id'] ?? 1),
+        ], null, $defaults);
     }
 }

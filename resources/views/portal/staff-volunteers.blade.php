@@ -25,8 +25,23 @@
     </div>
     @if($isStaff)
         <div class="header-action-group">
+            <button class="btn-primary" onclick="openModal('modal_volunteer_hours')">
+                <i class="fas fa-clock"></i> Log Volunteer Hours
+            </button>
             <button class="btn-outline" onclick="openModal('modal_assign_shift')">
                 <i class="fas fa-exchange-alt"></i> Shift Handover Note
+            </button>
+        </div>
+    @else
+        <div class="header-action-group">
+            <button class="btn-primary" onclick="openModal('modal_register_personnel')">
+                <i class="fas fa-user-plus"></i> Add Staff / Volunteer
+            </button>
+            <button class="btn-outline" onclick="openModal('modal_assign_shift')">
+                <i class="fas fa-calendar-plus"></i> Assign Shift
+            </button>
+            <button class="btn-outline" onclick="openModal('modal_volunteer_hours')">
+                <i class="fas fa-clock"></i> Log Volunteer Hours
             </button>
         </div>
     @endif
