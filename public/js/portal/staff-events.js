@@ -32,6 +32,15 @@
         return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T13:00`;
     }
 
+    const COVER_GALLERY = [
+        '/images/gallery/classroom-learning.jpg',
+        '/images/gallery/arts-crafts.jpg',
+        '/images/gallery/sports-futsal.jpg',
+        '/images/gallery/shared-meals.jpg',
+        '/images/gallery/farm-outing.jpg',
+        '/images/gallery/campus-life.jpg'
+    ];
+
     let pendingEventImageData = null;
 
     function parseEventDescriptionAndImage(rawDesc) {
@@ -40,6 +49,47 @@
         const imageUrl = match ? match[1].trim() : null;
         const cleanText = raw.replace(/\s*\[IMAGE:[^\]]+\]/g, '').trim();
         return {text: cleanText, imageUrl};
+    }
+
+    function getEventCoverImage(ev, parsedImageUrl) {
+        if (parsedImageUrl) return parsedImageUrl;
+        const text = `${ev?.Title || ''} ${ev?.Event_Type || ''} ${ev?.Description || ''}`.toLowerCase();
+        if (/\b(tutor|study|academic|stem|reading|school|education|tuition|homework|workshop)\b/.test(text)) {
+            return '/images/gallery/classroom-learning.jpg';
+        }
+        if (/\b(art|craft|paint|draw|music|creative|culture|cultural)\b/.test(text)) {
+            return '/images/gallery/arts-crafts.jpg';
+        }
+        if (/\b(sport|futsal|football|soccer|badminton|game|tournament|fitness|recreation)\b/.test(text)) {
+            return '/images/gallery/sports-futsal.jpg';
+        }
+        if (/\b(meal|food|cook|dinner|lunch|breakfast|feast|banquet|festival|celebration)\b/.test(text)) {
+            return '/images/gallery/shared-meals.jpg';
+        }
+        if (/\b(farm|outing|garden|nature|park|trip|picnic|camp|outdoor|excursion)\b/.test(text)) {
+            return '/images/gallery/farm-outing.jpg';
+        }
+        const idx = Math.abs(Number(ev?.Event_ID) || 0) % COVER_GALLERY.length;
+        return COVER_GALLERY[idx];
+    }
+
+    function formatEventSchedule(startRaw, endRaw) {
+        const formatOne = raw => {
+            if (!raw) return '';
+            const dt = new Date(String(raw).replace(' ', 'T'));
+            if (isNaN(dt.getTime())) return String(raw).slice(0, 16);
+            return dt.toLocaleString('en-MY', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit'
+            });
+        };
+        const startText = formatOne(startRaw);
+        const endText = formatOne(endRaw);
+        if (!startText) return 'Upcoming';
+        return endText ? `${startText} to ${endText}` : startText;
     }
 
     window.handleEventImageSelect = function (inputEl) {
@@ -86,9 +136,27 @@
         if (clearBtn) clearBtn.style.display = 'none';
     };
 
+    function setEventTimeLocked(locked) {
+        ['event_start_input', 'event_end_input'].forEach(inputId => {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            input.disabled = locked;
+            input.readOnly = locked;
+            const card = input.closest('.datetime-picker-card');
+            if (card) {
+                card.classList.toggle('is-locked', locked);
+                card.setAttribute('aria-disabled', locked ? 'true' : 'false');
+                const badge = card.querySelector('span');
+                if (badge) {
+                    badge.textContent = locked ? 'Locked (existing event)' : 'Click to pick';
+                }
+            }
+        });
+    }
+
     window.openEventDateTimePicker = function (inputId) {
         const input = document.getElementById(inputId);
-        if (!input) return;
+        if (!input || input.disabled || input.readOnly) return;
         input.focus();
         if (typeof input.showPicker === 'function') {
             try {
@@ -138,6 +206,7 @@
         form.reset();
         const editId = document.getElementById('event_edit_id');
         if (editId) editId.value = '';
+        setEventTimeLocked(false);
         const startInput = document.getElementById('event_start_input');
         const endInput = document.getElementById('event_end_input');
         if (startInput) startInput.value = defaultStartDateTime();
@@ -304,14 +373,19 @@
         const statusSelect = document.getElementById('event_status_select');
         if (statusSelect && ev.Status) statusSelect.value = ev.Status;
 
-        if (ev.Start_At) {
-            document.getElementById('event_start_input').value = String(ev.Start_At).replace(' ', 'T').slice(0, 16);
+        const orphSelect = document.getElementById('event_orphanage_select');
+        if (orphSelect && ev.Orphanage_ID) {
+            const matchOpt = [...orphSelect.options].find(o => o.value.startsWith(`${ev.Orphanage_ID}|`));
+            if (matchOpt) orphSelect.value = matchOpt.value;
         }
-        if (ev.End_At) {
-            document.getElementById('event_end_input').value = String(ev.End_At).replace(' ', 'T').slice(0, 16);
-        }
+
+        const startInput = document.getElementById('event_start_input');
+        const endInput = document.getElementById('event_end_input');
+        if (startInput) startInput.value = ev.Start_At ? String(ev.Start_At).replace(' ', 'T').slice(0, 16) : '';
+        if (endInput) endInput.value = ev.End_At ? String(ev.End_At).replace(' ', 'T').slice(0, 16) : '';
         window.updateEventDateTimeCardDisplay('event_start_input', 'event_start_display');
         window.updateEventDateTimeCardDisplay('event_end_input', 'event_end_display');
+        setEventTimeLocked(true);
 
         const btn = document.getElementById('btn_save_event');
         if (btn) btn.innerHTML = `<i class="fas fa-save"></i> Update Event #${ev.Event_ID}`;
@@ -366,60 +440,60 @@
             const status = ev.Status || 'Upcoming';
             const statusClass = status === 'Completed' ? 'status-pending-admin' : 'status-approved-admin';
             const parsedDesc = parseEventDescriptionAndImage(ev.Description);
+            const coverSrc = getEventCoverImage(ev, parsedDesc.imageUrl);
+            const scheduleText = formatEventSchedule(ev.Start_At, ev.End_At);
 
             return `
-                <article class="staff-support-card">
-                    <div class="support-card-status">
-                        <span class="support-card-id">EVT-${String(ev.Event_ID).padStart(3, '0')}</span>
-                        <span class="req-status-pill ${statusClass}">
-                            <i class="fas fa-bullhorn"></i> ${esc(status)} · Homepage Live
-                        </span>
+                <article class="staff-event-card">
+                    <div class="staff-event-card-media">
+                        <img src="${esc(coverSrc)}" alt="${esc(ev.Title || 'Campus Event')}">
+                        <div class="staff-event-card-badges">
+                            <span class="staff-event-id-badge">EVT-${String(ev.Event_ID).padStart(3, '0')}</span>
+                            <span class="req-status-pill ${statusClass}">
+                                <i class="fas fa-bullhorn" aria-hidden="true"></i> ${esc(status)} &middot; Homepage Live
+                            </span>
+                        </div>
                     </div>
-                    <div class="support-card-urgency">
-                        <i class="fas fa-tag" aria-hidden="true"></i> ${esc(ev.Event_Type || 'Community Care')}
-                    </div>
-                    <h3>${esc(ev.Title)}</h3>
-                    ${parsedDesc.imageUrl ? `
-                        <div style="margin: 10px 0 12px 0; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; background: #f8fafc;">
-                            <img src="${esc(parsedDesc.imageUrl)}" alt="${esc(ev.Title)}" style="width: 100%; height: 180px; object-fit: cover; display: block;">
+                    <div class="staff-event-card-body">
+                        <div class="staff-event-category">
+                            <i class="fas fa-tag" aria-hidden="true"></i> ${esc(ev.Event_Type || 'Community Care')}
                         </div>
-                    ` : ''}
-                    <dl class="support-card-details">
-                        <div class="support-card-child">
-                            <dt>Location</dt>
-                            <dd>${esc(ev.Location || (home ? home.Name : 'HopeHaven Campus'))}</dd>
+                        <h3 class="staff-event-title">${esc(ev.Title || 'Campus Event')}</h3>
+                        <dl class="staff-event-meta-grid">
+                            <div class="staff-event-meta-item is-location">
+                                <dt><i class="fas fa-location-dot" aria-hidden="true"></i> Location</dt>
+                                <dd>${esc(ev.Location || (home ? home.Name : 'HopeHaven Campus'))}</dd>
+                            </div>
+                            <div class="staff-event-meta-item">
+                                <dt><i class="fas fa-clock" aria-hidden="true"></i> Schedule</dt>
+                                <dd>${esc(scheduleText)}</dd>
+                            </div>
+                            <div class="staff-event-meta-item">
+                                <dt><i class="fas fa-users" aria-hidden="true"></i> Capacity</dt>
+                                <dd>${evRegs.length} / ${esc(ev.Capacity || 30)} Joined</dd>
+                            </div>
+                        </dl>
+                        <div class="staff-event-desc-wrap">
+                            <h4>Public Homepage Description</h4>
+                            <p class="staff-event-desc">${esc(parsedDesc.text || 'Join our campus event for resident children and community volunteers.')}</p>
                         </div>
-                        <div>
-                            <dt>Schedule</dt>
-                            <dd>${esc(String(ev.Start_At || '').slice(0, 16) || 'Upcoming')}</dd>
-                        </div>
-                        <div>
-                            <dt>Capacity</dt>
-                            <dd>${evRegs.length} / ${esc(ev.Capacity || 30)} Registered</dd>
-                        </div>
-                    </dl>
-                    <div class="support-card-reason">
-                        <h4>Public Homepage Description</h4>
-                        <p>${esc(parsedDesc.text || 'Join our campus event for resident children and community volunteers.')}</p>
-                    </div>
-                    <div class="support-card-items">
-                        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
+                        <div class="staff-event-volunteers">
                             ${volNames.length
-                                ? volNames.map(n => `<span style="background: #eff6ff; color: #1d4ed8; padding: 2px 8px; border-radius: 4px; font-size: 11.5px; font-weight: 600;"><i class="fas fa-user-check"></i> ${esc(n)}</span>`).join('')
-                                : `<span style="background: #f1f5f9; color: #475569; padding: 2px 8px; border-radius: 4px; font-size: 11.5px;">Open for volunteer signups on Homepage</span>`
+                                ? volNames.map(n => `<span class="staff-event-vol-pill"><i class="fas fa-user-check" aria-hidden="true"></i> ${esc(n)}</span>`).join('')
+                                : `<span class="staff-event-open-pill">Open for volunteer signups on Homepage</span>`
                             }
                         </div>
                     </div>
-                    <footer class="support-card-footer" style="margin-top: 12px; display: flex; justify-content: space-between; align-items: center;">
-                        <span><i class="fas fa-calendar" aria-hidden="true"></i> Event #${esc(ev.Event_ID)}</span>
-                        <div style="display: flex; gap: 8px;">
+                    <footer class="staff-event-card-footer">
+                        <span class="staff-event-footer-id"><i class="fas fa-calendar" aria-hidden="true"></i> Event #${esc(ev.Event_ID)}</span>
+                        <div class="staff-event-footer-actions">
                             ${isStaffView ? `
-                                <button type="button" class="btn-outline btn-sm" style="padding: 4px 10px; font-size: 11.5px;" onclick="editStaffEvent(${Number(ev.Event_ID)})">
-                                    <i class="fas fa-pen"></i> Edit
+                                <button type="button" class="btn-outline btn-sm staff-event-action-btn" onclick="editStaffEvent(${Number(ev.Event_ID)})">
+                                    <i class="fas fa-pen" aria-hidden="true"></i> Edit
                                 </button>
                             ` : ''}
-                            <a href="/#events" target="_blank" class="btn-primary btn-sm" style="padding: 4px 10px; font-size: 11.5px; text-decoration: none;">
-                                <i class="fas fa-eye"></i> Homepage
+                            <a href="/#events" target="_blank" class="btn-primary btn-sm staff-event-action-btn">
+                                <i class="fas fa-eye" aria-hidden="true"></i> Homepage
                             </a>
                         </div>
                     </footer>
@@ -511,8 +585,10 @@
                     Description: finalDescription,
                     Event_Type: eventType,
                     Location: location,
-                    Start_At: startAt || null,
-                    End_At: endAt || null,
+                    ...(!editId ? {
+                        Start_At: startAt || null,
+                        End_At: endAt || null
+                    } : {}),
                     Capacity: capacity,
                     Status: status,
                     Orphanage_ID: orphanageId,

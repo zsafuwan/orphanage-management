@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="{{ asset('css/portal/welfare-requests.css') }}?v={{ substr(hash_file('sha256', public_path('css/portal/welfare-requests.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/portal/dashboard.css') }}?v={{ substr(hash_file('sha256', public_path('css/portal/dashboard.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/embedded/portal-staff-welfare-requests-1.css') }}?v={{ substr(hash_file('sha256', public_path('css/embedded/portal-staff-welfare-requests-1.css')), 0, 12) }}">
+    <link rel="stylesheet" href="{{ asset('css/portal/staff-events.css') }}?v={{ file_exists(public_path('css/portal/staff-events.css')) ? substr(hash_file('sha256', public_path('css/portal/staff-events.css')), 0, 12) : '1' }}">
 @endpush
 
 @section('content')
@@ -90,7 +91,7 @@
 </div>
 
 <!-- Main Workspace Grid: Staff sees Create Form + List | Admin sees only the Events Created by Staff -->
-<div style="display: grid; grid-template-columns: {{ $isStaff ? 'minmax(340px, 1.05fr) minmax(360px, 1.35fr)' : 'minmax(0, 1fr)' }}; gap: 24px; align-items: start;">
+<div class="staff-events-workspace {{ $isStaff ? 'is-staff' : 'is-admin' }}">
 
     @if($isStaff)
     <!-- Left Column (Staff Only): Create Event Form -->
@@ -246,7 +247,7 @@
             </div>
         </div>
 
-        <div id="staff_events_list_container" class="staff-support-cards" aria-label="Published campus events">
+        <div id="staff_events_list_container" class="staff-events-list" aria-label="Published campus events">
             <!-- Populated dynamically from MySQL event & event_registration -->
         </div>
     </div>

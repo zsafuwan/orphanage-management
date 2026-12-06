@@ -432,11 +432,18 @@ class StaffVolunteerRecordController extends Controller
                     'Orphanage_ID' => $data['Orphanage_ID'] ?? null,
                 ];
 
-                if (! empty($data['Event_ID']) && $records->db()->table('event')->where('Event_ID', $data['Event_ID'])->exists()) {
-                    $eventId = (int) $data['Event_ID'];
+                $existingEvent = ! empty($data['Event_ID'])
+                    ? $records->db()->table('event')->where('Event_ID', (int) $data['Event_ID'])->first()
+                    : null;
+
+                if ($existingEvent) {
+                    $eventId = (int) $existingEvent->Event_ID;
+                    unset($payload['Start_At'], $payload['End_At']);
                     $records->db()->table('event')->where('Event_ID', $eventId)->update($payload);
+                    $assignDateSource = $existingEvent->Start_At ?? null;
                 } else {
                     $eventId = (int) $records->db()->table('event')->insertGetId($payload, 'Event_ID');
+                    $assignDateSource = $data['Start_At'] ?? null;
                 }
 
                 if (! empty($data['Staff_Id']) || ! empty($data['Staff_Name'])) {
@@ -444,7 +451,7 @@ class StaffVolunteerRecordController extends Controller
                         ? (int) $data['Staff_Id']
                         : $records->findOrCreateStaff($data['Staff_Name'] ?? 'Nurse Mary Jenkins');
                     $dutyId = $records->findOrCreateDuty(mb_substr('Event Lead: '.$payload['Title'], 0, 100));
-                    $assignDate = ! empty($data['Start_At']) ? date('Y-m-d', strtotime($data['Start_At'])) : now()->toDateString();
+                    $assignDate = ! empty($assignDateSource) ? date('Y-m-d', strtotime($assignDateSource)) : now()->toDateString();
                     $records->assignDuty($staffId, $dutyId, $assignDate);
                 }
 
@@ -489,6 +496,13 @@ class StaffVolunteerRecordController extends Controller
                 'Orphanage_ID' => isset($data['Orphanage_ID']) ? (int) $data['Orphanage_ID'] : null,
             ];
             $defaults = StaffVolunteerRecords::defaultSnapshot();
+            if (! empty($data['Event_ID'])) {
+                $existingBackup = collect(LocalBackupStore::read(StaffVolunteerRecords::BACKUP_KEY, $defaults)['event'] ?? [])
+                    ->first(fn ($item) => (int) ($item['Event_ID'] ?? 0) === (int) $data['Event_ID']);
+                if ($existingBackup) {
+                    unset($payload['Start_At'], $payload['End_At']);
+                }
+            }
             $row = LocalBackupStore::upsert(
                 StaffVolunteerRecords::BACKUP_KEY,
                 'event',
