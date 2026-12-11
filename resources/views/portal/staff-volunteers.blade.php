@@ -79,8 +79,8 @@
                 <i class="fas fa-id-badge"></i>
             </div>
         </div>
-        <div class="metric-val">3 Staff</div>
-        <div class="metric-sub">Social workers, house parents, teachers</div>
+        <div class="metric-val">0 Staff</div>
+        <div class="metric-sub">Registered staff records</div>
     </div>
 
     <div class="metric-card">
@@ -90,8 +90,8 @@
                 <i class="fas fa-heart"></i>
             </div>
         </div>
-        <div class="metric-val">2 Active</div>
-        <div class="metric-sub">Weekend tutoring & medical clinics</div>
+        <div class="metric-val">0 Active</div>
+        <div class="metric-sub">Registered community volunteers</div>
     </div>
 
     <div class="metric-card">
@@ -101,7 +101,7 @@
                 <i class="fas fa-stopwatch"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #10b981;">232 hrs</div>
+        <div class="metric-val" style="color: #10b981;">0 hrs</div>
         <div class="metric-sub">Logged volunteer hours</div>
     </div>
 
@@ -112,15 +112,15 @@
                 <i class="fas fa-shield-alt"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #f59e0b;">1 Expiring</div>
-        <div class="metric-sub">CPR renewal due in 30 days</div>
+        <div class="metric-val" style="color: #f59e0b;">0 Active</div>
+        <div class="metric-sub">Verified qualifications &amp; trainings</div>
     </div>
 </div>
 
 <!-- Tabs Navigation -->
 <div class="tabs-container">
     <button class="tab-btn active" data-tab="tab_directory">
-        <i class="fas fa-users"></i> Staff & Volunteers Directory (5)
+        <i class="fas fa-users"></i> Staff &amp; Volunteers Directory (0)
     </button>
     <button class="tab-btn" data-tab="tab_credentials">
         <i class="fas fa-award"></i> Safeguarding & Qualifications
@@ -158,196 +158,9 @@
 <!-- TAB 1: PERSONNEL DIRECTORY -->
 <div id="tab_directory" class="tab-pane personnel-directory">
     <div id="staff_directory_container">
-    <div class="cards-grid-3">
-        <!-- Person 1 -->
-        <div class="searchable-staff" data-category="Staff">
-            <div class="child-profile-card">
-                <div>
-                    <div class="card-top-info">
-                        <div class="avatar-large avatar-monogram" style="background: #374d36;" aria-label="Sister Teresa Maria">TM</div>
-                        <div style="text-align: right;">
-                            <div style="margin-top: 4px;"><span class="badge badge-success">Cleared</span></div>
-                        </div>
-                    </div>
-                    <div class="profile-name">Sister Teresa Maria</div>
-                    <div class="profile-meta-line">Senior Case Social Worker</div>
-
-                    <div class="info-rows">
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-building" aria-hidden="true"></i> Organization affiliation:</span>
-                            <span class="info-row-val">Not provided</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-envelope"></i> Email:</span>
-                            <span class="info-row-val">teresa.m@hopehaven.org</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-phone"></i> Phone:</span>
-                            <span class="info-row-val">+1 (555) 789-0123</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-certificate"></i> Credential:</span>
-                            <span class="info-row-val" style="color: #10b981;">LCSW License Valid</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="personnel-skill-tags" style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
-                    <span class="badge badge-secondary">Trauma Counseling</span>
-                    <span class="badge badge-secondary">Adoption</span>
-                </div>
-            </div>
+        <div class="portal-card">
+            <x-loading-indicator label="Loading staff &amp; volunteers directory…" />
         </div>
-
-        <!-- Person 2 -->
-        <div class="searchable-staff" data-category="Staff">
-            <div class="child-profile-card">
-                <div>
-                    <div class="card-top-info">
-                        <div class="avatar-large avatar-monogram" style="background: #3f4e63;" aria-label="Brother Luke Montgomery">LM</div>
-                        <div style="text-align: right;">
-                            <div style="margin-top: 4px;"><span class="badge badge-warning">CPR Renewal Due</span></div>
-                        </div>
-                    </div>
-                    <div class="profile-name">Brother Luke Montgomery</div>
-                    <div class="profile-meta-line">Boys Dorm Supervisor & House Parent</div>
-
-                    <div class="info-rows">
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-building" aria-hidden="true"></i> Organization affiliation:</span>
-                            <span class="info-row-val">Not provided</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-envelope"></i> Email:</span>
-                            <span class="info-row-val">luke.m@hopehaven.org</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-phone"></i> Phone:</span>
-                            <span class="info-row-val">+1 (555) 890-1234</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-certificate"></i> CPR/AED:</span>
-                            <span class="info-row-val" style="color: #f59e0b;">Exp: Nov 15</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="personnel-skill-tags" style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
-                    <span class="badge badge-secondary">Youth Guidance</span>
-                    <span class="badge badge-secondary">Residential Safety</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Person 3 -->
-        <div class="searchable-staff" data-category="Staff">
-            <div class="child-profile-card">
-                <div>
-                    <div class="card-top-info">
-                        <div class="avatar-large avatar-monogram" style="background: #5f527a;" aria-label="Mr. David Tan">DT</div>
-                        <div style="text-align: right;">
-                            <div style="margin-top: 4px;"><span class="badge badge-success">Cleared</span></div>
-                        </div>
-                    </div>
-                    <div class="profile-name">Mr. David Tan</div>
-                    <div class="profile-meta-line">Lead Educator & Academic Head</div>
-
-                    <div class="info-rows">
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-building" aria-hidden="true"></i> Organization affiliation:</span>
-                            <span class="info-row-val">Not provided</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-envelope"></i> Email:</span>
-                            <span class="info-row-val">david.tan@hopehaven.org</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-phone"></i> Phone:</span>
-                            <span class="info-row-val">+1 (555) 901-2345</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-certificate"></i> License:</span>
-                            <span class="info-row-val" style="color: #10b981;">B.Ed STEM Certified</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="personnel-skill-tags" style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
-                    <span class="badge badge-secondary">STEM Curriculum</span>
-                    <span class="badge badge-secondary">Remedial Reading</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Person 4: Volunteer -->
-        <div class="searchable-staff" data-category="Volunteer">
-            <div class="child-profile-card">
-                <div>
-                    <div class="card-top-info">
-                        <div class="avatar-large avatar-monogram" style="background: #6b5d47;" aria-label="Elena Rostova">ER</div>
-                        <div style="text-align: right;">
-                            <span class="badge badge-info" style="background: rgba(255, 44, 90, 0.12); color: var(--primary);">Active Volunteer</span>
-                            <div style="margin-top: 4px;"><span class="badge badge-success">148 Hours</span></div>
-                        </div>
-                    </div>
-                    <div class="profile-name">Elena Rostova</div>
-                    <div class="profile-meta-line">Weekend Math & Arts Volunteer Tutor</div>
-
-                    <div class="info-rows">
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-building" aria-hidden="true"></i> Organization affiliation:</span>
-                            <span class="info-row-val">Not provided</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-clock"></i> Schedule:</span>
-                            <span class="info-row-val">Saturday & Sunday</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-shield-alt"></i> Clearance:</span>
-                            <span class="info-row-val" style="color: #10b981;">Police & Child Safe</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="personnel-skill-tags" style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
-                    <span class="badge badge-secondary">High School Algebra</span>
-                    <span class="badge badge-secondary">Watercolor Arts</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Person 5: Volunteer -->
-        <div class="searchable-staff" data-category="Volunteer">
-            <div class="child-profile-card">
-                <div>
-                    <div class="card-top-info">
-                        <div class="avatar-large avatar-monogram" style="background: #2f6145;" aria-label="Dr. Kevin Zhao">KZ</div>
-                        <div style="text-align: right;">
-                            <span class="badge badge-info" style="background: rgba(255, 44, 90, 0.12); color: var(--primary);">Active Volunteer</span>
-                            <div style="margin-top: 4px;"><span class="badge badge-success">84 Hours</span></div>
-                        </div>
-                    </div>
-                    <div class="profile-name">Dr. Kevin Zhao</div>
-                    <div class="profile-meta-line">Volunteer Pediatric Dental Consultant</div>
-
-                    <div class="info-rows">
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-building" aria-hidden="true"></i> Organization affiliation:</span>
-                            <span class="info-row-val">Not provided</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-clock"></i> Schedule:</span>
-                            <span class="info-row-val">Alternate Fridays</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-row-label"><i class="fas fa-shield-alt"></i> Dental Board:</span>
-                            <span class="info-row-val" style="color: #10b981;">DDS License Active</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="personnel-skill-tags" style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
-                    <span class="badge badge-secondary">Pediatric Dentistry</span>
-                    <span class="badge badge-secondary">Oral Screenings</span>
-                </div>
-            </div>
-        </div>
-    </div>
     </div>
 </div>
 
@@ -359,7 +172,7 @@
                 <thead>
                     <tr>
                         <th>Staff Member</th>
-                        <th>Certification / Qualification</th>
+                        <th>CV / Resume &amp; Qualification</th>
                         <th>Accreditation Authority</th>
                         <th>Issue Date</th>
                         <th>Expiry Date</th>
@@ -368,44 +181,7 @@
                 </thead>
                 <tbody>
                     <tr>
-                        <td><strong>Sister Teresa Maria</strong> (Staff)</td>
-                        <td>Licensed Clinical Social Worker (LCSW)</td>
-                        <td>State Board of Behavioral Health</td>
-                        <td style="font-family: monospace;">2020-04-10</td>
-                        <td style="font-family: monospace;">2028-04-10</td>
-                        <td><span class="badge badge-success">Valid</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Brother Luke Montgomery</strong> (Staff)</td>
-                        <td>Pediatric CPR & AED First Responder</td>
-                        <td>Red Cross International</td>
-                        <td style="font-family: monospace;">2024-08-10</td>
-                        <td style="font-family: monospace; color: #f59e0b; font-weight: 700;">2026-11-15</td>
-                        <td><span class="badge badge-warning">Expiring in 30d</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Mr. David Tan</strong> (Staff)</td>
-                        <td>Bachelor of Education (STEM Focus)</td>
-                        <td>National Teachers University</td>
-                        <td style="font-family: monospace;">2018-06-20</td>
-                        <td style="font-family: monospace;">2030-01-01</td>
-                        <td><span class="badge badge-success">Valid</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Elena Rostova</strong> (Volunteer)</td>
-                        <td>Child Safeguarding & Safety Code</td>
-                        <td>HopeHaven Compliance Board</td>
-                        <td style="font-family: monospace;">2024-02-10</td>
-                        <td style="font-family: monospace;">2027-02-10</td>
-                        <td><span class="badge badge-success">Valid</span></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Dr. Kevin Zhao</strong> (Volunteer)</td>
-                        <td>Doctor of Dental Surgery (DDS)</td>
-                        <td>National Dental Board</td>
-                        <td style="font-family: monospace;">2015-05-20</td>
-                        <td style="font-family: monospace;">2029-05-20</td>
-                        <td><span class="badge badge-success">Valid</span></td>
+                        <td colspan="6" style="text-align: center; padding: 24px; color: #64748b;">No qualification or training records in MySQL yet.</td>
                     </tr>
                 </tbody>
             </table>
@@ -416,43 +192,8 @@
 <!-- TAB 3: DUTY ROSTER SHIFTS -->
 <div id="tab_roster" class="tab-pane" style="display: none;">
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
-        <div class="portal-card" style="padding: 22px;">
-            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                <span class="badge badge-secondary">Academic Tutoring</span>
-                <span class="badge badge-success">Scheduled</span>
-            </div>
-            <h4 style="font-size: 15px; font-weight: 800;">Evening Study Hall & Math Review</h4>
-            <p style="font-size: 12px; color: #64748b; margin-top: 4px;">Assigned to: <strong>Elena Rostova</strong> (Volunteer)</p>
-            <div style="margin-top: 12px; font-size: 12px; background: #f8fafc; padding: 10px; border-radius: 6px;">
-                <div><i class="fas fa-map-marker-alt"></i> Location: HopeHaven Study Library</div>
-                <div><i class="fas fa-clock"></i> Saturday &bull; 09:00 AM - 12:00 PM</div>
-            </div>
-        </div>
-
-        <div class="portal-card" style="padding: 22px;">
-            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                <span class="badge badge-secondary">Child Care & Dorm</span>
-                <span class="badge badge-success">Scheduled</span>
-            </div>
-            <h4 style="font-size: 15px; font-weight: 800;">Boys Dormitory Night Watch & Devotions</h4>
-            <p style="font-size: 12px; color: #64748b; margin-top: 4px;">Assigned to: <strong>Brother Luke Montgomery</strong> (Staff)</p>
-            <div style="margin-top: 12px; font-size: 12px; background: #f8fafc; padding: 10px; border-radius: 6px;">
-                <div><i class="fas fa-map-marker-alt"></i> Location: St. Francis Boys Hall</div>
-                <div><i class="fas fa-clock"></i> Daily (Mon - Fri) &bull; 07:00 PM - 07:00 AM</div>
-            </div>
-        </div>
-
-        <div class="portal-card" style="padding: 22px;">
-            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                <span class="badge badge-secondary">Medical Escort</span>
-                <span class="badge badge-success">Scheduled</span>
-            </div>
-            <h4 style="font-size: 15px; font-weight: 800;">Pediatric Oral Health Clinic Checkups</h4>
-            <p style="font-size: 12px; color: #64748b; margin-top: 4px;">Assigned to: <strong>Dr. Kevin Zhao</strong> (Volunteer)</p>
-            <div style="margin-top: 12px; font-size: 12px; background: #f8fafc; padding: 10px; border-radius: 6px;">
-                <div><i class="fas fa-map-marker-alt"></i> Location: Orphanage Medical Clinic</div>
-                <div><i class="fas fa-clock"></i> Alternate Fridays &bull; 02:00 PM - 05:00 PM</div>
-            </div>
+        <div class="portal-card" style="padding: 28px; text-align: center; color: #64748b;">
+            No duty shifts scheduled in MySQL yet.
         </div>
     </div>
 </div>
@@ -474,20 +215,7 @@
                 </thead>
                 <tbody id="attendance_tbody">
                     <tr>
-                        <td><strong>Elena Rostova</strong></td>
-                        <td>Math Tutoring for Grade 5 & Grade 9</td>
-                        <td style="font-size: 12px; color: #64748b;">2026-10-17</td>
-                        <td><span class="badge badge-success" style="font-weight: 800;">3.5 hrs</span></td>
-                        <td>Mr. David Tan</td>
-                        <td style="font-style: italic; font-size: 12px; color: #64748b;">"Worked through algebra worksheets with Maya and Elijah."</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Dr. Kevin Zhao</strong></td>
-                        <td>Routine Pediatric Dental Screening</td>
-                        <td style="font-size: 12px; color: #64748b;">2026-10-10</td>
-                        <td><span class="badge badge-success" style="font-weight: 800;">4.0 hrs</span></td>
-                        <td>Sister Teresa</td>
-                        <td style="font-style: italic; font-size: 12px; color: #64748b;">"Screened 12 children, scheduled dental clinic extraction."</td>
+                        <td colspan="6" style="text-align: center; padding: 24px; color: #64748b;">No volunteer attendance logged yet.</td>
                     </tr>
                 </tbody>
             </table>
@@ -590,14 +318,13 @@
             <div class="form-group">
                 <label class="form-label">Volunteer</label>
                 <select id="vol_name_select" class="form-control">
-                    <option>Elena Rostova</option>
-                    <option>Dr. Kevin Zhao</option>
+                    <option value="">Loading volunteers…</option>
                 </select>
             </div>
 
             <div class="form-group">
                 <label class="form-label">Activity Performed</label>
-                <input type="text" id="vol_activity_input" class="form-control" value="Weekend Math Tutoring Session" required>
+                <input type="text" id="vol_activity_input" class="form-control" placeholder="e.g. Weekend Math Tutoring Session" required>
             </div>
 
             <div class="form-group">
@@ -608,11 +335,11 @@
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Hours Served</label>
-                    <input type="number" id="vol_hours_input" class="form-control" value="3.5" step="0.5" required>
+                    <input type="number" id="vol_hours_input" class="form-control" placeholder="1.0" step="0.5" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Supervisor Signoff</label>
-                    <input type="text" class="form-control" value="Mr. David Tan">
+                    <input type="text" class="form-control" value="{{ ($portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin'))['full_name'] }}">
                 </div>
             </div>
 

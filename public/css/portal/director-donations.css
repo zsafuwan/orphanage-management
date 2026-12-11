@@ -108,6 +108,92 @@
 .dir-don-table tr:last-child td {
   border-bottom: none;
 }
+.care-workspace[data-portal-role="director"] .staff-receipt-btn {
+  background: var(--role-accent, #d7cdf5);
+  color: var(--role-ink, #625086);
+  border: 1px solid var(--role-line, #e0d8ef);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.care-workspace[data-portal-role="director"] .staff-receipt-btn i {
+  color: currentColor;
+}
+.care-workspace[data-portal-role="director"] .staff-receipt-btn:hover {
+  background: var(--role-tint, #eeebfa);
+}
+.recorded-contributions-table {
+  width: 100%;
+  min-width: 800px;
+  border-collapse: collapse;
+}
+.recorded-contributions-table thead, .recorded-contributions-table tbody {
+  display: block;
+}
+.recorded-contributions-table thead tr, .recorded-contributions-table tbody tr {
+  display: grid;
+  grid-template-columns: 120px minmax(180px, 1.6fr) 110px 140px minmax(130px, 1fr) 140px;
+  align-items: center;
+  justify-items: center;
+  column-gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.recorded-contributions-table thead tr {
+  background: #f8fafc;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 8px 8px 0 0;
+}
+.recorded-contributions-table tbody tr:last-child {
+  border-bottom: none;
+}
+.recorded-contributions-table th, .recorded-contributions-table td {
+  text-align: center;
+  justify-self: center;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.recorded-contributions-table th {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.recorded-contributions-table th:last-child, .recorded-contributions-table td:last-child {
+  text-align: center;
+  justify-self: center;
+}
+.recorded-contributions-table tbody tr:has(> td[colspan]) {
+  grid-template-columns: 1fr;
+  justify-items: stretch;
+}
+.recorded-contributions-table tbody tr:has(> td[colspan]) > td {
+  text-align: center;
+  justify-self: stretch;
+}
+.care-workspace .portal-content table.recorded-contributions-table > thead > tr > th {
+  background: transparent;
+  border-bottom: none;
+  padding: 0;
+}
+.care-workspace .portal-content table.recorded-contributions-table > tbody > tr, .care-workspace .portal-content table.recorded-contributions-table > tbody > tr:hover {
+  background: transparent;
+  transition: none;
+}
+.care-workspace .portal-content table.recorded-contributions-table > tbody > tr:hover > td {
+  background: transparent;
+}
 @media (max-width: 1024px) {
   .dir-don-kpis {
     grid-template-columns: repeat(2, 1fr);

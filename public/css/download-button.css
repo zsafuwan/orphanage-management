@@ -1,0 +1,157 @@
+/*!
+ * From Uiverse.io by barisdogansutcu - https://uiverse.io/barisdogansutcu/little-penguin-13
+ * MIT License, Copyright (c) barisdogansutcu (Barış Doğan Sütçü)
+ */
+
+:root,
+.care-workspace,
+.care-workspace[data-portal-role="admin"] {
+    --hh-dl-bg: var(--role-ink, #364f34);
+    --hh-dl-fg: #ffffff;
+    --hh-dl-border: rgba(217, 239, 173, 0.35);
+    --hh-dl-tray-bg: var(--role-accent, #d9efad);
+    --hh-dl-tray-fg: var(--role-ink, #364f34);
+    --hh-dl-tray-border: #adc97e;
+}
+
+.care-workspace[data-portal-role="director"] {
+    --hh-dl-bg: var(--role-ink, #625086);
+    --hh-dl-fg: #ffffff;
+    --hh-dl-border: rgba(215, 205, 245, 0.35);
+    --hh-dl-tray-bg: var(--role-accent, #d7cdf5);
+    --hh-dl-tray-fg: var(--role-ink, #625086);
+    --hh-dl-tray-border: #b4a4df;
+}
+
+.care-workspace[data-portal-role="staff"] {
+    --hh-dl-bg: var(--role-ink, #885631);
+    --hh-dl-fg: #ffffff;
+    --hh-dl-border: rgba(242, 210, 173, 0.35);
+    --hh-dl-tray-bg: var(--role-accent, #f2d2ad);
+    --hh-dl-tray-fg: var(--role-ink, #885631);
+    --hh-dl-tray-border: #d6ab7c;
+}
+
+.hh-download-btn,
+.care-workspace .hh-download-btn,
+.care-workspace #modal_child_dossier .record-viewer-footer button.hh-download-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: stretch;
+    vertical-align: middle;
+    overflow: hidden;
+    padding: 0;
+    border-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--hh-dl-fg);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 4px;
+    z-index: 1;
+    isolation: isolate;
+    white-space: nowrap;
+    gap: 0;
+    text-decoration: none;
+    transition: box-shadow 0.35s cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.hh-download-btn:hover,
+.hh-download-btn:focus-visible,
+.care-workspace .hh-download-btn:hover,
+.care-workspace .hh-download-btn:focus-visible,
+.care-workspace #modal_child_dossier .record-viewer-footer button.hh-download-btn:hover,
+.care-workspace #modal_child_dossier .record-viewer-footer button.hh-download-btn:focus-visible {
+    z-index: 2;
+    background: transparent;
+    box-shadow:
+        rgba(15, 23, 42, 0.18) 0px 8px 18px -4px,
+        rgba(15, 23, 42, 0.10) 0px 2px 6px -1px;
+}
+
+.hh-download-btn:focus-visible,
+.care-workspace .hh-download-btn:focus-visible,
+.care-workspace #modal_child_dossier .record-viewer-footer button.hh-download-btn:focus-visible {
+    outline: 2px solid var(--hh-dl-bg);
+    outline-offset: 2px;
+}
+
+.hh-download-btn .hh-download-docs {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 4px;
+    z-index: 1;
+    background-color: var(--hh-dl-bg);
+    color: var(--hh-dl-fg);
+    border: solid 1px var(--hh-dl-border);
+    transform: translateY(0%);
+    transition: transform 0.45s cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.hh-download-btn:hover .hh-download-docs,
+.hh-download-btn:focus-visible .hh-download-docs {
+    transform: translateY(100%);
+}
+
+.hh-download-btn.hh-download-btn-sm {
+    font-size: 11.5px;
+}
+
+.hh-download-btn.hh-download-btn-sm .hh-download-docs {
+    min-height: 32px;
+    padding: 0 10px;
+    gap: 7px;
+}
+
+.hh-download-btn .hh-download-tray {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    z-index: 2;
+    border-radius: 4px;
+    transform: translateY(-100%);
+    background-color: var(--hh-dl-tray-bg);
+    color: var(--hh-dl-tray-fg);
+    border: solid 1px var(--hh-dl-tray-border);
+    transition: transform 0.45s cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.hh-download-btn:hover .hh-download-tray,
+.hh-download-btn:focus-visible .hh-download-tray {
+    transform: translateY(0%);
+}
+
+.hh-download-btn .hh-download-tray svg {
+    overflow: visible;
+}
+
+.hh-download-btn .hh-download-tray svg polyline,
+.hh-download-btn .hh-download-tray svg line {
+    animation: hh-download-docs 1s infinite;
+}
+
+@keyframes hh-download-docs {
+    0% {
+        transform: translateY(0%);
+    }
+
+    50% {
+        transform: translateY(-15%);
+    }
+
+    100% {
+        transform: translateY(0%);
+    }
+}

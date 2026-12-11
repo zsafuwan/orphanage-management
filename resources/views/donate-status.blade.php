@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Donation Payment Status | HopeHaven</title>
     <link rel="stylesheet" href="{{ asset('css/donate.css') }}?v={{ file_exists(public_path('css/donate.css')) ? substr(hash_file('sha256', public_path('css/donate.css')), 0, 12) : '1' }}">
+    @include('partials.global-loader-head')
 </head>
 <body>
+    @include('partials.global-loader')
     <header>
         <a class="brand" href="{{ route('home') }}">HopeHaven<span>.</span></a>
         <a class="back" href="{{ route('home') }}">&larr; Back to home</a>

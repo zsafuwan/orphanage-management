@@ -19,7 +19,7 @@ class CareRecords
         'subject-result' => ['Subject_Result', null, ['Education_Id' => 'required|integer', 'Subject_Id' => 'required|integer', 'Subject_Score' => 'nullable|numeric|between:0,100', 'Subject_Grade' => 'nullable|string|max:5']],
     ];
 
-    public const REFERENCES = ['Organization_Id' => 'organization', 'Orphanage_Id' => 'orphanage', 'Child_Id' => 'child', 'Education_Id' => 'education', 'Subject_Id' => 'subject'];
+    public const REFERENCES = ['Organization_Id' => 'organization', 'Child_Id' => 'child', 'Education_Id' => 'education', 'Subject_Id' => 'subject'];
 
     public function definition(string $resource): array
     {
@@ -46,6 +46,10 @@ class CareRecords
     {
         $result = [];
         foreach (self::TABLES as $resource => [$table, $key]) {
+            if ($resource === 'orphanage') {
+                $result['orphanage'] = app(OrphanageDirectory::class)->allForCare();
+                continue;
+            }
             $result[$resource] = DB::table($table)->orderBy($key ?? 'Education_Id')->get();
         }
 

@@ -1,46 +1,8 @@
 {
-    "inventory": [
-        {
-            "item_id": 2,
-            "name": "ubat batuk",
-            "quantity": 1,
-            "minimum_stock": 5,
-            "orphanage_id": 2,
-            "category_id": 2
-        }
-    ],
     "item-category": [
         {
             "category_id": 2,
             "category_name": "Medical"
-        }
-    ],
-    "orphanage": [
-        {
-            "orphanage_id": 2,
-            "organization_id": 1,
-            "name": "shelf a",
-            "address": "HopeHaven Orphanage Campus"
-        }
-    ],
-    "stock-issue": [
-        {
-            "issue_id": 2,
-            "quantity": 1,
-            "issue_date": "2026-11-30",
-            "purpose": "Child: aina · demam",
-            "item_id": 2,
-            "request_item_id": null
-        }
-    ],
-    "stock-receipt": [
-        {
-            "receipt_id": 2,
-            "quantity": 2,
-            "receipt_date": "2026-11-30",
-            "supplier_id": 2,
-            "item_id": 2,
-            "received_from": "HopeHaven Central Storeroom"
         }
     ],
     "supplier": [
@@ -49,5 +11,8 @@
             "supplier_name": "HopeHaven Central Storeroom",
             "contact_number": null
         }
-    ]
+    ],
+    "inventory": [],
+    "stock-receipt": [],
+    "stock-issue": []
 }

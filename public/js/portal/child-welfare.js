@@ -599,7 +599,6 @@
                             <div>
                                 <div class="card-top-info">
                                     <img src="${safeChildAvatar(c)}" class="avatar-large" alt="${this.escape(c.name)}" onerror="this.onerror=null;this.src=window.HopeHavenChildStore.getDefaultAvatar('${this.escape(c.gender)}','${this.escape(c.name)}')">
-                                    <label style="font-size:11px;cursor:pointer;">Change photo<input type="file" class="saved-child-photo-input" data-child-id="${c.id}" accept="image/jpeg,image/png,image/webp" aria-label="Change photo for ${this.escape(c.name)}" style="display:block;margin-top:4px;max-width:155px;font-size:10px;"></label>
                                     <div style="text-align: right;">
                                         <span class="badge badge-secondary" style="font-family: monospace;">${c.id}</span>
                                     </div>

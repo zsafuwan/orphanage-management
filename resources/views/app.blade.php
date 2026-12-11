@@ -32,8 +32,10 @@
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>
         </x-inertia::head>
+        @include('partials.global-loader-head')
     </head>
     <body class="font-sans antialiased">
+        @include('partials.global-loader')
         <x-inertia::app />
     </body>
 </html>

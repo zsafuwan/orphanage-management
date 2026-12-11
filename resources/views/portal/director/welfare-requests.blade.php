@@ -10,6 +10,9 @@
 @endpush
 
 @section('content')
+@php
+    $directorAccount = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'director');
+@endphp
 
 <!-- Director Header -->
 <div class="admin-welfare-hero" style="background: #2b4438;">
@@ -37,10 +40,10 @@
         <i class="fas fa-route" style="font-size: 16px; color: #2f6145;"></i>
         <div>
             <strong>Approval Flow:</strong>
-            1. Staff submits request &rarr; 2. <strong>Director (Sister Sarah)</strong> approves to forward to Admin or rejects &rarr; 3. <strong>Admin (Sister Grace)</strong> makes the final decision &rarr; 4. Result displays for Director and Staff.
+            1. Staff submits request &rarr; 2. <strong>Director ({{ $directorAccount['full_name'] }})</strong> approves to forward to Admin or rejects &rarr; 3. <strong>Admin Authorizer</strong> makes the final decision &rarr; 4. Result displays for Director and Staff.
         </div>
     </div>
-    <span class="badge" style="background: #e5eee1; color: #2b4438; font-size: 11px;">Viewing as Sister Sarah</span>
+    <span class="badge" style="background: #e5eee1; color: #2b4438; font-size: 11px;">Viewing as {{ $directorAccount['full_name'] }}</span>
 </div>
 
 <!-- Metric KPI Cards -->
@@ -138,7 +141,9 @@
 
 <!-- Director Requests List Container -->
 <div id="director_welfare_container" class="support-cards-grid" aria-label="Director staff support requests">
-    <!-- Populated dynamically by JavaScript -->
+    <div class="portal-card" style="grid-column: 1 / -1;">
+        <x-loading-indicator label="Loading welfare requests…" />
+    </div>
 </div>
 
 <!-- MODAL 1: DIRECTOR APPROVE & SEND TO ADMIN -->
@@ -163,7 +168,7 @@
 
             <div class="form-group">
                 <label class="form-label">Reviewing Director</label>
-                <input type="text" id="dir_approve_name" class="form-control" value="Sister Sarah (Orphanage Director)" readonly style="background: #f1f5f9; font-weight: 700;">
+                <input type="text" id="dir_approve_name" class="form-control" value="{{ $directorAccount['full_name'] }} ({{ $directorAccount['role_label'] }})" readonly style="background: #f1f5f9; font-weight: 700;">
             </div>
 
             <div class="form-group">
@@ -202,7 +207,7 @@
 
             <div class="form-group">
                 <label class="form-label">Reviewing Director</label>
-                <input type="text" id="dir_reject_name" class="form-control" value="Sister Sarah (Orphanage Director)" readonly style="background: #f1f5f9; font-weight: 700;">
+                <input type="text" id="dir_reject_name" class="form-control" value="{{ $directorAccount['full_name'] }} ({{ $directorAccount['role_label'] }})" readonly style="background: #f1f5f9; font-weight: 700;">
             </div>
 
             <div class="modal-footer">
@@ -239,6 +244,13 @@
 
     function renderDirectorWelfareRequests() {
         if (!window.HopeHavenWelfareStore) return;
+        if (window.HopeHavenSqlsrvWelfare && !window.HopeHavenSqlsrvWelfare.loaded) {
+            const container = document.getElementById('director_welfare_container');
+            if (container) {
+                container.innerHTML = `<div class="portal-card" style="grid-column: 1 / -1;">${window.HopeHavenLoader ? window.HopeHavenLoader.inlineHtml('Loading welfare requests…') : '<div style="padding:32px;text-align:center;color:#64748b;">Loading welfare requests…</div>'}</div>`;
+            }
+            return;
+        }
 
         const all = window.HopeHavenWelfareStore.getAll();
         const search = ($('#dir_req_search').val() || '').toLowerCase().trim();
@@ -299,6 +311,8 @@
                     statusBadge = `<span class="req-status-pill status-pending-admin"><i class="fas fa-clock" aria-hidden="true"></i> Pending Director Review</span>`;
                 } else if (r.status === 'Pending Admin Approval') {
                     statusBadge = `<span class="req-status-pill status-forwarded-admin"><i class="fas fa-paper-plane" aria-hidden="true"></i> Sent to Admin</span>`;
+                } else if (r.status === 'Approved by Director') {
+                    statusBadge = `<span class="req-status-pill status-approved-admin"><i class="fas fa-check-circle" aria-hidden="true"></i> Director Approved (Inventory)</span>`;
                 } else if (r.status === 'Approved') {
                     statusBadge = `<span class="req-status-pill status-approved-admin"><i class="fas fa-check-double" aria-hidden="true"></i> Admin Approved</span>`;
                 } else if (r.status === 'Rejected by Director') {

@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 class LoginAccounts
@@ -10,7 +10,11 @@ class LoginAccounts
     public function ready(): bool
     {
         try {
-            return Schema::hasColumns('users', ['id', 'name', 'email', 'password', 'role', 'remember_token']);
+            return (bool) Cache::remember(
+                'sqlsrv_login_accounts_ready',
+                60,
+                fn () => app(WelfareRequestRecords::class)->hasAuthColumns()
+            );
         } catch (Throwable) {
             return false;
         }

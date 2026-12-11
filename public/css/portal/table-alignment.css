@@ -1,12 +1,13 @@
-/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
-.portal-content :is( .portal-table, .adminator-table, .admin-table, .sickness-table, .donor-table, .edu-table, .dir-don-table, .inv-table, .med-table, .dir-staff-table, .scorecard-table ) > :is(thead,tbody,tfoot) > tr > :is(th,td) {
-  text-align: left;
-  vertical-align: top;
-  padding-left: 18px;
-  padding-right: 18px;
+.portal-content table > :is(thead, tbody, tfoot) > tr > :is(th, td),
+.portal-modal table > :is(thead, tbody, tfoot) > tr > :is(th, td),
+.director-modal table > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+  text-align: center !important;
+  vertical-align: middle;
+  padding-left: 16px;
+  padding-right: 16px;
 }
-.portal-content table:has(> thead > tr > th.action-column) > :is(thead,tbody,tfoot) > tr > :last-child {
-  text-align: right;
-  padding-left: 24px;
-  padding-right: 60px;
+
+.portal-content table :is(th, td) :is(.user-cell, .action-group, div[style*="display: flex"], div[style*="display:flex"]) {
+  justify-content: center !important;
+  text-align: center;
 }

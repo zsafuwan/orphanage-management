@@ -1174,5 +1174,11 @@
         bindInteractions();
         renderNearbyOrphanages();
         loadLiveData();
+        window.addEventListener('storage', event => {
+            if (event.key === 'hopehaven_mysql_sync_ts') loadLiveData();
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') loadLiveData();
+        });
     });
 })();

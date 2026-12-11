@@ -6,8 +6,10 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Donate Online (Billplz) | HopeHaven</title>
     <link rel="stylesheet" href="{{ asset('css/donate.css') }}?v={{ file_exists(public_path('css/donate.css')) ? substr(hash_file('sha256', public_path('css/donate.css')), 0, 12) : '1' }}">
+    @include('partials.global-loader-head')
 </head>
 <body>
+    @include('partials.global-loader')
     <header>
         <a class="brand" href="{{ route('home') }}">HopeHaven<span>.</span></a>
         <a class="back" href="{{ route('home') }}">&larr; Back to home</a>
@@ -58,7 +60,6 @@
 
             <form method="POST" action="{{ route('billplz.create') }}" id="billplz-donate-form">
                 @csrf
-                <input type="hidden" name="orphanage_id" value="1">
 
                 <div class="amount-presets" role="group" aria-label="Preset donation amounts">
                     <button type="button" class="preset-btn" data-amount="20">RM 20</button>
@@ -69,6 +70,16 @@
 
                 <label for="donate-amount">Amount (RM) <span>*</span></label>
                 <input id="donate-amount" name="amount" type="number" min="1" max="100000" step="0.01" required value="{{ old('amount', '50.00') }}" placeholder="50.00">
+
+                <label for="donate-orphanage">Beneficiary Orphanage <span>*</span></label>
+                <select id="donate-orphanage" name="orphanage_id" class="form-control" required>
+                    @foreach(($orphanages ?? [['Orphanage_Id' => 1, 'Name' => 'Rumah Anak Yatim Kasih']]) as $home)
+                        @php $homeId = (string) ($home['Orphanage_Id'] ?? 1); @endphp
+                        <option value="{{ $homeId }}" @selected((string) old('orphanage_id', '1') === $homeId)>
+                            {{ $home['Name'] ?? 'HopeHaven Home' }}@if(!empty($home['Address'])) ({{ $home['Address'] }})@endif
+                        </option>
+                    @endforeach
+                </select>
 
                 <label for="donate-fund">Fund allocation <span>*</span></label>
                 <select id="donate-fund" name="fund" required>

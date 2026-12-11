@@ -9,6 +9,8 @@
 (() => {
     'use strict';
 
+    const MYSQL_SYNC_KEY = 'hopehaven_mysql_sync_ts';
+
     const esc = value => window.HopeHavenSync
         ? window.HopeHavenSync.escape(value)
         : String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -16,6 +18,13 @@
     const notify = (msg, ok = true) => {
         if (typeof window.showPortalToast === 'function') window.showPortalToast(msg, ok);
         else alert(msg);
+    };
+
+    const broadcastMysqlSync = () => {
+        try {
+            if (window.HopeHavenSync) window.HopeHavenSync.write(MYSQL_SYNC_KEY, String(Date.now()));
+            else localStorage.setItem(MYSQL_SYNC_KEY, String(Date.now()));
+        } catch (_) {}
     };
 
     function defaultStartDateTime() {
@@ -40,6 +49,299 @@
         '/images/gallery/farm-outing.jpg',
         '/images/gallery/campus-life.jpg'
     ];
+
+    const adminEventModalState = {
+        overlay: null,
+        backdrop: null,
+        dialog: null,
+        sourceEl: null,
+        openId: null,
+        isClosing: false,
+        previousBodyOverflow: ''
+    };
+
+    function prefersReducedMotion() {
+        return typeof window.matchMedia === 'function'
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    function findAdminEventCardById(evId) {
+        if (evId === null || evId === undefined) return null;
+        const cards = document.querySelectorAll('.staff-event-card.is-admin-expandable[data-admin-event-id]');
+        for (const el of cards) {
+            if (el.getAttribute('data-admin-event-id') === String(evId)) return el;
+        }
+        return null;
+    }
+
+    function onAdminEventModalKeyDown(event) {
+        if (event.key === 'Escape' && adminEventModalState.overlay) {
+            event.preventDefault();
+            closeAdminEventModal();
+        }
+    }
+
+    function cleanupAdminEventModalImmediate() {
+        document.removeEventListener('keydown', onAdminEventModalKeyDown);
+        if (adminEventModalState.sourceEl) {
+            adminEventModalState.sourceEl.classList.remove('is-expanding-source');
+        }
+        if (adminEventModalState.overlay && adminEventModalState.overlay.parentNode) {
+            adminEventModalState.overlay.parentNode.removeChild(adminEventModalState.overlay);
+        }
+        document.body.style.overflow = adminEventModalState.previousBodyOverflow;
+        adminEventModalState.overlay = null;
+        adminEventModalState.backdrop = null;
+        adminEventModalState.dialog = null;
+        adminEventModalState.sourceEl = null;
+        adminEventModalState.openId = null;
+        adminEventModalState.isClosing = false;
+    }
+
+    function buildAdminEventModalHtml(ev, evRegs, volNames, home) {
+        const status = ev.Status || 'Upcoming';
+        const statusClass = status === 'Completed' ? 'status-pending-admin' : 'status-approved-admin';
+        const parsedDesc = parseEventDescriptionAndImage(ev.Description);
+        const coverSrc = getEventCoverImage(ev, parsedDesc.imageUrl);
+        const scheduleText = formatEventSchedule(ev.Start_At, ev.End_At);
+        const cap = Number(ev.Capacity) || 30;
+
+        return `
+            <button type="button" class="admin-event-modal-close" aria-label="Close event details">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                </svg>
+            </button>
+            <div class="admin-event-modal-cover">
+                <img src="${esc(coverSrc)}" alt="${esc(ev.Title || 'Campus Event')}">
+                <div class="staff-event-card-badges">
+                    <span class="staff-event-id-badge">EVT-${String(ev.Event_ID).padStart(3, '0')}</span>
+                    <span class="req-status-pill ${statusClass}">
+                        <i class="fas fa-bullhorn" aria-hidden="true"></i> ${esc(status)} &middot; Homepage Live
+                    </span>
+                </div>
+            </div>
+            <div class="admin-event-modal-body">
+                <div class="staff-event-category">
+                    <i class="fas fa-tag" aria-hidden="true"></i> ${esc(ev.Event_Type || 'Community Care')}
+                </div>
+                <h3 id="admin-event-modal-title" class="admin-event-modal-title">${esc(ev.Title || 'Campus Event')}</h3>
+                <div class="admin-event-modal-content">
+                    <p class="admin-event-modal-desc">${esc(parsedDesc.text || 'Join our campus event for resident children and community volunteers.')}</p>
+                    <dl class="admin-event-modal-detail-grid">
+                        <div class="staff-event-meta-item">
+                            <dt><i class="fas fa-location-dot" aria-hidden="true"></i> Location</dt>
+                            <dd>${esc(ev.Location || (home ? home.Name : 'HopeHaven Campus'))}</dd>
+                        </div>
+                        <div class="staff-event-meta-item">
+                            <dt><i class="fas fa-clock" aria-hidden="true"></i> Schedule</dt>
+                            <dd>${esc(scheduleText)}</dd>
+                        </div>
+                        <div class="staff-event-meta-item">
+                            <dt><i class="fas fa-users" aria-hidden="true"></i> Volunteer Capacity</dt>
+                            <dd>${evRegs.length} / ${esc(cap)} Joined</dd>
+                        </div>
+                        <div class="staff-event-meta-item">
+                            <dt><i class="fas fa-circle-check" aria-hidden="true"></i> Status</dt>
+                            <dd>${esc(status)}</dd>
+                        </div>
+                    </dl>
+                    <div class="admin-event-modal-volunteers">
+                        <h4>Assigned Volunteers (${volNames.length})</h4>
+                        <div class="staff-event-volunteers">
+                            ${volNames.length
+                                ? volNames.map(n => `<span class="staff-event-vol-pill"><i class="fas fa-user-check" aria-hidden="true"></i> ${esc(n)}</span>`).join('')
+                                : `<span class="staff-event-open-pill">Open for volunteer signups on Homepage</span>`
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function openAdminEventModal(cardEl, ev, evRegs, volNames, home) {
+        if (!ev || adminEventModalState.isClosing) return;
+        if (adminEventModalState.overlay) {
+            cleanupAdminEventModalImmediate();
+        }
+
+        const sourceRect = cardEl && typeof cardEl.getBoundingClientRect === 'function'
+            ? cardEl.getBoundingClientRect()
+            : null;
+
+        const overlay = document.createElement('div');
+        overlay.className = 'admin-event-modal-overlay';
+
+        const backdrop = document.createElement('div');
+        backdrop.className = 'admin-event-modal-backdrop';
+        backdrop.addEventListener('click', () => closeAdminEventModal());
+
+        const dialog = document.createElement('div');
+        dialog.className = 'admin-event-modal';
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.setAttribute('aria-labelledby', 'admin-event-modal-title');
+        dialog.innerHTML = buildAdminEventModalHtml(ev, evRegs, volNames, home);
+
+        overlay.appendChild(backdrop);
+        overlay.appendChild(dialog);
+
+        adminEventModalState.previousBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        document.body.appendChild(overlay);
+
+        if (cardEl) {
+            cardEl.classList.add('is-expanding-source');
+        }
+
+        adminEventModalState.overlay = overlay;
+        adminEventModalState.backdrop = backdrop;
+        adminEventModalState.dialog = dialog;
+        adminEventModalState.sourceEl = cardEl || null;
+        adminEventModalState.openId = ev.Event_ID;
+        adminEventModalState.isClosing = false;
+
+        const closeBtn = dialog.querySelector('.admin-event-modal-close');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', () => closeAdminEventModal());
+        }
+        document.addEventListener('keydown', onAdminEventModalKeyDown);
+
+        const targetRect = dialog.getBoundingClientRect();
+        const contentEl = dialog.querySelector('.admin-event-modal-content');
+
+        if (!prefersReducedMotion() && sourceRect && targetRect.width > 0 && targetRect.height > 0 && dialog.animate) {
+            const dx = sourceRect.left - targetRect.left;
+            const dy = sourceRect.top - targetRect.top;
+            const sx = Math.max(0.15, sourceRect.width / targetRect.width);
+            const sy = Math.max(0.15, sourceRect.height / targetRect.height);
+
+            backdrop.animate(
+                [{ opacity: 0 }, { opacity: 1 }],
+                { duration: 240, easing: 'ease-out', fill: 'both' }
+            );
+
+            dialog.style.transformOrigin = 'top left';
+            const morph = dialog.animate(
+                [
+                    { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+                    { transform: 'translate(0, 0) scale(1, 1)' }
+                ],
+                { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
+            );
+            morph.finished.then(() => {
+                if (adminEventModalState.dialog === dialog) {
+                    dialog.style.transformOrigin = '';
+                }
+            }, () => {});
+
+            if (contentEl && contentEl.animate) {
+                contentEl.animate(
+                    [
+                        { opacity: 0, transform: 'translateY(20px)', filter: 'blur(4px)' },
+                        { opacity: 1, transform: 'translateY(0)', filter: 'blur(0px)' }
+                    ],
+                    { duration: 300, delay: 100, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
+                );
+            }
+        }
+
+        if (closeBtn) {
+            closeBtn.focus({ preventScroll: true });
+        }
+    }
+
+    function closeAdminEventModal() {
+        if (!adminEventModalState.overlay || adminEventModalState.isClosing) return;
+
+        const overlay = adminEventModalState.overlay;
+        const backdrop = adminEventModalState.backdrop;
+        const dialog = adminEventModalState.dialog;
+        const sourceEl = findAdminEventCardById(adminEventModalState.openId) || adminEventModalState.sourceEl;
+
+        if (prefersReducedMotion() || !dialog || !dialog.animate) {
+            cleanupAdminEventModalImmediate();
+            if (sourceEl && typeof sourceEl.focus === 'function' && document.body.contains(sourceEl)) {
+                sourceEl.focus({ preventScroll: true });
+            }
+            return;
+        }
+
+        adminEventModalState.isClosing = true;
+        document.removeEventListener('keydown', onAdminEventModalKeyDown);
+
+        const contentEl = dialog.querySelector('.admin-event-modal-content');
+        if (contentEl && contentEl.animate) {
+            contentEl.animate(
+                [
+                    { opacity: 1, transform: 'translateY(0)', filter: 'blur(0px)' },
+                    { opacity: 0, transform: 'translateY(10px)', filter: 'blur(4px)' }
+                ],
+                { duration: 150, easing: 'ease-in', fill: 'both' }
+            );
+        }
+
+        if (backdrop && backdrop.animate) {
+            backdrop.animate(
+                [{ opacity: 1 }, { opacity: 0 }],
+                { duration: 240, easing: 'ease-in', fill: 'both' }
+            );
+        }
+
+        const finishClose = () => {
+            if (sourceEl) {
+                sourceEl.classList.remove('is-expanding-source');
+            }
+            if (overlay.parentNode) {
+                overlay.parentNode.removeChild(overlay);
+            }
+            document.body.style.overflow = adminEventModalState.previousBodyOverflow;
+            adminEventModalState.overlay = null;
+            adminEventModalState.backdrop = null;
+            adminEventModalState.dialog = null;
+            adminEventModalState.sourceEl = null;
+            adminEventModalState.openId = null;
+            adminEventModalState.isClosing = false;
+
+            if (sourceEl && typeof sourceEl.focus === 'function' && document.body.contains(sourceEl)) {
+                sourceEl.focus({ preventScroll: true });
+            }
+        };
+
+        const targetRect = sourceEl && document.body.contains(sourceEl)
+            ? sourceEl.getBoundingClientRect()
+            : null;
+        const currentRect = dialog.getBoundingClientRect();
+
+        if (targetRect && targetRect.width > 0 && targetRect.height > 0 && currentRect.width > 0 && currentRect.height > 0) {
+            const dx = targetRect.left - currentRect.left;
+            const dy = targetRect.top - currentRect.top;
+            const sx = Math.max(0.15, targetRect.width / currentRect.width);
+            const sy = Math.max(0.15, targetRect.height / currentRect.height);
+
+            dialog.style.transformOrigin = 'top left';
+            const reverseMorph = dialog.animate(
+                [
+                    { transform: 'translate(0, 0) scale(1, 1)', opacity: 1 },
+                    { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.7 }
+                ],
+                { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
+            );
+            reverseMorph.finished.then(finishClose, finishClose);
+            return;
+        }
+
+        const fadeOut = dialog.animate(
+            [
+                { opacity: 1, transform: 'scale(1)' },
+                { opacity: 0, transform: 'scale(0.95)' }
+            ],
+            { duration: 200, easing: 'ease-in', fill: 'both' }
+        );
+        fadeOut.finished.then(finishClose, finishClose);
+    }
 
     let pendingEventImageData = null;
 
@@ -262,7 +564,8 @@
         if (staffSelect) {
             const staffList = mysql.staff || [];
             const current = staffSelect.value;
-            staffSelect.innerHTML = `<option value="">Nurse Mary (On-Duty Staff)</option>` +
+            const userLabel = document.body?.dataset?.portalUserName || 'On-Duty Staff';
+            staffSelect.innerHTML = `<option value="">${esc(userLabel)} (Current Account)</option>` +
                 staffList.map(s =>
                     `<option value="${esc(s.Staff_Id)}" data-name="${esc(s.Name)}">${esc(s.Name)} (${esc(s.Position || 'Staff')})</option>`
                 ).join('');
@@ -285,7 +588,7 @@
         const childSelect = document.getElementById('event_child_select');
         if (childSelect) {
             const current = childSelect.value;
-            childSelect.innerHTML = `<option value="All Resident Children">All Resident Children (${children.length || 4} Children)</option>` +
+            childSelect.innerHTML = `<option value="All Resident Children">All Resident Children (${children.length} ${children.length === 1 ? 'Child' : 'Children'})</option>` +
                 children.map(c =>
                     `<option value="${esc(c.name)} (${esc(c.dorm || 'Resident')})">${esc(c.name)} (${esc(c.id)} · ${esc(c.dorm || 'Ward')})</option>`
                 ).join('');
@@ -396,6 +699,11 @@
         const container = document.getElementById('staff_events_list_container');
         if (!container) return;
 
+        if (window.HopeHavenMysqlDatabase && !window.HopeHavenMysqlDatabase.loaded) {
+            container.innerHTML = `<div class="portal-card">${window.HopeHavenLoader ? window.HopeHavenLoader.inlineHtml('Loading campus events…') : '<div style="padding:32px;text-align:center;color:#64748b;">Loading campus events…</div>'}</div>`;
+            return;
+        }
+
         const mysql = window.HopeHavenMysqlDatabase?.data || {};
         const sqlsrv = window.HopeHavenSqlsrvWelfare?.data || {};
         const events = mysql.event || [];
@@ -430,18 +738,62 @@
             return;
         }
 
-        container.innerHTML = filtered.map(ev => {
+        const cardEntries = filtered.map(ev => {
             const evRegs = regs.filter(r => Number(r.Event_Id) === Number(ev.Event_ID));
             const volNames = evRegs.map(r => {
                 const v = volunteers.find(vol => Number(vol.Volunteer_Id) === Number(r.Volunteer_Id));
                 return v ? v.Name : `Volunteer #${r.Volunteer_Id}`;
             });
             const home = ev.Orphanage_ID ? homes.find(h => Number(h.Orphanage_Id) === Number(ev.Orphanage_ID)) : null;
+            return {ev, evRegs, volNames, home};
+        });
+
+        container.innerHTML = cardEntries.map(({ev, evRegs, volNames, home}) => {
             const status = ev.Status || 'Upcoming';
             const statusClass = status === 'Completed' ? 'status-pending-admin' : 'status-approved-admin';
             const parsedDesc = parseEventDescriptionAndImage(ev.Description);
             const coverSrc = getEventCoverImage(ev, parsedDesc.imageUrl);
             const scheduleText = formatEventSchedule(ev.Start_At, ev.End_At);
+
+            if (!isStaffView) {
+                return `
+                    <article class="staff-event-card is-admin-expandable" data-admin-event-id="${esc(ev.Event_ID)}" role="button" tabindex="0" aria-label="Open details for ${esc(ev.Title || 'Campus Event')}">
+                        <div class="staff-event-card-media">
+                            <img src="${esc(coverSrc)}" alt="${esc(ev.Title || 'Campus Event')}">
+                            <div class="staff-event-card-badges">
+                                <span class="staff-event-id-badge">EVT-${String(ev.Event_ID).padStart(3, '0')}</span>
+                                <span class="req-status-pill ${statusClass}">
+                                    <i class="fas fa-bullhorn" aria-hidden="true"></i> ${esc(status)}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="staff-event-card-body">
+                            <div class="staff-event-category">
+                                <i class="fas fa-tag" aria-hidden="true"></i> ${esc(ev.Event_Type || 'Community Care')}
+                            </div>
+                            <h3 class="staff-event-title admin-event-card-title">${esc(ev.Title || 'Campus Event')}</h3>
+                            <dl class="staff-event-meta-grid">
+                                <div class="staff-event-meta-item is-location">
+                                    <dt><i class="fas fa-location-dot" aria-hidden="true"></i> Location</dt>
+                                    <dd>${esc(ev.Location || (home ? home.Name : 'HopeHaven Campus'))}</dd>
+                                </div>
+                                <div class="staff-event-meta-item">
+                                    <dt><i class="fas fa-clock" aria-hidden="true"></i> Schedule</dt>
+                                    <dd>${esc(scheduleText)}</dd>
+                                </div>
+                                <div class="staff-event-meta-item">
+                                    <dt><i class="fas fa-users" aria-hidden="true"></i> Capacity</dt>
+                                    <dd>${evRegs.length} / ${esc(ev.Capacity || 30)} Joined</dd>
+                                </div>
+                            </dl>
+                        </div>
+                        <footer class="staff-event-card-footer">
+                            <span class="staff-event-footer-id"><i class="fas fa-calendar" aria-hidden="true"></i> Event #${esc(ev.Event_ID)}</span>
+                            <span class="admin-event-expand-hint">View details <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></span>
+                        </footer>
+                    </article>
+                `;
+            }
 
             return `
                 <article class="staff-event-card">
@@ -487,19 +839,29 @@
                     <footer class="staff-event-card-footer">
                         <span class="staff-event-footer-id"><i class="fas fa-calendar" aria-hidden="true"></i> Event #${esc(ev.Event_ID)}</span>
                         <div class="staff-event-footer-actions">
-                            ${isStaffView ? `
-                                <button type="button" class="btn-outline btn-sm staff-event-action-btn" onclick="editStaffEvent(${Number(ev.Event_ID)})">
-                                    <i class="fas fa-pen" aria-hidden="true"></i> Edit
-                                </button>
-                            ` : ''}
-                            <a href="/#events" target="_blank" class="btn-primary btn-sm staff-event-action-btn">
-                                <i class="fas fa-eye" aria-hidden="true"></i> Homepage
-                            </a>
+                            <button type="button" class="btn-outline btn-sm staff-event-action-btn" onclick="editStaffEvent(${Number(ev.Event_ID)})">
+                                <i class="fas fa-pen" aria-hidden="true"></i> Edit
+                            </button>
                         </div>
                     </footer>
                 </article>
             `;
         }).join('');
+
+        if (!isStaffView) {
+            container.querySelectorAll('.staff-event-card.is-admin-expandable[data-admin-event-id]').forEach((cardEl, index) => {
+                const entry = cardEntries[index];
+                if (!entry) return;
+                const open = () => openAdminEventModal(cardEl, entry.ev, entry.evRegs, entry.volNames, entry.home);
+                cardEl.addEventListener('click', open);
+                cardEl.addEventListener('keydown', event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        open();
+                    }
+                });
+            });
+        }
     };
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -513,11 +875,18 @@
         window.renderStaffEventsList();
 
         // Re-populate whenever any of the 5 database snapshots finish loading
-        ['mysql-staff-volunteer-loaded', 'sqlsrv-welfare-loaded', 'pgsql-inventory-loaded', 'mariadb-donations-loaded'].forEach(evtName => {
+        ['mysql-staff-volunteer-loaded', 'sqlsrv-welfare-loaded', 'pgsql-inventory-loaded', 'mariadb-donations-loaded', 'care-data-loaded'].forEach(evtName => {
             document.addEventListener(evtName, () => {
                 populateCrossDatabaseSelects();
                 window.renderStaffEventsList();
             });
+        });
+
+        window.HopeHavenMysqlDatabase?.ready?.catch(() => {
+            const setEl = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+            setEl('kpi_events_total', '0 Events');
+            setEl('kpi_events_upcoming', '0 Upcoming');
+            setEl('kpi_events_registrations', '0 Assigned');
         });
 
         if (window.HopeHavenSync) {
@@ -525,6 +894,12 @@
                 populateCrossDatabaseSelects();
             });
         }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                window.HopeHavenMysqlDatabase?.refresh?.().catch(() => {});
+            }
+        });
 
         if (!form) return;
 
@@ -609,6 +984,7 @@
                 }
 
                 window.resetStaffEventForm();
+                broadcastMysqlSync();
                 await window.HopeHavenMysqlDatabase.refresh();
                 window.renderStaffEventsList();
 

@@ -37,18 +37,21 @@
     </div>
 </div>
 
+@php
+    $adminAccount = $portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin');
+@endphp
 <!-- Clearance Level Ribbon -->
 <div class="rbac-banner" style="margin-bottom: 20px;">
     <div style="display: flex; align-items: center; gap: 10px;">
         <i class="fas fa-shield-alt" style="color: #0f766e; font-size: 18px;"></i>
         <div>
             <span style="font-size: 12px; font-weight: 700; color: var(--dark); text-transform: uppercase;">Admin Access:</span>
-            <span style="font-size: 12px; color: var(--dark-muted); margin-left: 4px;">Viewing As: <strong style="color: #0f766e;">Sister Grace (Administrator)</strong> · Regional Multi-Orphanage Solvency Feed Active</span>
+            <span style="font-size: 12px; color: var(--dark-muted); margin-left: 4px;">Viewing As: <strong style="color: #0f766e;">{{ $adminAccount['full_name'] }} ({{ $adminAccount['role_label'] }})</strong> · Multi-Orphanage Solvency Feed</span>
         </div>
     </div>
     <div style="display: flex; align-items: center; gap: 8px;">
         <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981;"></span>
-        <span style="font-size: 12px; color: #64748b;">Live Treasury Feed · 6 Orphanages Reconciled</span>
+        <span style="font-size: 12px; color: #64748b;">Live Treasury Feed</span>
     </div>
 </div>
 
@@ -62,9 +65,9 @@
                 <i class="fas fa-trophy"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #0f766e; font-size: 26px; font-weight: 800;" id="kpi_top_inflow_val">RM 145,200.00</div>
+        <div class="metric-val" style="color: #0f766e; font-size: 26px; font-weight: 800;" id="kpi_top_inflow_val">RM 0.00</div>
         <div class="metric-sub" style="color: #0f766e; font-weight: 600;">
-            <i class="fas fa-home"></i> HopeHaven Orphanage (Rank #1 Regional Leader)
+            <i class="fas fa-home"></i> Waiting for live MariaDB donations…
         </div>
     </div>
 
@@ -76,22 +79,22 @@
                 <i class="fas fa-chart-line"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #10b981; font-size: 26px; font-weight: 800;" id="kpi_net_cashflow_val">+RM 46,800.00</div>
+        <div class="metric-val" style="color: #10b981; font-size: 26px; font-weight: 800;" id="kpi_net_cashflow_val">RM 0.00</div>
         <div class="metric-sub" style="color: #15803d;">
-            Inflow (RM 145.2k) - Operating Expenses (RM 98.4k)
+            Inflow RM 0.00 &minus; Care Spending RM 0.00
         </div>
     </div>
 
     <!-- 3. Sector Average Solvency Reserve -->
     <div class="metric-card" style="border-left: 4px solid #3b82f6;">
         <div class="metric-header">
-            <span class="metric-label">Sector Solvency Reserve</span>
+            <span class="metric-label">Total Care Spending</span>
             <div class="metric-icon" style="background: rgba(59, 130, 246, 0.12); color: #3b82f6;">
                 <i class="fas fa-shield-virus"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #1d4ed8; font-size: 26px;">7.2 Months</div>
-        <div class="metric-sub">Average liquidity cushion across 6 sanctuaries</div>
+        <div class="metric-val" style="color: #1d4ed8; font-size: 26px;">RM 0.00</div>
+        <div class="metric-sub">0 approved expenditures</div>
     </div>
 
     <!-- 4. Active Regional Benefactors -->
@@ -102,8 +105,8 @@
                 <i class="fas fa-hands-helping"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #7c3aed; font-size: 26px;">124 Patrons</div>
-        <div class="metric-sub">Foundations, CSR & Faith Communities</div>
+        <div class="metric-val" style="color: #7c3aed; font-size: 26px;">0 Patrons</div>
+        <div class="metric-sub">Verified donors in MariaDB registry</div>
     </div>
 </div>
 
@@ -113,10 +116,10 @@
         <i class="fas fa-chart-bar"></i> Top Cash Flow (Different Orphanages)
     </button>
     <button class="tab-btn" data-tab="tab_contributions">
-        <i class="fas fa-receipt"></i> HopeHaven Ledger (5)
+        <i class="fas fa-receipt"></i> HopeHaven Ledger (0)
     </button>
     <button class="tab-btn" data-tab="tab_donors">
-        <i class="fas fa-users"></i> Donor Registry (4)
+        <i class="fas fa-users"></i> Donor Registry (0)
     </button>
     <button class="tab-btn" data-tab="tab_allocations">
         <i class="fas fa-hands-helping"></i> Allocation to Orphanage Needs
@@ -142,7 +145,7 @@
                     Top Cash Flow Comparison Across Different Orphanages
                 </h3>
                 <p style="font-size: 13px; color: #64748b; margin: 0;">
-                    Visualizing Total Monetary Inflow (Donations & Grants), Spending (Care, Food & Facilities), and Net Cash Surplus for 6 regional child care centers.
+                    Visualizing Total Monetary Inflow (Donations &amp; Grants) and Spending (Care, Food &amp; Facilities) across orphanages.
                 </p>
             </div>
 
@@ -150,24 +153,21 @@
             <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 10px;">
                 <div style="display: flex; gap: 6px; align-items: center;">
                     <span style="font-size: 11.5px; font-weight: 700; color: #64748b; margin-right: 4px;">Timeframe:</span>
-                    <button class="chart-timeframe-btn active" onclick="switchCashFlowTimeframe('30d', this)">
-                        Past 30 Days (Oct 2026)
+                    <button class="chart-timeframe-btn active" onclick="switchCashFlowTimeframe('all', this)">
+                        All Recorded
                     </button>
-                    <button class="chart-timeframe-btn" onclick="switchCashFlowTimeframe('q3', this)">
-                        Q3 2026 (Quarterly)
+                    <button class="chart-timeframe-btn" onclick="switchCashFlowTimeframe('30d', this)">
+                        Past 30 Days
                     </button>
                     <button class="chart-timeframe-btn" onclick="switchCashFlowTimeframe('ytd', this)">
-                        Financial 2026 (YTD)
+                        Current Year (YTD)
                     </button>
                 </div>
 
                 <div style="display: flex; gap: 6px; align-items: center;">
                     <span style="font-size: 11.5px; font-weight: 700; color: #64748b; margin-right: 4px;">Display Mode:</span>
                     <button class="chart-view-btn active" id="btn_mode_grouped" onclick="switchChartViewMode('grouped')">
-                        <i class="fas fa-chart-bar"></i> Inflow vs Outflow vs Net
-                    </button>
-                    <button class="chart-view-btn" id="btn_mode_net" onclick="switchChartViewMode('net')">
-                        <i class="fas fa-sort-amount-down"></i> Net Surplus Ranked
+                        <i class="fas fa-chart-bar"></i> Inflow vs Spending
                     </button>
                     <button class="chart-view-btn" id="btn_mode_line" onclick="switchChartViewMode('line')">
                         <i class="fas fa-chart-line"></i> Cash Flow Trajectory
@@ -192,19 +192,13 @@
                     <span style="width: 12px; height: 12px; background: #f43f5e; border-radius: 3px; display: inline-block;"></span>
                     <strong style="color: #0f172a;">Care Spending</strong>
                 </span>
-                <span style="display: inline-flex; align-items: center; gap: 6px;">
-                    <span style="width: 12px; height: 12px; background: #10b981; border-radius: 3px; display: inline-block;"></span>
-                    <strong style="color: #0f172a;">Net Cash Flow Surplus</strong>
-                </span>
             </div>
 
             <div style="display: flex; gap: 8px; align-items: center;">
                 <span class="badge" style="background: #e0f2fe; color: #0284c7; font-weight: 700;">
                     <i class="fas fa-check-circle"></i> ISO-26000 Non-Profit Standard Compliant
                 </span>
-                <button class="btn-outline btn-sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadFundLedger() : showPortalToast('Multi-orphanage liquidity dataset exported as CSV audit report!', true)">
-                    <i class="fas fa-download"></i> Export Graph Data
-                </button>
+                <x-download-button size="sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadFundLedger() : showPortalToast('Multi-orphanage liquidity dataset exported as CSV audit report!', true)">Export Graph Data</x-download-button>
             </div>
         </div>
     </div>
@@ -217,175 +211,9 @@
         </h4>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
-            
-            <!-- 1. HopeHaven Orphanage (Our Facility) -->
-            <div class="orphanage-rank-card is-our-home">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="rank-number-badge rank-gold">#1</span>
-                        <div>
-                            <h4 style="font-size: 15px; font-weight: 800; margin: 0; color: #0f766e;">HopeHaven Orphanage</h4>
-                            <span style="font-size: 11px; color: #0f766e; font-weight: 700;"><i class="fas fa-star" aria-hidden="true"></i> Our Facility (Selangor Division)</span>
-                        </div>
-                    </div>
-                    <span class="benchmark-pill positive">
-                        <i class="fas fa-arrow-up"></i> +RM 46.8k Net
-                    </span>
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; background: rgba(15, 118, 110, 0.05); padding: 10px; border-radius: 6px; margin-bottom: 10px;">
-                    <div>Inflow: <strong style="color: #0f766e;">RM 145,200</strong></div>
-                    <div>Outflow: <strong style="color: #e11d48;">RM 98,400</strong></div>
-                    <div>Solvency: <strong>8.4 Months</strong></div>
-                    <div>Capacity: <strong>48 Children</strong></div>
-                </div>
-
-                <div style="font-size: 11.5px; color: #64748b; display: flex; justify-content: space-between; align-items: center;">
-                    <span>Primary Donor: <em>Meridian Heritage Foundation</em></span>
-                    <span style="color: #10b981; font-weight: 700;">Highest Inflow</span>
-                </div>
+            <div class="portal-card" style="grid-column: 1 / -1;">
+                <x-loading-indicator compact label="Loading orphanage leaderboard…" />
             </div>
-
-            <!-- 2. St. Jude Children's Home -->
-            <div class="orphanage-rank-card">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="rank-number-badge rank-silver">#2</span>
-                        <div>
-                            <h4 style="font-size: 15px; font-weight: 800; margin: 0;">St. Jude Children's Home</h4>
-                            <span style="font-size: 11px; color: #64748b;">Perak Diocesan Trust</span>
-                        </div>
-                    </div>
-                    <span class="benchmark-pill positive">
-                        <i class="fas fa-arrow-up"></i> +RM 36.4k Net
-                    </span>
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; background: #f8fafc; padding: 10px; border-radius: 6px; margin-bottom: 10px;">
-                    <div>Inflow: <strong style="color: #0f766e;">RM 128,500</strong></div>
-                    <div>Outflow: <strong style="color: #e11d48;">RM 92,100</strong></div>
-                    <div>Solvency: <strong>9.1 Months</strong></div>
-                    <div>Capacity: <strong>42 Children</strong></div>
-                </div>
-
-                <div style="font-size: 11.5px; color: #64748b; display: flex; justify-content: space-between; align-items: center;">
-                    <span>Primary Donor: <em>Parish Altar Society & Grants</em></span>
-                    <span style="color: #0284c7; font-weight: 700;">Strongest Reserve</span>
-                </div>
-            </div>
-
-            <!-- 3. Grace Orphan Care Centre -->
-            <div class="orphanage-rank-card">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="rank-number-badge rank-bronze">#3</span>
-                        <div>
-                            <h4 style="font-size: 15px; font-weight: 800; margin: 0;">Grace Orphan Care Centre</h4>
-                            <span style="font-size: 11px; color: #64748b;">Penang Island Welfare</span>
-                        </div>
-                    </div>
-                    <span class="benchmark-pill positive">
-                        <i class="fas fa-arrow-up"></i> +RM 27.7k Net
-                    </span>
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; background: #f8fafc; padding: 10px; border-radius: 6px; margin-bottom: 10px;">
-                    <div>Inflow: <strong style="color: #0f766e;">RM 112,000</strong></div>
-                    <div>Outflow: <strong style="color: #e11d48;">RM 84,300</strong></div>
-                    <div>Solvency: <strong>6.8 Months</strong></div>
-                    <div>Capacity: <strong>36 Children</strong></div>
-                </div>
-
-                <div style="font-size: 11.5px; color: #64748b; display: flex; justify-content: space-between; align-items: center;">
-                    <span>Primary Donor: <em>Corporate CSR Consortium</em></span>
-                    <span style="color: #64748b; font-weight: 600;">Sustainable</span>
-                </div>
-            </div>
-
-            <!-- 4. Darul Aitam Care Foundation -->
-            <div class="orphanage-rank-card">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="rank-number-badge rank-standard">#4</span>
-                        <div>
-                            <h4 style="font-size: 15px; font-weight: 800; margin: 0;">Darul Aitam Care Foundation</h4>
-                            <span style="font-size: 11px; color: #64748b;">Johor Community Board</span>
-                        </div>
-                    </div>
-                    <span class="benchmark-pill positive">
-                        <i class="fas fa-arrow-up"></i> +RM 21.6k Net
-                    </span>
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; background: #f8fafc; padding: 10px; border-radius: 6px; margin-bottom: 10px;">
-                    <div>Inflow: <strong style="color: #0f766e;">RM 96,400</strong></div>
-                    <div>Outflow: <strong style="color: #e11d48;">RM 74,800</strong></div>
-                    <div>Solvency: <strong>5.9 Months</strong></div>
-                    <div>Capacity: <strong>32 Children</strong></div>
-                </div>
-
-                <div style="font-size: 11.5px; color: #64748b; display: flex; justify-content: space-between; align-items: center;">
-                    <span>Primary Donor: <em>Waqf & Individual Donors</em></span>
-                    <span style="color: #64748b; font-weight: 600;">Positive Trend</span>
-                </div>
-            </div>
-
-            <!-- 5. Sunshine Haven Children's Village -->
-            <div class="orphanage-rank-card">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="rank-number-badge rank-standard">#5</span>
-                        <div>
-                            <h4 style="font-size: 15px; font-weight: 800; margin: 0;">Sunshine Haven Village</h4>
-                            <span style="font-size: 11px; color: #64748b;">Melaka Foster Network</span>
-                        </div>
-                    </div>
-                    <span class="benchmark-pill positive">
-                        <i class="fas fa-arrow-up"></i> +RM 16.5k Net
-                    </span>
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; background: #f8fafc; padding: 10px; border-radius: 6px; margin-bottom: 10px;">
-                    <div>Inflow: <strong style="color: #0f766e;">RM 84,700</strong></div>
-                    <div>Outflow: <strong style="color: #e11d48;">RM 68,200</strong></div>
-                    <div>Solvency: <strong>5.2 Months</strong></div>
-                    <div>Capacity: <strong>28 Children</strong></div>
-                </div>
-
-                <div style="font-size: 11.5px; color: #64748b; display: flex; justify-content: space-between; align-items: center;">
-                    <span>Primary Donor: <em>Rotary International Club</em></span>
-                    <span style="color: #64748b; font-weight: 600;">Stable</span>
-                </div>
-            </div>
-
-            <!-- 6. Peace Memorial Orphanage -->
-            <div class="orphanage-rank-card">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="rank-number-badge rank-standard">#6</span>
-                        <div>
-                            <h4 style="font-size: 15px; font-weight: 800; margin: 0;">Peace Memorial Orphanage</h4>
-                            <span style="font-size: 11px; color: #64748b;">Pahang Valley Haven</span>
-                        </div>
-                    </div>
-                    <span class="benchmark-pill positive">
-                        <i class="fas fa-arrow-up"></i> +RM 10.8k Net
-                    </span>
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; background: #f8fafc; padding: 10px; border-radius: 6px; margin-bottom: 10px;">
-                    <div>Inflow: <strong style="color: #0f766e;">RM 72,300</strong></div>
-                    <div>Outflow: <strong style="color: #e11d48;">RM 61,500</strong></div>
-                    <div>Solvency: <strong>4.6 Months</strong></div>
-                    <div>Capacity: <strong>24 Children</strong></div>
-                </div>
-
-                <div style="font-size: 11.5px; color: #64748b; display: flex; justify-content: space-between; align-items: center;">
-                    <span>Primary Donor: <em>Family Memorial Trusts</em></span>
-                    <span style="color: #f59e0b; font-weight: 600;">Budget Capped</span>
-                </div>
-            </div>
-
         </div>
     </div>
 
@@ -422,117 +250,9 @@
                     </tr>
                 </thead>
                 <tbody id="orphanage_cashflow_tbody">
-                    <!-- Row 1: HopeHaven -->
-                    <tr style="background: rgba(15, 118, 110, 0.04); font-weight: 600;">
-                        <td><span class="rank-number-badge rank-gold">#1</span></td>
-                        <td>
-                            <strong style="color: #0f766e;">HopeHaven Orphanage</strong>
-                            <div style="font-size: 11px; color: #64748b;">Selangor · 48 Residents · Non-Profit ID #ORP-MY-104</div>
-                        </td>
-                        <td><strong style="color: #0f766e; font-size: 14px;">RM 145,200</strong></td>
-                        <td><span style="color: #e11d48;">RM 98,400</span></td>
-                        <td><span class="benchmark-pill positive" style="font-size: 12px;">+RM 46,800</span></td>
-                        <td><strong>8.4 mos</strong></td>
-                        <td><span class="badge badge-success">32.2% Surplus</span></td>
-                        <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadOrphanageAudit('HopeHaven Orphanage', 'RM 145,200', 'RM 98,400', '+RM 46,800', '8.4 Months') : showPortalToast('HopeHaven Detailed Q3 Audit Ledger opened.', true)">
-                                <i class="fas fa-file-invoice-dollar"></i> Audit
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- Row 2: St. Jude -->
                     <tr>
-                        <td><span class="rank-number-badge rank-silver">#2</span></td>
-                        <td>
-                            <strong>St. Jude Children's Home</strong>
-                            <div style="font-size: 11px; color: #64748b;">Perak · 42 Residents · Non-Profit ID #ORP-MY-109</div>
-                        </td>
-                        <td><strong style="color: #0f766e; font-size: 14px;">RM 128,500</strong></td>
-                        <td><span style="color: #e11d48;">RM 92,100</span></td>
-                        <td><span class="benchmark-pill positive" style="font-size: 12px;">+RM 36,400</span></td>
-                        <td><strong>9.1 mos</strong></td>
-                        <td><span class="badge badge-success">28.3% Surplus</span></td>
-                        <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadOrphanageAudit('St. Jude Childrens Home', 'RM 128,500', 'RM 92,100', '+RM 36,400', '9.1 Months') : showPortalToast('St. Jude Children Home audit PDF loaded.', true)">
-                                <i class="fas fa-file-invoice-dollar"></i> Audit
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- Row 3: Grace Orphan Care -->
-                    <tr>
-                        <td><span class="rank-number-badge rank-bronze">#3</span></td>
-                        <td>
-                            <strong>Grace Orphan Care Centre</strong>
-                            <div style="font-size: 11px; color: #64748b;">Penang · 36 Residents · Non-Profit ID #ORP-MY-115</div>
-                        </td>
-                        <td><strong style="color: #0f766e; font-size: 14px;">RM 112,000</strong></td>
-                        <td><span style="color: #e11d48;">RM 84,300</span></td>
-                        <td><span class="benchmark-pill positive" style="font-size: 12px;">+RM 27,700</span></td>
-                        <td><strong>6.8 mos</strong></td>
-                        <td><span class="badge badge-success">24.7% Surplus</span></td>
-                        <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadOrphanageAudit('Grace Orphan Care Centre', 'RM 112,000', 'RM 84,300', '+RM 27,700', '6.8 Months') : showPortalToast('Grace Care Centre financial records retrieved.', true)">
-                                <i class="fas fa-file-invoice-dollar"></i> Audit
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- Row 4: Darul Aitam -->
-                    <tr>
-                        <td><span class="rank-number-badge rank-standard">#4</span></td>
-                        <td>
-                            <strong>Darul Aitam Care Foundation</strong>
-                            <div style="font-size: 11px; color: #64748b;">Johor · 32 Residents · Non-Profit ID #ORP-MY-122</div>
-                        </td>
-                        <td><strong style="color: #0f766e; font-size: 14px;">RM 96,400</strong></td>
-                        <td><span style="color: #e11d48;">RM 74,800</span></td>
-                        <td><span class="benchmark-pill positive" style="font-size: 12px;">+RM 21,600</span></td>
-                        <td><strong>5.9 mos</strong></td>
-                        <td><span class="badge badge-info">22.4% Surplus</span></td>
-                        <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadOrphanageAudit('Darul Aitam Care Foundation', 'RM 96,400', 'RM 74,800', '+RM 21,600', '5.9 Months') : showPortalToast('Darul Aitam Care Foundation audit verified.', true)">
-                                <i class="fas fa-file-invoice-dollar"></i> Audit
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- Row 5: Sunshine Haven -->
-                    <tr>
-                        <td><span class="rank-number-badge rank-standard">#5</span></td>
-                        <td>
-                            <strong>Sunshine Haven Village</strong>
-                            <div style="font-size: 11px; color: #64748b;">Melaka · 28 Residents · Non-Profit ID #ORP-MY-134</div>
-                        </td>
-                        <td><strong style="color: #0f766e; font-size: 14px;">RM 84,700</strong></td>
-                        <td><span style="color: #e11d48;">RM 68,200</span></td>
-                        <td><span class="benchmark-pill positive" style="font-size: 12px;">+RM 16,500</span></td>
-                        <td><strong>5.2 mos</strong></td>
-                        <td><span class="badge badge-info">19.5% Surplus</span></td>
-                        <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadOrphanageAudit('Sunshine Haven Village', 'RM 84,700', 'RM 68,200', '+RM 16,500', '5.2 Months') : showPortalToast('Sunshine Haven Village records fetched.', true)">
-                                <i class="fas fa-file-invoice-dollar"></i> Audit
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- Row 6: Peace Memorial -->
-                    <tr>
-                        <td><span class="rank-number-badge rank-standard">#6</span></td>
-                        <td>
-                            <strong>Peace Memorial Orphanage & Ward</strong>
-                            <div style="font-size: 11px; color: #64748b;">Pahang · 24 Residents · Non-Profit ID #ORP-MY-148</div>
-                        </td>
-                        <td><strong style="color: #0f766e; font-size: 14px;">RM 72,300</strong></td>
-                        <td><span style="color: #e11d48;">RM 61,500</span></td>
-                        <td><span class="benchmark-pill positive" style="font-size: 12px;">+RM 10,800</span></td>
-                        <td><strong>4.6 mos</strong></td>
-                        <td><span class="badge badge-secondary">14.9% Surplus</span></td>
-                        <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadOrphanageAudit('Peace Memorial Orphanage', 'RM 72,300', 'RM 61,500', '+RM 10,800', '4.6 Months') : showPortalToast('Peace Memorial Orphanage ledger opened.', true)">
-                                <i class="fas fa-file-invoice-dollar"></i> Audit
-                            </button>
+                        <td colspan="8">
+                            <x-loading-indicator label="Loading orphanage cash flow &amp; care spending…" />
                         </td>
                     </tr>
                 </tbody>
@@ -547,49 +267,11 @@
                 Donation Sources
             </h4>
             <p style="font-size: 12px; color: #64748b; margin-bottom: 20px;">
-                Where cash flow originates across the 6 regional orphanages.
+                Where cash flow originates across live MariaDB contributions.
             </p>
 
             <div style="display: flex; flex-direction: column; gap: 16px; font-size: 12.5px;">
-                <div>
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
-                        <span>Corporate CSR & Foundations</span>
-                        <strong>42% (RM 268,400)</strong>
-                    </div>
-                    <div style="height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden;">
-                        <div style="width: 42%; height: 100%; background: #0f766e;"></div>
-                    </div>
-                </div>
-
-                <div>
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
-                        <span>Individual & Family Patrons</span>
-                        <strong>28% (RM 178,900)</strong>
-                    </div>
-                    <div style="height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden;">
-                        <div style="width: 28%; height: 100%; background: #10b981;"></div>
-                    </div>
-                </div>
-
-                <div>
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
-                        <span>Faith & Religious Alliances</span>
-                        <strong>18% (RM 115,000)</strong>
-                    </div>
-                    <div style="height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden;">
-                        <div style="width: 18%; height: 100%; background: #3b82f6;"></div>
-                    </div>
-                </div>
-
-                <div>
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
-                        <span>Government Child Subsidy Grants</span>
-                        <strong>12% (RM 76,800)</strong>
-                    </div>
-                    <div style="height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden;">
-                        <div style="width: 12%; height: 100%; background: #f59e0b;"></div>
-                    </div>
-                </div>
+                <div style="padding: 16px; color: #64748b; text-align: center;">Loading donation sources…</div>
             </div>
         </div>
 
@@ -598,15 +280,15 @@
                 Fund Guidelines
             </h4>
             <p style="font-size: 12px; color: #64748b; margin-bottom: 16px;">
-                orphanage regulatory board policies for HopeHaven Administration.
+                Orphanage financial policies for HopeHaven Administration.
             </p>
 
             <div style="display: flex; flex-direction: column; gap: 12px; font-size: 12.5px;">
                 <div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px; background: #f8fafc; border-radius: 6px;">
                     <i class="fas fa-check-circle" style="color: #10b981; margin-top: 3px;"></i>
                     <div>
-                        <strong>Minimum 6-Month Operating Reserve:</strong>
-                        <div style="font-size: 11.5px; color: #64748b;">HopeHaven currently holds 8.4 months of runway, safely exceeding the mandatory statutory reserve threshold.</div>
+                        <strong>Operating Reserve Tracking:</strong>
+                        <div style="font-size: 11.5px; color: #64748b;">Balances are calculated live from MariaDB contributions minus approved welfare disbursements.</div>
                     </div>
                 </div>
 
@@ -614,15 +296,15 @@
                     <i class="fas fa-lock" style="color: #0f766e; margin-top: 3px;"></i>
                     <div>
                         <strong>Restricted vs Unrestricted Funds:</strong>
-                        <div style="font-size: 11.5px; color: #64748b;">Medical and Higher Education endowments are legally locked to designated child welfare categories.</div>
+                        <div style="font-size: 11.5px; color: #64748b;">Medical and education allocations are tracked against designated child welfare categories.</div>
                     </div>
                 </div>
 
                 <div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px; background: #f8fafc; border-radius: 6px;">
                     <i class="fas fa-hand-holding-usd" style="color: #3b82f6; margin-top: 3px;"></i>
                     <div>
-                        <strong>Staff Ward Petty Cash Reconciliation:</strong>
-                        <div style="font-size: 11.5px; color: #64748b;">Staff front desk records cash receipts and disbursements; automatic daily sync to Sister Grace's general ledger.</div>
+                        <strong>General Ledger Reconciliation:</strong>
+                        <div style="font-size: 11.5px; color: #64748b;">Staff and Director contributions sync automatically with the central MariaDB ledger.</div>
                     </div>
                 </div>
             </div>
@@ -665,119 +347,8 @@
                     </tr>
                 </thead>
                 <tbody id="donations_tbody">
-                    <tr class="searchable-donation" data-category="Monetary">
-                        <td style="font-family: monospace; font-weight: 700;">RCP-2026-0881</td>
-                        <td>
-                            <strong>The Meridian Heritage Foundation</strong>
-                            <div style="font-size: 11px; color: #64748b;">Foundation Patron</div>
-                        </td>
-                        <td><span class="badge badge-success">Monetary</span></td>
-                        <td>
-                            <strong style="color: #10b981; font-size: 15px;">RM 5,000</strong>
-                            <div style="font-size: 11px; color: #64748b;">Bank Wire Transfer</div>
-                        </td>
-                        <td>
-                            <strong>Higher Education & STEM Fund</strong>
-                            <div style="margin-top: 2px;"><span class="badge badge-info">Fully Allocated</span></div>
-                        </td>
-                        <td style="font-size: 12px; color: #64748b;">2026-10-15</td>
-                        <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="openModal('modal_view_receipt')">
-                                <i class="fas fa-print"></i> E-Receipt
-                            </button>
-                        </td>
-                    </tr>
-
-                    <tr class="searchable-donation" data-category="In-Kind">
-                        <td style="font-family: monospace; font-weight: 700;">RCP-2026-0882</td>
-                        <td>
-                            <strong>Evergreen Food Staples Ltd (CSR)</strong>
-                            <div style="font-size: 11px; color: #64748b;">Corporate Sponsor</div>
-                        </td>
-                        <td><span class="badge badge-warning">In-Kind</span></td>
-                        <td>
-                            <strong>30x Fortified Rice Bags (25kg)</strong>
-                            <div style="font-size: 11px; color: #64748b;">Est. Value: RM 855</div>
-                        </td>
-                        <td>
-                            <strong>Central Pantry & Kitchen</strong>
-                            <div style="margin-top: 2px;"><span class="badge badge-info">Fully Allocated</span></div>
-                        </td>
-                        <td style="font-size: 12px; color: #64748b;">2026-10-08</td>
-                        <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="openModal('modal_view_receipt')">
-                                <i class="fas fa-print"></i> E-Receipt
-                            </button>
-                        </td>
-                    </tr>
-
-                    <tr class="searchable-donation" data-category="Monetary">
-                        <td style="font-family: monospace; font-weight: 700;">RCP-2026-0883</td>
-                        <td>
-                            <strong>Dr. Gregory & Eleanor Vance</strong>
-                            <div style="font-size: 11px; color: #64748b;">Individual Donor</div>
-                        </td>
-                        <td><span class="badge badge-success">Monetary</span></td>
-                        <td>
-                            <strong style="color: #10b981; font-size: 15px;">RM 1,500</strong>
-                            <div style="font-size: 11px; color: #64748b;">Credit Card</div>
-                        </td>
-                        <td>
-                            <strong>Emergency Pediatric Dental Reserve</strong>
-                            <div style="margin-top: 2px;"><span class="badge badge-info">Fully Allocated</span></div>
-                        </td>
-                        <td style="font-size: 12px; color: #64748b;">2026-10-12</td>
-                        <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="openModal('modal_view_receipt')">
-                                <i class="fas fa-print"></i> E-Receipt
-                            </button>
-                        </td>
-                    </tr>
-
-                    <tr class="searchable-donation" data-category="In-Kind">
-                        <td style="font-family: monospace; font-weight: 700;">RCP-2026-0884</td>
-                        <td>
-                            <strong>St. Jude Parish Altar Society</strong>
-                            <div style="font-size: 11px; color: #64748b;">Faith Community</div>
-                        </td>
-                        <td><span class="badge badge-warning">In-Kind</span></td>
-                        <td>
-                            <strong>45x Winter Fleece Hoodies</strong>
-                            <div style="font-size: 11px; color: #64748b;">Est. Value: RM 1,125</div>
-                        </td>
-                        <td>
-                            <strong>Winter Cottage Wardrobe</strong>
-                            <div style="margin-top: 2px;"><span class="badge badge-info">Fully Allocated</span></div>
-                        </td>
-                        <td style="font-size: 12px; color: #64748b;">2026-09-29</td>
-                        <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="openModal('modal_view_receipt')">
-                                <i class="fas fa-print"></i> E-Receipt
-                            </button>
-                        </td>
-                    </tr>
-
-                    <tr class="searchable-donation" data-category="Monetary">
-                        <td style="font-family: monospace; font-weight: 700;">RCP-2026-0885</td>
-                        <td>
-                            <strong>Anonymous Community Donor</strong>
-                            <div style="font-size: 11px; color: #64748b;">Private Giving</div>
-                        </td>
-                        <td><span class="badge badge-success">Monetary</span></td>
-                        <td>
-                            <strong style="color: #10b981; font-size: 15px;">RM 800</strong>
-                            <div style="font-size: 11px; color: #64748b;">Cheque</div>
-                        </td>
-                        <td>
-                            <strong>General Orphanage Utilities & Solar</strong>
-                            <div style="margin-top: 2px;"><span class="badge badge-secondary">General Reserve</span></div>
-                        </td>
-                        <td style="font-size: 12px; color: #64748b;">2026-10-18</td>
-                        <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="openModal('modal_view_receipt')">
-                                <i class="fas fa-print"></i> E-Receipt
-                            </button>
-                        </td>
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 28px; color: #64748b;">No donations recorded in MariaDB yet.</td>
                     </tr>
                 </tbody>
             </table>
@@ -790,89 +361,7 @@
      ========================================================================== -->
 <div id="tab_donors" class="tab-pane" style="display: none;">
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
-        <div class="portal-card" style="padding: 24px;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                <span class="badge badge-purple">Platinum Patron</span>
-                <span style="font-family: monospace; font-size: 11px; color: #64748b;">DNR-1001</span>
-            </div>
-            <h4 style="font-size: 16px; font-weight: 800; margin-top: 10px;">The Meridian Heritage Foundation</h4>
-            <span style="font-size: 12px; color: #14b8a6; font-weight: 600;">Philanthropic Foundation</span>
-
-            <div style="margin-top: 16px; font-size: 12px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
-                <div style="display: flex; justify-content: space-between;">
-                    <span>Lifetime Giving:</span> <strong style="color: #10b981;">RM 45,000</strong>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                    <span>Contribution Count:</span> <strong>8 Grants</strong>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                    <span>Tax Exemption ID:</span> <span style="font-family: monospace;">EIN-94-2849102</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="portal-card" style="padding: 24px;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                <span class="badge badge-warning">Gold Donor</span>
-                <span style="font-family: monospace; font-size: 11px; color: #64748b;">DNR-1002</span>
-            </div>
-            <h4 style="font-size: 16px; font-weight: 800; margin-top: 10px;">Dr. Gregory & Eleanor Vance</h4>
-            <span style="font-size: 12px; color: #14b8a6; font-weight: 600;">Individual Patrons</span>
-
-            <div style="margin-top: 16px; font-size: 12px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
-                <div style="display: flex; justify-content: space-between;">
-                    <span>Lifetime Giving:</span> <strong style="color: #10b981;">RM 18,500</strong>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                    <span>Contribution Count:</span> <strong>14 Donations</strong>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                    <span>Focus:</span> <span>Pediatric Emergency Reserve</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="portal-card" style="padding: 24px;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                <span class="badge badge-warning">Gold Donor</span>
-                <span style="font-family: monospace; font-size: 11px; color: #64748b;">DNR-1003</span>
-            </div>
-            <h4 style="font-size: 16px; font-weight: 800; margin-top: 10px;">Evergreen Food Staples (CSR)</h4>
-            <span style="font-size: 12px; color: #14b8a6; font-weight: 600;">Corporate Sponsor</span>
-
-            <div style="margin-top: 16px; font-size: 12px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
-                <div style="display: flex; justify-content: space-between;">
-                    <span>Lifetime In-Kind:</span> <strong style="color: #10b981;">RM 12,400</strong>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                    <span>Contribution Count:</span> <strong>6 Shipments</strong>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                    <span>Focus:</span> <span>Monthly Fortified Grain Deliveries</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="portal-card" style="padding: 24px;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                <span class="badge badge-info">Silver Friend</span>
-                <span style="font-family: monospace; font-size: 11px; color: #64748b;">DNR-1004</span>
-            </div>
-            <h4 style="font-size: 16px; font-weight: 800; margin-top: 10px;">St. Jude Parish Altar Society</h4>
-            <span style="font-size: 12px; color: #14b8a6; font-weight: 600;">Faith Community Partner</span>
-
-            <div style="margin-top: 16px; font-size: 12px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
-                <div style="display: flex; justify-content: space-between;">
-                    <span>Lifetime Giving:</span> <strong style="color: #10b981;">RM 6,800</strong>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                    <span>Contribution Count:</span> <strong>12 Seasonal Drives</strong>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                    <span>Focus:</span> <span>Clothing, Coats & Holiday Gifts</span>
-                </div>
-            </div>
-        </div>
+        <div class="portal-card" style="padding: 24px; color: #64748b; text-align: center;">No donors registered in MariaDB yet.</div>
     </div>
 </div>
 
@@ -881,31 +370,7 @@
      ========================================================================== -->
 <div id="tab_allocations" class="tab-pane" style="display: none;">
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
-        <div class="portal-card" style="padding: 24px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span class="badge badge-info">Fund Allocation</span>
-                <span class="badge badge-success">100% Deployed</span>
-            </div>
-            <h4 style="font-size: 16px; font-weight: 800;">Maya Cruz Dental Surgery Treatment</h4>
-            <p style="font-size: 12.5px; color: #64748b; margin-top: 4px;">Funded via RM 1,500 donation from Dr. Gregory & Eleanor Vance (Receipt RCP-2026-0883).</p>
-            <div style="background: #f8fafc; padding: 12px; border-radius: 6px; margin-top: 12px; font-size: 12px;">
-                <div>Assigned Need: <strong>Emergency Pediatric Surgery</strong></div>
-                <div>Linked Ticket: <strong style="font-family: monospace;">WR-2026-042</strong></div>
-            </div>
-        </div>
-
-        <div class="portal-card" style="padding: 24px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span class="badge badge-info">In-Kind Distribution</span>
-                <span class="badge badge-success">Stocked to Pantry</span>
-            </div>
-            <h4 style="font-size: 16px; font-weight: 800;">30x Jasmine Rice Sacks (25kg)</h4>
-            <p style="font-size: 12.5px; color: #64748b; margin-top: 4px;">Donated by Evergreen Food Staples (Receipt RCP-2026-0882). Valued at RM 855.</p>
-            <div style="background: #f8fafc; padding: 12px; border-radius: 6px; margin-top: 12px; font-size: 12px;">
-                <div>Assigned Need: <strong>Pantry Daily Grain Rations</strong></div>
-                <div>Storeroom SKU: <strong style="font-family: monospace;">NUT-RIC-01</strong></div>
-            </div>
-        </div>
+        <div class="portal-card" style="padding: 24px; color: #64748b; text-align: center;">No donation allocations recorded yet.</div>
     </div>
 </div>
 
@@ -921,41 +386,41 @@
             <div style="display: flex; flex-direction: column; gap: 16px; font-size: 12px;">
                 <div>
                     <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                        <span>Child Education & STEM Tutoring</span>
-                        <strong>38% (RM 20,500)</strong>
+                        <span>Child Education &amp; School Supplies</span>
+                        <strong>0% (RM 0.00)</strong>
                     </div>
                     <div style="height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden;">
-                        <div style="width: 38%; height: 100%; background: #3b82f6;"></div>
+                        <div style="width: 0%; height: 100%; background: #3b82f6;"></div>
                     </div>
                 </div>
 
                 <div>
                     <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                        <span>Food, Nutrition & Kitchen Rations</span>
-                        <strong>27% (RM 14,500)</strong>
+                        <span>Food, Nutrition &amp; Milk Formula</span>
+                        <strong>0% (RM 0.00)</strong>
                     </div>
                     <div style="height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden;">
-                        <div style="width: 27%; height: 100%; background: #10b981;"></div>
+                        <div style="width: 0%; height: 100%; background: #10b981;"></div>
                     </div>
                 </div>
 
                 <div>
                     <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                        <span>Healthcare, Dentistry & Surgeries</span>
-                        <strong>20% (RM 10,800)</strong>
+                        <span>Healthcare, Medical &amp; Clinic Care</span>
+                        <strong>0% (RM 0.00)</strong>
                     </div>
                     <div style="height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden;">
-                        <div style="width: 20%; height: 100%; background: #ef4444;"></div>
+                        <div style="width: 0%; height: 100%; background: #ef4444;"></div>
                     </div>
                 </div>
 
                 <div>
                     <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                        <span>Winter Heating & Facility Maintenance</span>
-                        <strong>15% (RM 8,100)</strong>
+                        <span>General Shelter &amp; Facility Care</span>
+                        <strong>0% (RM 0.00)</strong>
                     </div>
                     <div style="height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden;">
-                        <div style="width: 15%; height: 100%; background: #f59e0b;"></div>
+                        <div style="width: 0%; height: 100%; background: #f59e0b;"></div>
                     </div>
                 </div>
             </div>
@@ -966,29 +431,7 @@
             <p style="font-size: 12px; color: #64748b; margin-bottom: 20px;">Cumulative lifetime patrons.</p>
 
             <div style="display: flex; flex-direction: column; gap: 12px; font-size: 12.5px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #f8fafc; border-radius: 8px;">
-                    <div>
-                        <strong>#1 The Meridian Heritage Foundation</strong>
-                        <div style="font-size: 11px; color: #64748b;">Platinum Patron</div>
-                    </div>
-                    <strong style="color: #10b981; font-size: 14px;">RM 45,000</strong>
-                </div>
-
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #f8fafc; border-radius: 8px;">
-                    <div>
-                        <strong>#2 Dr. Gregory & Eleanor Vance</strong>
-                        <div style="font-size: 11px; color: #64748b;">Gold Donor</div>
-                    </div>
-                    <strong style="color: #10b981; font-size: 14px;">RM 18,500</strong>
-                </div>
-
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #f8fafc; border-radius: 8px;">
-                    <div>
-                        <strong>#3 Evergreen Food Staples Ltd</strong>
-                        <div style="font-size: 11px; color: #64748b;">Corporate Sponsor</div>
-                    </div>
-                    <strong style="color: #10b981; font-size: 14px;">RM 12,400</strong>
-                </div>
+                <div style="padding: 16px; color: #64748b; text-align: center;">No registered donors recorded yet.</div>
             </div>
         </div>
     </div>
@@ -1131,7 +574,7 @@
 
         <div class="modal-footer">
             <button type="button" class="btn-outline" onclick="closeModal('modal_view_receipt')">Close</button>
-            <button type="button" class="btn-primary" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadReceiptFromAdminModal() : window.print()"><i class="fas fa-file-pdf"></i> Download Receipt (PDF)</button>
+            <x-download-button onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadReceiptFromAdminModal() : window.print()">Download Receipt (PDF)</x-download-button>
         </div>
     </div>
 </div>
@@ -1144,66 +587,36 @@
     // Multi-Orphanage Cash Flow Benchmark Data & Chart.js Rendering
     // =========================================================================
 
+    const emptyChartBucket = {
+        labels: [],
+        shortLabels: [],
+        inflows: [],
+        outflows: [],
+        netCash: [],
+        kpiTop: 'RM 0.00',
+        kpiNet: 'RM 0.00'
+    };
     const orphanageCashFlowData = {
-        '30d': {
-            labels: [
-                'HopeHaven Orphanage (Our Facility)',
-                'St. Jude Children\'s Home',
-                'Grace Orphan Care Centre',
-                'Darul Aitam Care Foundation',
-                'Sunshine Haven Village',
-                'Peace Memorial Orphanage'
-            ],
-            shortLabels: ['HopeHaven', 'St. Jude', 'Grace Care', 'Darul Aitam', 'Sunshine Haven', 'Peace Memorial'],
-            inflows: [145200, 128500, 112000, 96400, 84700, 72300],
-            outflows: [98400, 92100, 84300, 74800, 68200, 61500],
-            netCash: [46800, 36400, 27700, 21600, 16500, 10800],
-            kpiTop: 'RM 145,200.00',
-            kpiNet: '+RM 46,800.00'
-        },
-        'q3': {
-            labels: [
-                'HopeHaven Orphanage (Our Facility)',
-                'St. Jude Children\'s Home',
-                'Grace Orphan Care Centre',
-                'Darul Aitam Care Foundation',
-                'Sunshine Haven Village',
-                'Peace Memorial Orphanage'
-            ],
-            shortLabels: ['HopeHaven', 'St. Jude', 'Grace Care', 'Darul Aitam', 'Sunshine Haven', 'Peace Memorial'],
-            inflows: [412000, 375400, 321000, 284500, 248000, 212000],
-            outflows: [284000, 268000, 245000, 218000, 198000, 181000],
-            netCash: [128000, 107400, 76000, 66500, 50000, 31000],
-            kpiTop: 'RM 412,000.00',
-            kpiNet: '+RM 128,000.00'
-        },
-        'ytd': {
-            labels: [
-                'HopeHaven Orphanage (Our Facility)',
-                'St. Jude Children\'s Home',
-                'Grace Orphan Care Centre',
-                'Darul Aitam Care Foundation',
-                'Sunshine Haven Village',
-                'Peace Memorial Orphanage'
-            ],
-            shortLabels: ['HopeHaven', 'St. Jude', 'Grace Care', 'Darul Aitam', 'Sunshine Haven', 'Peace Memorial'],
-            inflows: [1285000, 1150000, 982000, 864000, 758000, 642000],
-            outflows: [896000, 832000, 761000, 678000, 614000, 554000],
-            netCash: [389000, 318000, 221000, 186000, 144000, 88000],
-            kpiTop: 'RM 1,285,000.00',
-            kpiNet: '+RM 389,000.00'
-        }
+        '30d': emptyChartBucket,
+        'q3': emptyChartBucket,
+        'ytd': emptyChartBucket
     };
 
-    let activeCashFlowTimeframe = '30d';
+    let activeCashFlowTimeframe = 'all';
     let activeChartViewMode = 'grouped'; // 'grouped', 'net', 'line'
     let cashFlowChartInstance = null;
+    window.liveAdminCashFlowDataset = null;
+    window.getAdminCashFlowTimeframe = () => activeCashFlowTimeframe;
+    window.updateAdminCashFlowChartDataset = function (dataset) {
+        window.liveAdminCashFlowDataset = dataset;
+        initOrphanageCashFlowChart();
+    };
 
     function buildChartConfig(timeframeKey, mode) {
-        const dataset = orphanageCashFlowData[timeframeKey];
+        const dataset = window.liveAdminCashFlowDataset || orphanageCashFlowData[timeframeKey] || orphanageCashFlowData['30d'];
         const labels = (window.innerWidth < 768) ? dataset.shortLabels : dataset.labels;
 
-        if (mode === 'grouped') {
+        if (mode !== 'line') {
             return {
                 type: 'bar',
                 data: {
@@ -1224,16 +637,6 @@
                             data: dataset.outflows,
                             backgroundColor: 'rgba(244, 63, 94, 0.78)',
                             borderColor: '#f43f5e',
-                            borderWidth: 1.5,
-                            borderRadius: 6,
-                            barPercentage: 0.8,
-                            categoryPercentage: 0.8
-                        },
-                        {
-                            label: 'Net Cash Flow Surplus',
-                            data: dataset.netCash,
-                            backgroundColor: 'rgba(16, 185, 129, 0.9)',
-                            borderColor: '#10b981',
                             borderWidth: 1.5,
                             borderRadius: 6,
                             barPercentage: 0.8,
@@ -1286,61 +689,6 @@
                     }
                 }
             };
-        } else if (mode === 'net') {
-            return {
-                type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [
-                        {
-                            label: 'Net Cash Flow Surplus (RM)',
-                            data: dataset.netCash,
-                            backgroundColor: [
-                                '#0f766e',
-                                '#0284c7',
-                                '#10b981',
-                                '#8b5cf6',
-                                '#f59e0b',
-                                '#64748b'
-                            ],
-                            borderRadius: 8,
-                            borderWidth: 1.5,
-                            borderColor: '#ffffff'
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    indexAxis: 'y',
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    return ' Net Surplus: RM ' + Number(context.parsed.x).toLocaleString();
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            beginAtZero: true,
-                            grid: { color: '#f1f5f9' },
-                            ticks: {
-                                color: '#64748b',
-                                callback: function(value) {
-                                    return 'RM ' + (value >= 1000 ? (value / 1000).toFixed(0) + 'k' : value);
-                                }
-                            }
-                        },
-                        y: {
-                            grid: { display: false },
-                            ticks: { color: '#1e293b', font: { weight: '700', size: 12 } }
-                        }
-                    }
-                }
-            };
         } else { // line trajectory
             return {
                 type: 'line',
@@ -1364,17 +712,6 @@
                             backgroundColor: 'rgba(244, 63, 94, 0.08)',
                             fill: true,
                             tension: 0.35,
-                            pointRadius: 6,
-                            pointHoverRadius: 8
-                        },
-                        {
-                            label: 'Net Cash Flow',
-                            data: dataset.netCash,
-                            borderColor: '#10b981',
-                            backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                            fill: false,
-                            borderDash: [5, 5],
-                            tension: 0.3,
                             pointRadius: 6,
                             pointHoverRadius: 8
                         }
@@ -1435,23 +772,19 @@
         document.querySelectorAll('.chart-timeframe-btn').forEach(b => b.classList.remove('active'));
         if (btnElement) btnElement.classList.add('active');
 
-        // Update KPI Header Values
-        const dataset = orphanageCashFlowData[timeframeKey];
-        const topEl = document.getElementById('kpi_top_inflow_val');
-        const netEl = document.getElementById('kpi_net_cashflow_val');
-        if (topEl) topEl.textContent = dataset.kpiTop;
-        if (netEl) netEl.textContent = dataset.kpiNet;
-
-        initOrphanageCashFlowChart();
-        showPortalToast('Switched Cash Flow Benchmark to: ' + (btnElement ? btnElement.innerText : timeframeKey), true);
+        if (typeof window.refreshAdminCashFlowView === 'function') {
+            window.refreshAdminCashFlowView(timeframeKey);
+        } else {
+            initOrphanageCashFlowChart();
+        }
+        showPortalToast('Switched Cash Flow View to: ' + (btnElement ? btnElement.innerText : timeframeKey), true);
     }
 
     function switchChartViewMode(mode) {
-        activeChartViewMode = mode;
+        activeChartViewMode = mode === 'line' ? 'line' : 'grouped';
         document.querySelectorAll('.chart-view-btn').forEach(b => b.classList.remove('active'));
-        if (mode === 'grouped') document.getElementById('btn_mode_grouped')?.classList.add('active');
-        if (mode === 'net') document.getElementById('btn_mode_net')?.classList.add('active');
-        if (mode === 'line') document.getElementById('btn_mode_line')?.classList.add('active');
+        if (activeChartViewMode === 'grouped') document.getElementById('btn_mode_grouped')?.classList.add('active');
+        if (activeChartViewMode === 'line') document.getElementById('btn_mode_line')?.classList.add('active');
 
         initOrphanageCashFlowChart();
     }

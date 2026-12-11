@@ -1,10 +1,9 @@
-/* Daily duty state survives local source refreshes and follows other open tabs. */
+/* Daily duty state tracks local dismissals and completions without overriding live DB lists. */
 (function () {
     'use strict';
     const date=new Date();
     const day=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
     const key='hopehaven_duty_'+day;
-    let cards, schedule;
     function state() {
         try { const saved=JSON.parse(localStorage.getItem(key)); if(saved && Array.isArray(saved.dismissed)&&Array.isArray(saved.completed)&&Array.isArray(saved.tasks))return saved; } catch(_) {}
         return {dismissed:[],completed:[],tasks:[]};
@@ -18,12 +17,8 @@
     function render() {
         const cardBox=document.getElementById('duty_cards_container'), list=document.getElementById('routine_schedule_list');
         if(!cardBox||!list)return;
-        const value=state(), escape=window.HopeHavenSync.escape;
-        const mysqlNodes=Array.from(list.querySelectorAll('[data-mysql-routine]'));
-        cardBox.innerHTML=cards;
+        const value=state();
         value.dismissed.forEach(id=>document.getElementById(id)?.remove());
-        list.innerHTML=schedule+value.tasks.map(task=>`<div class="staff-schedule-item upcoming" id="${escape(task.id)}"><div class="sched-time">${escape(task.time)}</div><div class="sched-content"><div class="sched-title">${escape(task.title)}</div><div class="sched-detail">Added by Nurse Mary · Morning Shift</div></div><button class="sched-status-badge pending" data-complete-duty="${escape(task.id)}">Pending</button></div>`).join('');
-        mysqlNodes.forEach(node=>list.appendChild(node));
         value.completed.forEach(id=>{
             const task=document.getElementById(id);if(!task)return;
             task.classList.remove('in-progress','upcoming');task.classList.add('completed');
@@ -42,7 +37,9 @@
     document.addEventListener('DOMContentLoaded',()=>{
         const cardBox=document.getElementById('duty_cards_container'),list=document.getElementById('routine_schedule_list');
         if(!cardBox||!list)return;
-        cards=cardBox.innerHTML;schedule=list.innerHTML;
-        render();window.HopeHavenSync.subscribe(key,render);
+        render();
+        document.addEventListener('care-data-loaded', render);
+        document.addEventListener('mysql-staff-volunteer-loaded', render);
+        window.HopeHavenSync.subscribe(key,render);
     });
 })();

@@ -1,0 +1,98 @@
+/*!
+ * From Uiverse.io by krlozCJ - https://uiverse.io/krlozCJ/blue-dodo-17
+ * MIT License, Copyright (c) krlozCJ (Carlos Juárez)
+ */
+
+:root,
+.care-workspace,
+.care-workspace[data-portal-role="admin"] {
+    --hh-upload-bg: var(--role-accent, #d9efad);
+    --hh-upload-fg: var(--role-ink, #364f34);
+    --hh-upload-shadow: #adc97e;
+}
+
+.care-workspace[data-portal-role="director"] {
+    --hh-upload-bg: var(--role-accent, #d7cdf5);
+    --hh-upload-fg: var(--role-ink, #625086);
+    --hh-upload-shadow: #b4a4df;
+}
+
+.care-workspace[data-portal-role="staff"] {
+    --hh-upload-bg: var(--role-accent, #f2d2ad);
+    --hh-upload-fg: var(--role-ink, #885631);
+    --hh-upload-shadow: #d6ab7c;
+}
+
+.hh-upload-btn,
+.care-workspace .hh-upload-btn,
+.care-workspace .child-photo-copy > .hh-upload-btn,
+#profiles_grid .card-top-info label.hh-upload-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: fit-content;
+    border: none;
+    outline: none;
+    background-color: var(--hh-upload-bg);
+    padding: 10px 18px 10px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--hh-upload-fg);
+    border-radius: 5px;
+    cursor: pointer;
+    user-select: none;
+    text-decoration: none;
+    margin-bottom: 5px;
+    transition: all ease 0.1s;
+    box-shadow: 0px 5px 0px 0px var(--hh-upload-shadow);
+}
+
+.hh-upload-btn:active,
+.care-workspace .hh-upload-btn:active,
+.care-workspace .child-photo-picker:active .hh-upload-btn,
+#profiles_grid .card-top-info label.hh-upload-btn:active {
+    transform: translateY(5px);
+    box-shadow: 0px 0px 0px 0px var(--hh-upload-shadow);
+}
+
+.hh-upload-btn:focus-visible,
+.hh-upload-btn:focus-within,
+.care-workspace .hh-upload-btn:focus-visible,
+.care-workspace .hh-upload-btn:focus-within {
+    outline: 2px solid var(--hh-upload-shadow);
+    outline-offset: 2px;
+}
+
+.hh-upload-btn.hh-upload-btn-sm,
+.care-workspace .hh-upload-btn.hh-upload-btn-sm,
+#profiles_grid .card-top-info label.hh-upload-btn.hh-upload-btn-sm {
+    flex: 0 0 auto;
+    padding: 7px 12px 7px 8px;
+    font-size: 11px !important;
+    line-height: 1.2;
+    gap: 6px;
+}
+
+.care-workspace .child-photo-copy > .hh-upload-btn {
+    justify-self: start;
+    color: var(--hh-upload-fg);
+}
+
+.hh-upload-btn i {
+    color: currentColor;
+}
+
+.hh-upload-input-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

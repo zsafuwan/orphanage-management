@@ -269,11 +269,11 @@
     }
     const store = {
         keys, categories,
-        getItems() { return read(keys.items, DEFAULT_WARD_ITEMS); },
+        getItems() { return read(keys.items, []); },
         saveItems(items) { write(keys.items, items); },
-        getRequisitions() { return read(keys.requests, DEFAULT_REQUISITIONS); },
+        getRequisitions() { return read(keys.requests, []); },
         saveRequisitions(requests) { write(keys.requests, requests); },
-        getDispensations() { return read(keys.dispensations, DEFAULT_DISPENSATIONS); },
+        getDispensations() { return read(keys.dispensations, []); },
         saveDispensations(records) { write(keys.dispensations, records); },
         findItem(name, location) {
             return this.getItems().find(item => (normalize(item.name) === normalize(name) || normalize(item.id) === normalize(name))
@@ -288,7 +288,7 @@
             const item = {id: window.HopeHavenSync.nextId(items, 'WINV'), name, location,
                 category: data.category, unit: required(data.unit, 'Unit'),
                 onHand: quantity(data.onHand), minThreshold: quantity(data.minThreshold),
-                expiry: text(data.expiry), batchNo: text(data.batchNo), updatedBy: 'Nurse Mary', updatedAt: new Date().toISOString()};
+                expiry: text(data.expiry), batchNo: text(data.batchNo), updatedBy: document.body?.dataset?.portalUserName || 'Staff', updatedAt: new Date().toISOString()};
             items.unshift(item);
             this.saveItems(items);
             return item;
@@ -298,7 +298,7 @@
             const item = items.find(item => item.id === id);
             if (!item) throw new Error('This stock item no longer exists.');
             item.onHand = quantity(value);
-            item.updatedBy = 'Nurse Mary';
+            item.updatedBy = document.body?.dataset?.portalUserName || 'Staff';
             item.updatedAt = new Date().toISOString();
             item.countReason = required(reason, 'Reason');
             this.saveItems(items);
@@ -315,7 +315,7 @@
                 item: item?.name || name, itemId: item?.id || null, unit: item?.unit || 'units',
                 qty: quantity(data.qty, 1), category: data.category, destination,
                 priority: data.priority, notes: text(data.notes) || 'Routine stock request',
-                requestedBy: text(data.requestedBy) || 'Nurse Mary',
+                requestedBy: text(data.requestedBy) || document.body?.dataset?.portalUserName || 'Staff',
                 status: 'Pending', statusLabel: 'Awaiting Director Approval',
                 time: new Date().toLocaleString('en-MY'), createdAt: new Date().toISOString()};
             requests.unshift(request);
@@ -332,7 +332,7 @@
             request.status = decision;
             request.statusLabel = decision === 'Approved' ? 'Approved by Director' : 'Returned by Director';
             request.directorRemarks = text(remarks);
-            request.reviewedBy = 'Sister Sarah';
+            request.reviewedBy = document.body?.dataset?.portalUserName || 'Director';
             request.reviewedAt = new Date().toISOString();
             this.saveRequisitions(requests);
             return request;

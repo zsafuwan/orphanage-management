@@ -86,6 +86,7 @@
     };
 
     const db = window.HopeHavenMysqlDatabase = {
+        loaded: false,
         data: {
             staff: [],
             volunteer: [],
@@ -103,6 +104,7 @@
         async refresh() {
             const snapshot = await api('/staff-volunteer-data');
             db.data = Object.assign({}, db.data, snapshot);
+            db.loaded = true;
             renderAll();
             document.dispatchEvent(new CustomEvent('mysql-staff-volunteer-loaded', {detail: db.data}));
             return db.data;
@@ -113,12 +115,13 @@
         const sqs = (db.data['staff-qualification'] || []).filter(sq => Number(sq.Staff_Id) === Number(staffId));
         return sqs.map(sq => {
             const q = (db.data.qualification || []).find(item => Number(item.Qualification_id) === Number(sq.Qualification_Id));
+            if (q && (q.Is_Resume || q.Resume_Name)) return null;
             return {
                 id: sq.Staff_Qualification_Id,
                 name: q ? q.Qualification_name : 'Certified Qualification',
                 year: sq.Year_Obtained || new Date().getFullYear()
             };
-        });
+        }).filter(Boolean);
     }
 
     function getPersonTrainings(staffId, volunteerId) {
@@ -170,8 +173,27 @@
     }
 
     function getOrphanages() {
-        const list = window.HopeHavenSqlsrvWelfare?.data?.orphanage;
-        return Array.isArray(list) && list.length > 0 ? list : DEFAULT_ORPHANAGES;
+        const sqlList = window.HopeHavenSqlsrvWelfare?.data?.orphanage;
+        const careList = window.HopeHavenDatabase?.data?.orphanage;
+        const raw = (Array.isArray(sqlList) && sqlList.length > 0)
+            ? sqlList
+            : (Array.isArray(careList) ? careList : []);
+
+        return raw.map(h => ({
+            Orphanage_Id: Number(h.Orphanage_Id ?? h.orphanage_id ?? 0),
+            Name: h.Orphanage_Name || h.Name || h.name || '',
+            Address: h.Orphanage_Address || h.Address || h.address || ''
+        })).filter(h => h.Orphanage_Id > 0 && h.Name);
+    }
+
+    function getRegisteredOrphanageCount(staffList = db.data.staff || []) {
+        const homesCount = getOrphanages().length;
+        if (homesCount > 0) return homesCount;
+        return new Set(
+            staffList
+                .map(s => s.Orphanage_Id)
+                .filter(v => v !== null && v !== undefined && v !== '')
+        ).size;
     }
 
     function getOrphanageById(orphanageId) {
@@ -194,26 +216,68 @@
 
     function getDirectors() {
         const users = window.HopeHavenSqlsrvWelfare?.data?.user || [];
+        const notifs = window.HopeHavenSqlsrvWelfare?.data?.notification || [];
         const homes = getOrphanages();
+        const fallbackHomeId = Number(homes[0]?.Orphanage_Id || 0);
         const directors = users
             .filter(u => String(u.Role || '').toLowerCase() === 'director')
             .map(u => {
                 let orphId = u.Orphanage_Id != null ? Number(u.Orphanage_Id) : null;
-                if (!orphId && u.Orphanage_Name) {
-                    const matched = homes.find(h => String(u.Orphanage_Name).toLowerCase().includes(String(h.Name).toLowerCase()));
+                let orphName = u.Orphanage_Name ? String(u.Orphanage_Name).trim() : '';
+                if (!orphName) {
+                    const nRow = notifs.find(n => Number(n.User_Id) === Number(u.User_Id) && /Orphanage:\s*/i.test(String(n.Message || '')));
+                    const m = nRow ? String(nRow.Message).match(/Orphanage:\s*(.+)$/i) : null;
+                    if (m) orphName = m[1].replace(/\s*\([^)]*\)\s*$/, '').trim();
+                }
+                if (!orphId && orphName) {
+                    const matched = homes.find(h => orphName.toLowerCase().includes(String(h.Name).toLowerCase()) || String(h.Name).toLowerCase().includes(orphName.toLowerCase()));
                     if (matched) orphId = Number(matched.Orphanage_Id);
                 }
+                const resolvedId = orphId || fallbackHomeId;
                 return {
                     ...u,
-                    Orphanage_Id: orphId || 1,
-                    Orphanage_Name: u.Orphanage_Name || getOrphanageById(orphId || 1)?.Name || 'HopeHaven Orphanage'
+                    Orphanage_Id: resolvedId,
+                    Orphanage_Name: orphName || getOrphanageById(resolvedId)?.Name || 'Unassigned Orphanage'
                 };
             });
-        return directors.length > 0 ? directors : DEFAULT_DIRECTORS;
+        return directors;
     }
 
     function getActiveDirector() {
         const directors = getDirectors();
+        const dsOrphId = Number(document.body?.dataset?.portalOrphanageId || 0);
+        const dsOrphName = (document.body?.dataset?.portalOrphanageName || '').trim();
+        if (directors.length === 0) {
+            const firstHome = getOrphanages()[0];
+            const fallbackId = dsOrphId || (firstHome ? Number(firstHome.Orphanage_Id) : 0);
+            return {
+                User_Id: Number(document.body?.dataset?.portalUserId || 0),
+                Username: document.body?.dataset?.portalUserName || 'Director',
+                Role: document.body?.dataset?.portalUserRole || 'Director',
+                Orphanage_Id: fallbackId,
+                Orphanage_Name: dsOrphName || (firstHome ? firstHome.Name : 'HopeHaven Orphanage')
+            };
+        }
+        if (document.body?.dataset?.portalRole === 'director') {
+            const loggedUserId = Number(document.body?.dataset?.portalUserId || 0);
+            let matchedDir = loggedUserId > 0 ? directors.find(d => Number(d.User_Id) === loggedUserId) : null;
+            if (!matchedDir) {
+                const loggedName = (document.body?.dataset?.portalUserName || '').trim().toLowerCase();
+                if (loggedName) {
+                    matchedDir = directors.find(d => String(d.Username || '').replace(/\s*\([^)]+\)\s*$/, '').trim().toLowerCase() === loggedName);
+                }
+            }
+            if (matchedDir) {
+                if (dsOrphId > 0) {
+                    return {
+                        ...matchedDir,
+                        Orphanage_Id: dsOrphId,
+                        Orphanage_Name: dsOrphName || matchedDir.Orphanage_Name
+                    };
+                }
+                return matchedDir;
+            }
+        }
         let savedId = null;
         try {
             savedId = localStorage.getItem(DIR_CTX_KEY);
@@ -296,10 +360,14 @@
 
         const dirCtxSelect = document.getElementById('active_director_context_select');
         if (dirCtxSelect) {
-            dirCtxSelect.innerHTML = directors.map(d =>
+            const loggedUserId = Number(document.body?.dataset?.portalUserId || 0);
+            const isSignedInDirector = getPortalRole() === 'director' && loggedUserId > 0;
+            const visibleDirectors = isSignedInDirector ? [activeDir] : directors;
+            dirCtxSelect.innerHTML = visibleDirectors.map(d =>
                 `<option value="${esc(d.User_Id)}">${esc(d.Username)} · ${esc(getOrphanageLabel(d.Orphanage_Id))}</option>`
             ).join('');
             dirCtxSelect.value = String(activeDir.User_Id);
+            dirCtxSelect.disabled = isSignedInDirector;
         }
     }
 
@@ -378,16 +446,12 @@
                 staffSub.textContent = portalRole === 'staff'
                     ? `At ${getOrphanageLabel(activeStaffOrphId)}`
                     : (adminFilter === 'all'
-                        ? `Categorized across ${homes.length} orphanages`
+                        ? `Registered across ${getRegisteredOrphanageCount(staffList)} orphanages`
                         : `Filtered: ${getOrphanageLabel(adminFilter)}`);
             }
-            if (volList.length > 0) {
-                metricCards[1].querySelector('.metric-val').textContent = `${volList.length} Active`;
-            }
-            if (attendanceList.length > 0) {
-                const totalHrs = attendanceList.reduce((sum, item) => sum + parseAttendanceHours(item.Activity), 0);
-                metricCards[2].querySelector('.metric-val').textContent = `${Number.isInteger(totalHrs) ? totalHrs : totalHrs.toFixed(1)} hrs`;
-            }
+            metricCards[1].querySelector('.metric-val').textContent = `${volList.length} Active`;
+            const totalHrs = attendanceList.reduce((sum, item) => sum + parseAttendanceHours(item.Activity), 0);
+            metricCards[2].querySelector('.metric-val').textContent = `${Number.isInteger(totalHrs) ? totalHrs : totalHrs.toFixed(1)} hrs`;
             const totalCreds = scopedQuals.length + scopedTrainings.length;
             metricCards[3].querySelector('.metric-val').textContent = `${totalCreds} Active`;
             metricCards[3].querySelector('.metric-sub').textContent = 'Verified qualifications & trainings';
@@ -395,17 +459,19 @@
 
         // Populate Volunteer Select in Modal 2 (#modal_volunteer_hours)
         const volSelect = document.getElementById('vol_name_select');
-        if (volSelect && volList.length > 0) {
+        if (volSelect) {
             const currentVal = volSelect.value;
-            volSelect.innerHTML = volList.map(v =>
-                `<option value="${esc(v.Volunteer_Id)}" data-name="${esc(v.Name)}">${esc(v.Name)}${v.Email ? ' (' + esc(v.Email) + ')' : ''}</option>`
-            ).join('');
+            volSelect.innerHTML = volList.length > 0
+                ? volList.map(v =>
+                    `<option value="${esc(v.Volunteer_Id)}" data-name="${esc(v.Name)}">${esc(v.Name)}${v.Email ? ' (' + esc(v.Email) + ')' : ''}</option>`
+                ).join('')
+                : '<option value="">No volunteers registered yet</option>';
             if ([...volSelect.options].some(o => o.value === currentVal)) volSelect.value = currentVal;
         }
 
         // Populate Staff/Volunteer Select in Modal 3 (#modal_assign_shift) scoped by orphanage
         const shiftSelect = document.querySelector('#modal_assign_shift select');
-        if (shiftSelect && (scopedStaff.length > 0 || volList.length > 0)) {
+        if (shiftSelect) {
             const currentVal = shiftSelect.value;
             const staffOpts = scopedStaff.map(s =>
                 `<option value="staff:${esc(s.Staff_Id)}" data-name="${esc(s.Name)}">${esc(s.Name)} (Staff · ${esc(getOrphanageById(s.Orphanage_Id)?.Name || 'Unassigned')})</option>`
@@ -413,7 +479,10 @@
             const volOpts = volList.map(v =>
                 `<option value="volunteer:${esc(v.Volunteer_Id)}" data-name="${esc(v.Name)}">${esc(v.Name)} (Volunteer)</option>`
             );
-            shiftSelect.innerHTML = [...staffOpts, ...volOpts].join('');
+            const allOpts = [...staffOpts, ...volOpts];
+            shiftSelect.innerHTML = allOpts.length > 0
+                ? allOpts.join('')
+                : '<option value="">No personnel registered yet</option>';
             if ([...shiftSelect.options].some(o => o.value === currentVal)) shiftSelect.value = currentVal;
         }
 
@@ -422,9 +491,13 @@
             const trainings = getPersonTrainings(s.Staff_Id, null);
             const duties = getStaffDuties(s.Staff_Id);
             const photo = monogramAvatar(s.Name, idx);
-            const credLabel = quals[0]?.name || trainings[0]?.name || 'Verified Staff Record';
+            const hasResume = Boolean(s.Has_Resume && s.Resume_Url);
+            const credHtml = hasResume
+                ? `<a href="${esc(s.Resume_Url)}" target="_blank" rel="noopener" style="color: #059669; font-weight: 700; text-decoration: underline;"><i class="fas fa-file-alt"></i> ${esc(s.Resume_Name || 'View CV / Resume')}</a>`
+                : esc(quals[0]?.name || trainings[0]?.name || 'No CV / Resume uploaded');
             const orphLabel = getOrphanageLabel(s.Orphanage_Id);
             const tags = [
+                ...(hasResume ? ['CV / Resume Uploaded'] : []),
                 ...quals.map(q => q.name),
                 ...trainings.map(t => t.name),
                 ...duties.map(d => d.name)
@@ -438,7 +511,7 @@
                             <div class="card-top-info">
                                 <img src="${photo}" class="avatar-large" alt="${esc(s.Name)}">
                                 <div style="text-align: right;">
-                                    <div style="margin-top: 4px;"><span class="badge badge-success">Cleared</span></div>
+                                    <div style="margin-top: 4px;"><span class="badge badge-success">${hasResume ? 'CV Uploaded' : 'Active'}</span></div>
                                 </div>
                             </div>
                             <div class="profile-name">${esc(s.Name)}</div>
@@ -458,7 +531,7 @@
                                 </div>
                                 <div class="info-row">
                                     <span class="info-row-label"><i class="fas fa-certificate"></i> Credential:</span>
-                                    <span class="info-row-val" style="color: #10b981;">${esc(credLabel)}</span>
+                                    <span class="info-row-val" style="color: ${hasResume ? '#059669' : '#64748b'};">${credHtml}</span>
                                 </div>
                             </div>
                         </div>
@@ -592,9 +665,13 @@
                 ));
             }
 
-            if (sections.length > 0) {
-                directoryContainer.innerHTML = sections.join('');
-                directoryContainer.querySelectorAll('.child-profile-card').forEach(enhanceCollapsibleCard);
+            if (db.loaded) {
+                if (sections.length > 0) {
+                    directoryContainer.innerHTML = sections.join('');
+                    directoryContainer.querySelectorAll('.child-profile-card').forEach(enhanceCollapsibleCard);
+                } else {
+                    directoryContainer.innerHTML = '<div class="portal-card" style="padding: 32px; text-align: center; color: #64748b;">No staff or volunteers registered yet.</div>';
+                }
             }
 
             const dirTabBtn = document.querySelector('.tab-btn[data-tab="tab_directory"]');
@@ -603,13 +680,39 @@
             }
         }
 
-        // Tab 2: Credentials, Qualifications & Trainings Table (Scoped)
+        // Tab 2: Credentials, CV / Resumes, Qualifications & Trainings Table (Scoped)
         if (credentialsTbody) {
             const rows = [];
+
+            scopedStaff.forEach(staff => {
+                if (!staff.Has_Resume || !staff.Resume_Url) return;
+                const orphName = getOrphanageLabel(staff.Orphanage_Id);
+                const uploadedDate = String(staff.Resume_Uploaded_At || today()).slice(0, 10);
+                rows.push(`
+                    <tr>
+                        <td>
+                            <strong>${esc(staff.Name)}</strong> (Staff)
+                            <div style="margin-top:4px;"><span class="orphanage-pill">${esc(orphName)}</span></div>
+                        </td>
+                        <td>
+                            <strong>CV / Resume:</strong> ${esc(staff.Resume_Name || 'Resume')}
+                            <div style="margin-top:4px; display:flex; gap:8px; flex-wrap:wrap;">
+                                <a href="${esc(staff.Resume_Url)}" target="_blank" rel="noopener" class="badge badge-success" style="text-decoration:none;"><i class="fas fa-eye"></i> View</a>
+                                <a href="${esc(staff.Resume_Download_Url || staff.Resume_Url)}" class="badge badge-secondary" style="text-decoration:none;"><i class="fas fa-download"></i> Download</a>
+                            </div>
+                        </td>
+                        <td>Staff Profile Upload</td>
+                        <td style="font-family: monospace;">${esc(uploadedDate)}</td>
+                        <td style="font-family: monospace;">—</td>
+                        <td><span class="badge badge-success">Uploaded</span></td>
+                    </tr>
+                `);
+            });
 
             scopedQuals.forEach(sq => {
                 const staff = scopedStaff.find(s => Number(s.Staff_Id) === Number(sq.Staff_Id));
                 const qual = (db.data.qualification || []).find(q => Number(q.Qualification_id) === Number(sq.Qualification_Id));
+                if (qual && (qual.Is_Resume || qual.Resume_Name)) return;
                 const year = sq.Year_Obtained || new Date().getFullYear();
                 const orphName = staff ? getOrphanageLabel(staff.Orphanage_Id) : 'Assigned Orphanage';
                 rows.push(`
@@ -733,22 +836,24 @@
         }
 
         // Tab 4: Volunteer Attendance Log
-        if (attendanceTbody && attendanceList.length > 0) {
-            attendanceTbody.innerHTML = attendanceList.map(att => {
-                const vol = volList.find(v => Number(v.Volunteer_Id) === Number(att.Volunteer_Id));
-                const ev = att.Event_Id ? eventList.find(e => Number(e.Event_ID) === Number(att.Event_Id)) : null;
-                const parsed = parseAttendanceParts(att.Activity);
-                return `
-                    <tr>
-                        <td><strong>${esc(vol ? vol.Name : 'Volunteer #' + (att.Volunteer_Id || 1))}</strong></td>
-                        <td>${esc(parsed.title)}${ev ? ` <span class="badge badge-secondary">${esc(ev.Title)}</span>` : ''}</td>
-                        <td style="font-size: 12px; color: #64748b;">${esc(att.Attendance_Date || today())}</td>
-                        <td><span class="badge badge-success" style="font-weight: 800;">${esc(parsed.hours)} hrs</span></td>
-                        <td>${esc(parsed.supervisor)}</td>
-                        <td style="font-style: italic; font-size: 12px; color: #64748b;">"Verified attendance record."</td>
-                    </tr>
-                `;
-            }).join('');
+        if (attendanceTbody) {
+            attendanceTbody.innerHTML = attendanceList.length > 0
+                ? attendanceList.map(att => {
+                    const vol = volList.find(v => Number(v.Volunteer_Id) === Number(att.Volunteer_Id));
+                    const ev = att.Event_Id ? eventList.find(e => Number(e.Event_ID) === Number(att.Event_Id)) : null;
+                    const parsed = parseAttendanceParts(att.Activity);
+                    return `
+                        <tr>
+                            <td><strong>${esc(vol ? vol.Name : 'Volunteer #' + (att.Volunteer_Id || 1))}</strong></td>
+                            <td>${esc(parsed.title)}${ev ? ` <span class="badge badge-secondary">${esc(ev.Title)}</span>` : ''}</td>
+                            <td style="font-size: 12px; color: #64748b;">${esc(att.Attendance_Date || today())}</td>
+                            <td><span class="badge badge-success" style="font-weight: 800;">${esc(parsed.hours)} hrs</span></td>
+                            <td>${esc(parsed.supervisor)}</td>
+                            <td style="font-style: italic; font-size: 12px; color: #64748b;">"Verified attendance record."</td>
+                        </tr>
+                    `;
+                }).join('')
+                : '<tr><td colspan="6" style="text-align:center; padding: 24px; color: #64748b;">No volunteer attendance logged yet.</td></tr>';
         }
     }
 
@@ -760,7 +865,7 @@
         syncScopeControls();
 
         const activeDir = getActiveDirector();
-        const activeOrphId = Number(activeDir.Orphanage_Id || 1);
+        const activeOrphId = Number(activeDir.Orphanage_Id || 0);
         const activeOrphLabel = getOrphanageLabel(activeOrphId);
 
         const scopeSummary = document.getElementById('director_scope_summary');
@@ -769,7 +874,7 @@
         }
 
         const staffList = db.data.staff || [];
-        const scopedStaff = staffList.filter(s => Number(s.Orphanage_Id) === activeOrphId);
+        const scopedStaff = activeOrphId > 0 ? staffList.filter(s => Number(s.Orphanage_Id) === activeOrphId) : [];
         const scopedStaffIds = new Set(scopedStaff.map(s => Number(s.Staff_Id)));
         const volList = db.data.volunteer || [];
         const dutyAssignList = (db.data['duty-assignment'] || []).filter(da => scopedStaffIds.has(Number(da.Staff_Id)));
@@ -777,11 +882,11 @@
         const kpiVals = document.querySelectorAll('.dir-staff-kpi-card .dir-staff-kpi-val');
         if (kpiVals.length >= 4) {
             const clearedCount = scopedStaff.filter(s =>
-                getStaffQualifications(s.Staff_Id).length > 0 || getPersonTrainings(s.Staff_Id, null).length > 0
+                s.Has_Resume || getStaffQualifications(s.Staff_Id).length > 0 || getPersonTrainings(s.Staff_Id, null).length > 0
             ).length;
             const clearedPct = scopedStaff.length > 0 ? Math.round((clearedCount / scopedStaff.length) * 100) : 0;
             kpiVals[0].textContent = `${scopedStaff.length} Caregivers`;
-            if (volList.length > 0) kpiVals[1].textContent = `${volList.length} Active`;
+            kpiVals[1].textContent = `${volList.length} Active`;
             kpiVals[2].textContent = `${clearedPct}% Cleared`;
             kpiVals[3].textContent = `${dutyAssignList.length || scopedStaff.length} On Duty`;
         }
@@ -800,8 +905,14 @@
                     const quals = getStaffQualifications(s.Staff_Id);
                     const trainings = getPersonTrainings(s.Staff_Id, null);
                     const duties = getStaffDuties(s.Staff_Id);
-                    const certName = quals[0]?.name || trainings[0]?.name || 'Pediatric CPR & Child Safe';
-                    const certSub = quals[0] ? `Obtained ${quals[0].year}` : (trainings[0] ? `${trainings[0].status} (${trainings[0].completionDate})` : 'Valid Accreditation');
+                    const hasResume = Boolean(s.Has_Resume && s.Resume_Url);
+                    const certHtml = hasResume
+                        ? `<a href="${esc(s.Resume_Url)}" target="_blank" rel="noopener" style="color:#059669; font-weight:700; text-decoration:underline;"><i class="fas fa-file-alt"></i> ${esc(s.Resume_Name || 'View CV / Resume')}</a><br><span style="font-size: 11px; color: #10b981; font-weight: 700;">Uploaded ${esc(String(s.Resume_Uploaded_At || today()).slice(0, 10))}</span>`
+                        : (quals[0]
+                            ? `${esc(quals[0].name)}<br><span style="font-size: 11px; color: #10b981; font-weight: 700;">Obtained ${esc(quals[0].year)}</span>`
+                            : (trainings[0]
+                                ? `${esc(trainings[0].name)}<br><span style="font-size: 11px; color: #10b981; font-weight: 700;">${esc(trainings[0].status)} (${esc(trainings[0].completionDate)})</span>`
+                                : '<span style="color:#64748b;">No CV / Resume uploaded</span>'));
                     const shiftText = duties[0] ? `On Duty · ${duties[0].name}` : 'On Duty · Day Shift';
 
                     return `
@@ -819,11 +930,11 @@
                                 <span class="orphanage-pill">${esc(activeOrphLabel)}</span>
                                 <div style="margin-top: 4px; font-size: 12px; color: #334155;">${esc(s.Position || 'Lead Clinical Caregiver')}</div>
                             </td>
-                            <td><span class="vetted-badge"><i class="fas fa-shield-check"></i> PDRM Vetted (${new Date().getFullYear()})</span></td>
-                            <td>${esc(certName)}<br><span style="font-size: 11px; color: #10b981; font-weight: 700;">${esc(certSub)}</span></td>
+                            <td><span class="vetted-badge"><i class="fas fa-shield-check"></i> ${hasResume || quals.length > 0 || trainings.length > 0 ? 'Verified' : 'Active Staff'} (${new Date().getFullYear()})</span></td>
+                            <td>${certHtml}</td>
                             <td><span class="status-pill" style="background:#ecfdf5; color:#047857; font-size:11px; font-weight:700;">${esc(shiftText)}</span></td>
                             <td style="text-align: right;">
-                                <button type="button" class="btn-director-review" data-staff-id="${esc(s.Staff_Id)}" onclick="openStaffDossier('${esc(s.Name).replace(/'/g, "\\'")}', '${esc(s.Position || 'Caregiver').replace(/'/g, "\\'")}', '${esc(av)}')">
+                                <button type="button" class="btn-director-review" data-staff-id="${esc(s.Staff_Id)}" onclick="openStaffDossier('${esc(s.Name).replace(/'/g, "\\'")}', '${esc(s.Position || 'Caregiver').replace(/'/g, "\\'")}', '${esc(av)}', ${Number(s.Staff_Id)})">
                                     <i class="fas fa-file-shield"></i> PDF
                                 </button>
                             </td>
@@ -835,31 +946,33 @@
 
         // Table 2: Active Volunteer Corps
         const volTbody = tables[1]?.querySelector('tbody');
-        if (volTbody && volList.length > 0) {
+        if (volTbody) {
             const headSpan = tables[1].closest('.dir-staff-table-card')?.querySelector('.director-card-head span:last-child');
             if (headSpan) {
-                headSpan.textContent = `${volList.length} Active Volunteers in Q4 ${new Date().getFullYear()}`;
+                headSpan.textContent = `${volList.length} Active Volunteers`;
             }
-            volTbody.innerHTML = volList.map(v => {
-                const attendances = getVolunteerAttendances(v.Volunteer_Id);
-                const events = getVolunteerEvents(v.Volunteer_Id);
-                const totalHrs = attendances.reduce((sum, a) => sum + parseAttendanceHours(a.Activity), 0);
-                const latestAct = attendances[0] ? parseAttendanceParts(attendances[0].Activity).title : (events[0]?.title || 'Community Support & Tutoring');
-                return `
-                    <tr>
-                        <td><strong>${esc(v.Name)}</strong><br><span style="font-size: 11px; color: #64748b;">${esc(v.Email || v.Contact_Number || 'Registered Volunteer')}</span></td>
-                        <td>${esc(v.Contact_Number || 'Community Volunteer')}</td>
-                        <td>${esc(latestAct)}</td>
-                        <td><strong style="color: #4f46e5;">${Number.isInteger(totalHrs) ? totalHrs : totalHrs.toFixed(1)} Hours</strong></td>
-                        <td>
-                            ${attendances.length > 0
-                                ? '<span class="status-pill" style="background:#ecfdf5; color:#047857; font-size:11px; font-weight:700;"><i class="fas fa-check-circle"></i> Hours Approved</span>'
-                                : `<button type="button" class="btn-director-review" onclick="approveVolunteerHours('${esc(v.Name).replace(/'/g, "\\'")}', 4, this)"><i class="fas fa-check"></i> Approve 4h</button>`
-                            }
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+            volTbody.innerHTML = volList.length > 0
+                ? volList.map(v => {
+                    const attendances = getVolunteerAttendances(v.Volunteer_Id);
+                    const events = getVolunteerEvents(v.Volunteer_Id);
+                    const totalHrs = attendances.reduce((sum, a) => sum + parseAttendanceHours(a.Activity), 0);
+                    const latestAct = attendances[0] ? parseAttendanceParts(attendances[0].Activity).title : (events[0]?.title || 'Community Support & Tutoring');
+                    return `
+                        <tr>
+                            <td><strong>${esc(v.Name)}</strong><br><span style="font-size: 11px; color: #64748b;">${esc(v.Email || v.Contact_Number || 'Registered Volunteer')}</span></td>
+                            <td>${esc(v.Contact_Number || 'Community Volunteer')}</td>
+                            <td>${esc(latestAct)}</td>
+                            <td><strong style="color: #4f46e5;">${Number.isInteger(totalHrs) ? totalHrs : totalHrs.toFixed(1)} Hours</strong></td>
+                            <td>
+                                ${attendances.length > 0
+                                    ? '<span class="status-pill" style="background:#ecfdf5; color:#047857; font-size:11px; font-weight:700;"><i class="fas fa-check-circle"></i> Hours Approved</span>'
+                                    : `<button type="button" class="btn-director-review" onclick="approveVolunteerHours('${esc(v.Name).replace(/'/g, "\\'")}', 4, this)"><i class="fas fa-check"></i> Approve 4h</button>`
+                                }
+                            </td>
+                        </tr>
+                    `;
+                }).join('')
+                : '<tr><td colspan="5" style="text-align:center; padding: 28px; color: #64748b;">No community volunteers registered in MySQL yet.</td></tr>';
         }
     }
 
@@ -871,9 +984,9 @@
         syncScopeControls();
 
         const activeDir = getActiveDirector();
-        const activeOrphId = Number(activeDir.Orphanage_Id || 1);
+        const activeOrphId = Number(activeDir.Orphanage_Id || 0);
         const activeOrphLabel = getOrphanageLabel(activeOrphId);
-        const dirDisplayName = String(activeDir.Username || 'Sister Sarah').replace(/\s*\([^)]+\)\s*$/, '').trim();
+        const dirDisplayName = String(activeDir.Username || document.body?.dataset?.portalUserName || 'Director').replace(/\s*\([^)]+\)\s*$/, '').trim();
 
         const orphIdInput = document.getElementById('staff_orphanage_id');
         const orphNameInput = document.getElementById('staff_orphanage_name');
@@ -892,20 +1005,26 @@
         if (previewAuthBy) previewAuthBy.textContent = `Authorized by: ${dirDisplayName}`;
 
         const staffList = db.data.staff || [];
-        const scopedStaff = staffList.filter(s => Number(s.Orphanage_Id) === activeOrphId);
+        const scopedStaff = activeOrphId ? staffList.filter(s => Number(s.Orphanage_Id) === activeOrphId) : staffList;
         const maxId = staffList.reduce((max, s) => Math.max(max, Number(s.Staff_Id) || 0), 0);
         const nextCode = staffCode(maxId + 1);
+        const clearedCount = scopedStaff.filter(s =>
+            s.Has_Resume || getStaffQualifications(s.Staff_Id).length > 0 || getPersonTrainings(s.Staff_Id, null).length > 0
+        ).length;
+        const clearedPct = scopedStaff.length > 0 ? Math.round((clearedCount / scopedStaff.length) * 100) : 0;
 
         const metricVals = document.querySelectorAll('.dir-reg-metric-card .dir-reg-metric-val');
-        if (metricVals.length >= 2) {
+        if (metricVals.length >= 4) {
             metricVals[0].textContent = `${scopedStaff.length} Caregivers`;
-            if (staffList.length > 0) metricVals[1].textContent = nextCode;
+            metricVals[1].textContent = nextCode;
+            metricVals[2].textContent = `${clearedPct}% Cleared`;
+            metricVals[3].textContent = `${getRegisteredOrphanageCount(staffList)} Homes`;
         }
 
         const staffIdInput = document.getElementById('staff_id_input');
         const previewId = document.getElementById('preview_id');
-        if (staffIdInput && staffList.length > 0) staffIdInput.value = nextCode;
-        if (previewId && staffList.length > 0) previewId.textContent = nextCode;
+        if (staffIdInput) staffIdInput.value = nextCode;
+        if (previewId) previewId.textContent = nextCode;
 
         recentList.innerHTML = scopedStaff.length > 0
             ? scopedStaff.map((s, idx) => {
@@ -1009,63 +1128,73 @@
         const dutyList = db.data.duty || [];
         const dutyAssignList = db.data['duty-assignment'] || [];
 
-        // Admin Dashboard subsystem meta count
+        // Admin Dashboard subsystem meta count (registered staff only across all orphanages)
         const staffMeta = document.querySelector('.subsystem-admin-card.s-staff .s-meta');
-        if (staffMeta && (staffList.length > 0 || volList.length > 0)) {
-            staffMeta.innerHTML = `<i class="fas fa-user-clock"></i> ${staffList.length + volList.length} Staff & Volunteers`;
+        if (staffMeta && db.loaded) {
+            const staffCount = staffList.length;
+            const orphanageCount = getRegisteredOrphanageCount(staffList);
+            staffMeta.innerHTML = orphanageCount > 0
+                ? `<i class="fas fa-user-clock"></i> ${staffCount} Registered Staff · ${orphanageCount} ${orphanageCount === 1 ? 'Orphanage' : 'Orphanages'}`
+                : `<i class="fas fa-user-clock"></i> ${staffCount} Registered Staff`;
         }
 
         // Staff Duty Dashboard Active Volunteers KPI card
+        const attendanceList = db.data['volunteer-attendance'] || [];
         document.querySelectorAll('.kpi-card').forEach(card => {
             const label = card.querySelector('.kpi-label')?.textContent.trim();
-            if (label === 'Active Volunteers' && volList.length > 0) {
+            if (label === 'Active Volunteers') {
                 const valNode = card.querySelector('.kpi-value');
+                const pillNode = card.querySelector('.kpi-pill');
+                const cmpNode = card.querySelector('.kpi-compare');
                 if (valNode) valNode.textContent = `${volList.length} ${volList.length === 1 ? 'Volunteer' : 'Volunteers'}`;
+                if (pillNode) pillNode.innerHTML = `<i class="fas fa-user-check"></i> ${volList.length > 0 ? volList.length + ' Registered' : '0 Active'}`;
+                if (cmpNode) {
+                    cmpNode.innerHTML = attendanceList.length > 0
+                        ? `<i class="fas fa-check-circle" style="color: #8b5cf6;"></i> ${attendanceList.length} logged volunteer ${attendanceList.length === 1 ? 'session' : 'sessions'}`
+                        : '<i class="fas fa-clock" style="color: #8b5cf6;"></i> No volunteer check-ins recorded';
+                }
             }
         });
 
-        // Admin Dashboard Priority Tasks (#dashboard_todo_list) - append MySQL duties
+        // Admin Dashboard Priority Tasks (#dashboard_todo_list) - render live MySQL duties
         const todoList = document.getElementById('dashboard_todo_list');
-        if (todoList && dutyList.length > 0) {
-            todoList.querySelectorAll('[data-mysql-duty]').forEach(el => el.remove());
-            dutyList.forEach(d => {
-                const li = document.createElement('li');
-                li.className = 'adminator-todo-item';
-                li.setAttribute('data-mysql-duty', String(d.Duty_Id));
-                const cbId = 'mysql_duty_td_' + d.Duty_Id;
-                li.innerHTML = `
-                    <div class="todo-left">
-                        <input type="checkbox" class="todo-checkbox" id="${esc(cbId)}" onchange="toggleTodo(this)">
-                        <label for="${esc(cbId)}" class="todo-text">${esc(d.Duty_name)}</label>
-                    </div>
-                    <span class="todo-pill upcoming">MYSQL</span>
-                `;
-                todoList.prepend(li);
-            });
+        if (todoList && db.loaded) {
+            todoList.innerHTML = dutyList.length > 0
+                ? dutyList.map(d => {
+                    const cbId = 'mysql_duty_td_' + d.Duty_Id;
+                    return `
+                        <li class="adminator-todo-item" data-mysql-duty="${esc(d.Duty_Id)}">
+                            <div class="todo-left">
+                                <input type="checkbox" class="todo-checkbox" id="${esc(cbId)}" onchange="toggleTodo(this)">
+                                <label for="${esc(cbId)}" class="todo-text">${esc(d.Duty_name)}</label>
+                            </div>
+                            <span class="todo-pill upcoming">Duty</span>
+                        </li>
+                    `;
+                }).join('')
+                : '<li class="adminator-todo-item" style="justify-content:center;color:#64748b;padding:18px;">No scheduled duties or tasks yet.</li>';
         }
 
-        // Staff Duty Dashboard Routine Schedule (#routine_schedule_list) - append MySQL duties
+        // Staff Duty Dashboard Routine Schedule (#routine_schedule_list) - render live MySQL duties
         const routineList = document.getElementById('routine_schedule_list');
-        if (routineList && (dutyList.length > 0 || dutyAssignList.length > 0)) {
-            routineList.querySelectorAll('[data-mysql-routine]').forEach(el => el.remove());
-            dutyList.forEach(d => {
-                const da = dutyAssignList.find(item => Number(item.Duty_Id) === Number(d.Duty_Id));
-                const staff = da ? staffList.find(s => Number(s.Staff_Id) === Number(da.Staff_Id)) : null;
-                const itemId = 'mysql_duty_sched_' + d.Duty_Id;
-                const div = document.createElement('div');
-                div.className = 'staff-schedule-item upcoming';
-                div.id = itemId;
-                div.setAttribute('data-mysql-routine', String(d.Duty_Id));
-                div.innerHTML = `
-                    <div class="sched-time">${esc(da?.Assignment_date || 'TODAY')}</div>
-                    <div class="sched-content">
-                        <div class="sched-title">${esc(d.Duty_name)}</div>
-                        <div class="sched-detail">Assigned to: ${esc(staff ? staff.Name : 'On-Duty Caregiver')}</div>
-                    </div>
-                    <button class="sched-status-badge pending" style="border:none; cursor:pointer;" onclick="markTaskDone('${esc(itemId)}')">Pending</button>
-                `;
-                routineList.appendChild(div);
-            });
+        if (routineList && db.loaded) {
+            routineList.innerHTML = (dutyList.length > 0 || dutyAssignList.length > 0)
+                ? dutyList.map(d => {
+                    const da = dutyAssignList.find(item => Number(item.Duty_Id) === Number(d.Duty_Id));
+                    const staff = da ? staffList.find(s => Number(s.Staff_Id) === Number(da.Staff_Id)) : null;
+                    const itemId = 'mysql_duty_sched_' + d.Duty_Id;
+                    return `
+                        <div class="staff-schedule-item upcoming" id="${esc(itemId)}" data-mysql-routine="${esc(d.Duty_Id)}">
+                            <div class="sched-time">${esc(da?.Assignment_date || 'TODAY')}</div>
+                            <div class="sched-content">
+                                <div class="sched-title">${esc(d.Duty_name)}</div>
+                                <div class="sched-detail">Assigned to: ${esc(staff ? staff.Name : 'On-Duty Caregiver')}</div>
+                            </div>
+                            <button class="sched-status-badge pending" style="border:none; cursor:pointer;" onclick="markTaskDone('${esc(itemId)}')">Pending</button>
+                        </div>
+                    `;
+                }).join('')
+                : '<div style="padding:18px;text-align:center;color:#64748b;font-size:13px;">No duty assignments scheduled yet.</div>';
         }
     }
 
@@ -1073,7 +1202,6 @@
         renderStaffVolunteersPage();
         renderDirectorStaffVolunteersPage();
         renderDirectorRegisterStaffPage();
-        renderStaffProfilePage();
         renderDashboards();
     }
 
@@ -1234,15 +1362,14 @@
             const name = document.getElementById('staff_name_input')?.value?.trim() || '';
             const email = document.getElementById('staff_email_input')?.value?.trim() || '';
             const phone = document.getElementById('staff_phone_input')?.value?.trim() || '';
-            const roleSelect = document.getElementById('staff_role_select');
-            const role = roleSelect ? roleSelect.options[roleSelect.selectedIndex].text : 'Caregiver';
+            const role = (document.getElementById('staff_role_select')?.value || '').trim();
             const shiftSelect = document.getElementById('staff_shift_select');
             const shift = shiftSelect && shiftSelect.value ? shiftSelect.options[shiftSelect.selectedIndex].text : '';
             const password = document.getElementById('staff_password_input')?.value?.trim() || 'Caregiver@2026';
             const orphanageId = Number(document.getElementById('staff_orphanage_id')?.value) || Number(getActiveDirector().Orphanage_Id || 1);
             const authCheck = document.getElementById('director_authorizer_check');
 
-            if (!name || !email || !phone || !shift) {
+            if (!name || !email || !phone || !role || !shift) {
                 alert('Please complete all required staff details.');
                 return;
             }
@@ -1263,21 +1390,24 @@
                     Contact_Number: phone,
                     Email: email,
                     Orphanage_Id: orphanageId,
-                    Duty_name: shift,
-                    Qualification_name: `${role} License`,
-                    Training_Name: 'PDRM Safeguarding & Pediatric First Aid'
+                    Duty_name: shift
                 });
 
                 const newStaffId = res.record?.Staff_Id ? staffCode(res.record.Staff_Id) : (document.getElementById('staff_id_input')?.value || 'HH-CARE-09');
-                const orphanageName = document.getElementById('staff_orphanage_name')?.value?.trim() || getOrphanageLabel(orphanageId);
+                const homeObj = getOrphanageById(orphanageId);
+                const orphanageName = (homeObj?.Name || getActiveDirector().Orphanage_Name || document.getElementById('staff_orphanage_name')?.value || '')
+                    .replace(/\s*\([^)]*\)\s*$/, '')
+                    .trim() || getOrphanageLabel(orphanageId);
 
                 if (window.HopeHavenSqlsrvWelfare?.save) {
                     try {
                         await window.HopeHavenSqlsrvWelfare.save('user', {
-                            username: email || name,
+                            username: name || email,
                             role: 'Staff',
                             email,
+                            password,
                             admin_id: newStaffId,
+                            staff_id: res.record?.Staff_Id || null,
                             orphanage_id: orphanageId,
                             orphanage_name: orphanageName
                         });
@@ -1285,14 +1415,26 @@
                     } catch (_) {}
                 }
 
+                const activeDir = getActiveDirector();
+                const dirName = String(
+                    (document.body?.dataset?.portalRole === 'director' ? document.body?.dataset?.portalUserName : '')
+                    || document.getElementById('director_authorizer_name')?.textContent
+                    || activeDir.Username
+                    || document.body?.dataset?.portalUserName
+                    || 'Director'
+                ).replace(/\s*\([^)]+\)\s*$/, '').trim();
+                const dirRole = (document.body?.dataset?.portalUserRole || 'Orphanage Director').trim();
+                const authorizedBy = dirRole ? `${dirName} (${dirRole})` : dirName;
+
                 const setElText = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
                 setElText('success_staff_name', name);
                 setElText('success_staff_role', role);
                 setElText('success_staff_shift', shift);
                 setElText('success_staff_id', newStaffId);
                 setElText('success_staff_password', password);
+                setElText('success_staff_authorizer', authorizedBy);
 
-                window.lastRegisteredStaff = {name, id: newStaffId, role, shift, password};
+                window.lastRegisteredStaff = {name, id: newStaffId, role, shift, password, authorizedBy, orphanageName};
 
                 const modal = document.getElementById('modal_staff_onboarding_success');
                 if (modal) modal.classList.add('active');
@@ -1309,28 +1451,7 @@
             return;
         }
 
-        // 5. Staff Profile Inline Form (#profile_inline_form) & Modal Form (#modal_edit_profile_form)
-        if ((form.id === 'profile_inline_form' || form.id === 'modal_edit_profile_form') && (getPortalRole() === 'staff' || window.location.pathname.startsWith('/staff/'))) {
-            const isModal = form.id === 'modal_edit_profile_form';
-            const fullname = document.getElementById(isModal ? 'modal_input_fullname' : 'inline_input_fullname')?.value?.trim();
-            const phone = document.getElementById(isModal ? 'modal_input_phone' : 'inline_input_phone')?.value?.trim();
-            const ward = document.getElementById(isModal ? 'modal_input_ward' : 'inline_input_ward')?.value?.trim() || window.profileData?.ward || 'Senior Caregiver';
-            if (fullname) {
-                const existingStaff = (db.data.staff || [])[0];
-                db.save('personnel', {
-                    type: 'staff',
-                    ...(existingStaff ? {Staff_Id: existingStaff.Staff_Id} : {}),
-                    Name: fullname,
-                    Position: ward.slice(0, 50),
-                    Contact_Number: phone || null
-                }).then(() => {
-                    broadcastSync();
-                    return db.refresh();
-                }).catch(err => notify(err.message, false));
-            }
-        }
-
-        // 6. Staff Handover Modal Form (#modal_handover_note form)
+        // 5. Staff Handover Modal Form (#modal_handover_note form)
         if (form.closest('#modal_handover_note')) {
             const noteText = document.getElementById('modal_handover_text')?.value?.trim();
             if (noteText) {
@@ -1359,6 +1480,7 @@
     });
 
     document.addEventListener('sqlsrv-welfare-loaded', () => renderAll());
+    document.addEventListener('care-data-loaded', () => renderAll());
 
     // Hook into imperative action functions across portal pages
     document.addEventListener('DOMContentLoaded', () => {
@@ -1378,22 +1500,19 @@
             const quals = staffRow ? getStaffQualifications(staffRow.Staff_Id) : [];
             const trainings = staffRow ? getPersonTrainings(staffRow.Staff_Id, null) : [];
             const duties = staffRow ? getStaffDuties(staffRow.Staff_Id) : [];
-
-            const pdrmEl = document.getElementById('dossier_pdrm_status');
-            if (pdrmEl) {
-                const vetted = quals.length > 0 || trainings.length > 0;
-                pdrmEl.style.color = vetted ? '#059669' : '#d97706';
-                pdrmEl.innerHTML = vetted
-                    ? '<i class="fas fa-check-circle"></i> Verified &amp; Cleared'
-                    : '<i class="fas fa-clock"></i> Pending Safeguarding Entry';
-            }
+            const hasResume = Boolean(staffRow?.Has_Resume && staffRow?.Resume_Url);
 
             const cprEl = document.getElementById('dossier_cpr_status');
             if (cprEl) {
-                cprEl.style.color = quals.length > 0 ? '#059669' : '#64748b';
-                cprEl.textContent = quals.length > 0
-                    ? `${quals[0].name} (${quals[0].year})`
-                    : 'No qualification logged yet';
+                if (hasResume) {
+                    cprEl.style.color = '#059669';
+                    cprEl.innerHTML = `<a href="${esc(staffRow.Resume_Url)}" target="_blank" rel="noopener" style="color:#059669; text-decoration:underline;">${esc(staffRow.Resume_Name || 'View CV / Resume')}</a>`;
+                } else {
+                    cprEl.style.color = quals.length > 0 ? '#059669' : '#64748b';
+                    cprEl.textContent = quals.length > 0
+                        ? `${quals[0].name} (${quals[0].year})`
+                        : 'No CV / Resume uploaded yet';
+                }
             }
 
             const listEl = document.getElementById('dossier_credentials_list');
@@ -1401,6 +1520,17 @@
                 const lines = [];
                 if (staffRow) {
                     lines.push(`<div>Home Assignment: <strong>${esc(getOrphanageLabel(staffRow.Orphanage_Id))}</strong> (${esc(staffCode(staffRow.Staff_Id))})</div>`);
+                }
+                if (hasResume) {
+                    lines.push(`
+                        <div style="margin-top:6px; padding:8px 10px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:6px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                            <span><i class="fas fa-file-alt" style="color:#059669;"></i> CV / Resume: <strong>${esc(staffRow.Resume_Name || 'Resume')}</strong></span>
+                            <span style="display:flex; gap:8px;">
+                                <a href="${esc(staffRow.Resume_Url)}" target="_blank" rel="noopener" style="color:#047857; font-weight:700; text-decoration:underline;">View</a>
+                                <a href="${esc(staffRow.Resume_Download_Url || staffRow.Resume_Url)}" style="color:#475569; font-weight:600; text-decoration:underline;">Download</a>
+                            </span>
+                        </div>
+                    `);
                 }
                 quals.forEach(q => {
                     lines.push(`<div style="margin-top:4px;">Qualification: <strong>${esc(q.name)}</strong> (Obtained ${esc(q.year)})</div>`);
@@ -1411,8 +1541,8 @@
                 if (duties.length > 0) {
                     lines.push(`<div style="margin-top:4px;">Assigned Shift: <strong>${esc(duties[0].name)}</strong> (${esc(duties[0].date)})</div>`);
                 }
-                if (quals.length === 0 && trainings.length === 0) {
-                    lines.push('<div style="margin-top:4px; color:#64748b;">No qualification or training records logged yet. Click Renew Director Endorsement to log one.</div>');
+                if (!hasResume && quals.length === 0 && trainings.length === 0) {
+                    lines.push('<div style="margin-top:4px; color:#64748b;">No CV / Resume or training records uploaded yet. Staff can upload their CV / Resume in My Profile.</div>');
                 }
                 listEl.innerHTML = lines.join('');
             }
@@ -1427,7 +1557,7 @@
                     Staff_Name: staffName,
                     Qualification_name: 'Director Safeguarding Endorsement',
                     Year_Obtained: String(new Date().getFullYear()),
-                    Training_Name: 'JKM Child Protection & PDRM Vetting',
+                    Training_Name: 'JKM Child Protection & Safeguarding Endorsement',
                     Status: 'Certified'
                 });
                 notify(`Official Director Endorsement saved for ${staffName}.`, true);
@@ -1447,7 +1577,7 @@
             try {
                 await db.save('attendance', {
                     Volunteer_Name: name,
-                    Activity: `Director Approved Service (${hours} hrs · Signed: Sister Sarah)`,
+                    Activity: `Director Approved Service (${hours} hrs · Signed: ${document.body?.dataset?.portalUserName || 'Director'})`,
                     Attendance_Date: today()
                 });
                 notify(`Verified and logged ${hours} volunteer hours for ${name}.`, true);
@@ -1523,6 +1653,8 @@
         if (window.HopeHavenSync) {
             window.HopeHavenSync.subscribe(SYNC_KEY, () => db.refresh().catch(() => {}));
         }
+
+        document.addEventListener('care-data-loaded', () => renderAll());
     });
 
     db.ready = db.refresh();

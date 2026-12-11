@@ -7,12 +7,16 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 /* @end-chisel-registration */
 use App\Actions\Fortify\ResetUserPassword;
+use App\Auth\SqlsrvUser;
+use App\Auth\SqlsrvUserProvider;
 use App\Services\LoginAccounts;
-use App\Models\User;
+use App\Services\WelfareRequestRecords;
 use App\Http\Responses\RoleLoginResponse;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\LoginResponse;
+use Laravel\Fortify\Contracts\RegisterResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -31,6 +35,7 @@ class FortifyServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(LoginResponse::class, RoleLoginResponse::class);
+        $this->app->singleton(RegisterResponse::class, RoleLoginResponse::class);
     }
 
     /**
@@ -38,6 +43,8 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Auth::provider('sqlsrv_users', fn ($app) => new SqlsrvUserProvider($app->make(WelfareRequestRecords::class)));
+
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
@@ -46,9 +53,11 @@ class FortifyServiceProvider extends ServiceProvider
             if (! $accounts->ready()) {
                 throw ValidationException::withMessages(['email' => 'Account sign-in is not available yet. Please contact your administrator.']);
             }
-            $user = User::where('email', $request->input('email'))->first();
-            if ($user && Hash::check($request->input('password'), $user->password) && $accounts->destination($user->role)) {
-                return $user;
+            $email = strtolower(trim((string) $request->input('email')));
+            $password = (string) $request->input('password');
+            $row = $email !== '' ? app(WelfareRequestRecords::class)->findUserByEmail($email) : null;
+            if ($row && ! empty($row['Password']) && Hash::check($password, (string) $row['Password']) && $accounts->destination($row['Role'] ?? null)) {
+                return SqlsrvUser::fromRow($row);
             }
 
             return null;
@@ -98,9 +107,15 @@ class FortifyServiceProvider extends ServiceProvider
         /* @end-chisel-email-verification */
 
         /* @chisel-registration */
-        Fortify::registerView(fn () => Inertia::render('auth/Register', [
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
+        Fortify::registerView(function () {
+            if (! config('fortify.login_page_enabled')) {
+                return redirect('/');
+            }
+
+            return view('auth.register', [
+                'accountsReady' => app(LoginAccounts::class)->ready(),
+            ]);
+        });
         /* @end-chisel-registration */
 
         /* @chisel-2fa */

@@ -152,19 +152,28 @@ class InventoryRecords
 
     public function snapshot(): array
     {
+        $directory = app(OrphanageDirectory::class);
+
         try {
             $conn = $this->db();
             $result = [];
 
             foreach (self::TABLES as $resource => [$table, $key]) {
+                if ($resource === 'orphanage') {
+                    continue;
+                }
                 $result[$resource] = $conn->table($table)->orderBy($key, 'desc')->get();
             }
 
+            $result['orphanage'] = $directory->allForInventory();
             LocalBackupStore::write(self::BACKUP_KEY, $result);
 
             return $result;
         } catch (\Throwable $e) {
-            return LocalBackupStore::read(self::BACKUP_KEY, self::defaultSnapshot());
+            $backup = LocalBackupStore::read(self::BACKUP_KEY, self::defaultSnapshot());
+            $backup['orphanage'] = $directory->allForInventory();
+
+            return $backup;
         }
     }
 
@@ -187,21 +196,9 @@ class InventoryRecords
 
     public function findOrCreateOrphanage(string $locationName, ?string $address = null): int
     {
-        $conn = $this->db();
-        $locationName = mb_substr(trim($locationName), 0, 100);
-        $existing = $conn->table('orphanage')
-            ->whereRaw('LOWER(name) = LOWER(?)', [$locationName])
-            ->first();
+        $home = app(OrphanageDirectory::class)->findOrCreate($locationName, $address);
 
-        if ($existing) {
-            return (int) $existing->orphanage_id;
-        }
-
-        return (int) $conn->table('orphanage')->insertGetId([
-            'organization_id' => 1,
-            'name' => $locationName,
-            'address' => $address ? mb_substr(trim($address), 0, 255) : 'HopeHaven Orphanage Campus',
-        ], 'orphanage_id');
+        return (int) ($home['Orphanage_Id'] ?? 1);
     }
 
     public function findOrCreateSupplier(string $supplierName, ?string $contactNumber = null): int

@@ -54,10 +54,10 @@ class BillplzService
             'callback_url' => $params['callback_url'] ?? null,
             'redirect_url' => $params['redirect_url'] ?? null,
             'description' => mb_substr(trim((string) ($params['description'] ?? 'HopeHaven Orphanage Donation')), 0, 200),
-            'reference_1_label' => 'Fund',
-            'reference_1' => mb_substr(trim((string) ($params['fund'] ?? 'General Orphanage Welfare Fund')), 0, 120),
-            'reference_2_label' => 'Orphanage_Id',
-            'reference_2' => (string) ($params['orphanage_id'] ?? 1),
+            'reference_1_label' => mb_substr(trim((string) ($params['reference_1_label'] ?? 'Fund')), 0, 20),
+            'reference_1' => mb_substr(trim((string) ($params['reference_1'] ?? $params['fund'] ?? 'General Orphanage Welfare Fund')), 0, 120),
+            'reference_2_label' => mb_substr(trim((string) ($params['reference_2_label'] ?? 'Orphanage_Id')), 0, 20),
+            'reference_2' => mb_substr(trim((string) ($params['reference_2'] ?? $params['orphanage_id'] ?? '1')), 0, 120),
         ], fn ($value) => $value !== null && $value !== '');
 
         $response = Http::withBasicAuth($this->apiKey(), '')

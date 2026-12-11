@@ -162,11 +162,15 @@ $(document).ready(function() {
         }
     });
 
-    // 5. Close modal on backdrop click or ESC
-    $(".portal-modal-backdrop").on("click", function(e) {
-        if ($(e.target).hasClass("portal-modal-backdrop")) {
+    // 5. Close modal on genuine backdrop click (not drag-select release) or ESC
+    let backdropMouseDownTarget = null;
+    $(".portal-modal-backdrop").on("mousedown", function(e) {
+        backdropMouseDownTarget = e.target;
+    }).on("click", function(e) {
+        if (backdropMouseDownTarget === this && e.target === this) {
             $(this).fadeOut(150);
         }
+        backdropMouseDownTarget = null;
     });
 
     $(document).on("keydown", function(e) {
@@ -466,8 +470,28 @@ function handleDonationSubmit(event) {
         const words = clean.split(' ');
         const lines = [];
         let current = '';
+
+        const pushChunked = word => {
+            for (let i = 0; i < word.length; i += maxChars) {
+                lines.push(word.slice(i, i + maxChars));
+            }
+        };
+
         words.forEach(word => {
-            if (!current) {
+            if (word.length > maxChars) {
+                if (current) {
+                    lines.push(current);
+                    current = '';
+                }
+                const remainder = word.length % maxChars;
+                if (remainder === 0) {
+                    pushChunked(word);
+                } else {
+                    const head = word.slice(0, word.length - remainder);
+                    if (head) pushChunked(head);
+                    current = word.slice(word.length - remainder);
+                }
+            } else if (!current) {
                 current = word;
             } else if ((current + ' ' + word).length <= maxChars) {
                 current += ' ' + word;
@@ -480,9 +504,76 @@ function handleDonationSubmit(event) {
         return lines;
     }
 
+    function getOrgInfo() {
+        const orgRow = window.HopeHavenDatabase?.data?.organization?.[0] || null;
+        const ds = document.body?.dataset || {};
+        return {
+            name: String(orgRow?.Organization_Name || ds.portalOrgName || 'HopeHaven Orphanage').trim(),
+            address: String(orgRow?.Organization_Address || ds.portalOrgAddress || 'Not recorded').trim(),
+            phone: String(orgRow?.Organization_ConNum || ds.portalOrgPhone || 'Not recorded').trim(),
+            email: String(orgRow?.Organization_Email || ds.portalOrgEmail || 'Not recorded').trim()
+        };
+    }
+
+    function getSignedInUserLabel() {
+        const ds = document.body?.dataset || {};
+        const name = String(ds.portalUserName || '').trim();
+        const role = String(ds.portalUserRole || '').trim();
+        if (!name || name === 'Guest Account') return 'Not recorded';
+        return role ? `${name} (${role})` : name;
+    }
+
+    function getOrphanageNameById(orphanageId) {
+        if (orphanageId === null || orphanageId === undefined || orphanageId === '') {
+            return 'Not assigned';
+        }
+        const homes = window.HopeHavenSqlsrvWelfare?.data?.orphanage
+            || window.HopeHavenDatabase?.data?.orphanage
+            || [];
+        const match = homes.find(h => Number(h.Orphanage_Id ?? h.orphanage_id ?? 0) === Number(orphanageId));
+        if (!match) return `Orphanage #${orphanageId}`;
+        return String(match.Name || match.Orphanage_Name || match.name || `Orphanage #${orphanageId}`).trim();
+    }
+
+    function getBeneficiaryInfo(preferOrphanage) {
+        if (preferOrphanage) {
+            const ds = document.body?.dataset || {};
+            let name = String(ds.portalOrphanageName || '').trim();
+            let address = String(ds.portalOrphanageAddress || '').trim();
+            if ((!name || !address) && ds.portalUserId) {
+                const users = window.HopeHavenSqlsrvWelfare?.data?.user || [];
+                const uRow = users.find(u => Number(u.User_Id) === Number(ds.portalUserId));
+                if (uRow) {
+                    if (!name && uRow.Orphanage_Name) name = String(uRow.Orphanage_Name).trim();
+                    if (uRow.Orphanage_Id) {
+                        const homes = window.HopeHavenSqlsrvWelfare?.data?.orphanage || [];
+                        const home = homes.find(h => Number(h.Orphanage_Id ?? h.orphanage_id ?? 0) === Number(uRow.Orphanage_Id));
+                        if (home) {
+                            if (!name && (home.Name || home.Orphanage_Name)) name = String(home.Name || home.Orphanage_Name).trim();
+                            if (!address && (home.Address || home.Orphanage_Address)) address = String(home.Address || home.Orphanage_Address).trim();
+                        }
+                    }
+                }
+            }
+            const email = (ds.portalUserEmail && ds.portalUserEmail !== 'Not set' && ds.portalUserEmail !== 'Not signed in')
+                ? String(ds.portalUserEmail).trim()
+                : 'Not recorded';
+            return {
+                isOrphanage: true,
+                name: name || 'Not recorded',
+                address: address || 'Not recorded',
+                phone: String(ds.portalUserPhone || '').trim() || 'Not recorded',
+                email: email
+            };
+        }
+        return { isOrphanage: false, ...getOrgInfo() };
+    }
+
     function buildPdfBytes(doc) {
+        const orgInfo = getOrgInfo();
+        const headerName = doc.headerTitle || orgInfo.name;
         const title = doc.title || 'Official Orphanage Document';
-        const subtitle = doc.subtitle || 'HopeHaven Orphanage Management System';
+        const subtitle = doc.subtitle || `${headerName} Management System`;
         const refCode = doc.refCode || ('HH-PDF-' + new Date().toISOString().slice(0, 10));
         const sections = Array.isArray(doc.sections) ? doc.sections : [];
         const generatedAt = new Date().toLocaleString('en-MY', {
@@ -491,32 +582,50 @@ function handleDonationSubmit(event) {
 
         const pages = [];
         let ops = [];
-        let y = 720;
+        let y = 700;
 
         function startNewPage(isFirst) {
             ops = [];
+            const headerBottom = 758;
+            const headerHeight = 84;
             // Top header bar (Teal #0f766e -> 0.059 0.463 0.431)
             ops.push('0.059 0.463 0.431 rg');
-            ops.push('0 765 595 77 re f');
+            ops.push(`0 ${headerBottom} 595 ${headerHeight} re f`);
 
-            // Organization Name
+            const orgHeaderLines = wrapText(headerName.toUpperCase(), 54).slice(0, 1);
+            const subLines = wrapText(subtitle, 84).slice(0, 2);
+            const refLines = wrapText('Reference: ' + refCode + '   |   Generated: ' + generatedAt, 90).slice(0, 1);
+
             ops.push('1 1 1 rg');
-            ops.push('BT /F2 14 Tf 42 814 Td (' + sanitizePdfText('HOPEHAVEN ORPHANAGE SANCTUARY') + ') Tj ET');
-            ops.push('BT /F1 9 Tf 42 798 Td (' + sanitizePdfText(subtitle) + ') Tj ET');
-            ops.push('BT /F1 8.5 Tf 42 782 Td (' + sanitizePdfText('Reference: ' + refCode + '   |   Generated: ' + generatedAt) + ') Tj ET');
+            ops.push(`BT /F2 13.5 Tf 42 818 Td (${sanitizePdfText(orgHeaderLines[0])}) Tj ET`);
+            subLines.forEach((line, idx) => {
+                ops.push(`BT /F1 8.5 Tf 42 ${802 - idx * 11} Td (${sanitizePdfText(line)}) Tj ET`);
+            });
+            const refY = subLines.length > 1 ? 773 : 781;
+            ops.push(`BT /F1 8.2 Tf 42 ${refY} Td (${sanitizePdfText(refLines[0])}) Tj ET`);
 
             if (isFirst) {
-                // Document main title banner box
+                const titleLines = wrapText(title, 60);
+                const boxHeight = titleLines.length * 15 + 16;
+                const boxBottom = headerBottom - 10 - boxHeight;
                 ops.push('0.941 0.992 0.957 rg');
-                ops.push('42 718 511 34 re f');
-                ops.push('0.059 0.463 0.431 RG 1 w 42 718 511 34 re S');
+                ops.push(`42 ${boxBottom} 511 ${boxHeight} re f`);
+                ops.push(`0.059 0.463 0.431 RG 1 w 42 ${boxBottom} 511 ${boxHeight} re S`);
                 ops.push('0.059 0.290 0.240 rg');
-                ops.push('BT /F2 13 Tf 52 731 Td (' + sanitizePdfText(title) + ') Tj ET');
-                y = 696;
+                const firstLineY = boxBottom + boxHeight - 19;
+                titleLines.forEach((line, idx) => {
+                    ops.push(`BT /F2 11.5 Tf 52 ${firstLineY - idx * 15} Td (${sanitizePdfText(line)}) Tj ET`);
+                });
+                y = boxBottom - 20;
             } else {
+                const contLines = wrapText(title + ' (Continued)', 66);
                 ops.push('0.059 0.290 0.240 rg');
-                ops.push('BT /F2 11 Tf 42 742 Td (' + sanitizePdfText(title + ' (Continued)') + ') Tj ET');
-                y = 722;
+                let curY = headerBottom - 20;
+                contLines.forEach(line => {
+                    ops.push(`BT /F2 10.5 Tf 42 ${curY} Td (${sanitizePdfText(line)}) Tj ET`);
+                    curY -= 14;
+                });
+                y = curY - 6;
             }
         }
 
@@ -525,7 +634,7 @@ function handleDonationSubmit(event) {
         }
 
         function ensureSpace(heightNeeded) {
-            if (y - heightNeeded < 62) {
+            if (y - heightNeeded < 68) {
                 flushPage();
                 startNewPage(false);
             }
@@ -534,36 +643,51 @@ function handleDonationSubmit(event) {
         startNewPage(true);
 
         sections.forEach(sec => {
-            ensureSpace(36);
+            const headingLines = wrapText(String(sec.heading || 'Section').toUpperCase(), 68);
+            const headingBarHeight = headingLines.length * 14 + 8;
+            ensureSpace(headingBarHeight + 36);
+
             // Section Heading
+            const barBottom = y - headingBarHeight + 12;
             ops.push('0.945 0.961 0.976 rg');
-            ops.push(`42 ${y - 6} 511 20 re f`);
+            ops.push(`42 ${barBottom} 511 ${headingBarHeight} re f`);
             ops.push('0.059 0.090 0.165 rg');
-            ops.push(`BT /F2 10.5 Tf 50 ${y} Td (${sanitizePdfText(String(sec.heading || 'Section').toUpperCase())}) Tj ET`);
-            y -= 22;
+            headingLines.forEach((line, idx) => {
+                ops.push(`BT /F2 10 Tf 50 ${y - idx * 14} Td (${sanitizePdfText(line)}) Tj ET`);
+            });
+            y = barBottom - 16;
 
             const rows = Array.isArray(sec.rows) ? sec.rows : [];
             rows.forEach(row => {
                 if (Array.isArray(row)) {
-                    const label = String(row[0] ?? '');
-                    const valLines = wrapText(row[1] ?? 'Not recorded', 62);
-                    ensureSpace(valLines.length * 14 + 4);
+                    const labelText = String(row[0] ?? '').trim();
+                    const labelLines = wrapText((labelText ? labelText + ':' : ''), 24);
+                    const valLines = wrapText(row[1] ?? 'Not recorded', 56);
+                    const lineCount = Math.max(labelLines.length, valLines.length);
+                    const rowHeight = lineCount * 13.5 + 8;
+                    ensureSpace(rowHeight);
+
                     ops.push('0.278 0.333 0.412 rg');
-                    ops.push(`BT /F2 9.5 Tf 50 ${y} Td (${sanitizePdfText(label + ':')}) Tj ET`);
+                    labelLines.forEach((line, idx) => {
+                        ops.push(`BT /F2 9 Tf 50 ${y - idx * 13.5} Td (${sanitizePdfText(line)}) Tj ET`);
+                    });
                     ops.push('0.059 0.090 0.165 rg');
                     valLines.forEach((line, idx) => {
-                        ops.push(`BT /F1 9.5 Tf 185 ${y - idx * 13} Td (${sanitizePdfText(line)}) Tj ET`);
+                        ops.push(`BT /F1 9 Tf 208 ${y - idx * 13.5} Td (${sanitizePdfText(line)}) Tj ET`);
                     });
-                    y -= valLines.length * 13 + 5;
+
+                    const dividerY = y - lineCount * 13.5 + 4;
+                    ops.push(`0.925 0.941 0.961 RG 0.5 w 46 ${dividerY} m 549 ${dividerY} l S`);
+                    y -= rowHeight;
                 } else {
-                    const textLines = wrapText(String(row ?? ''), 85);
-                    ensureSpace(textLines.length * 13 + 4);
+                    const textLines = wrapText(String(row ?? ''), 82);
+                    const rowHeight = textLines.length * 13.5 + 6;
+                    ensureSpace(rowHeight);
                     ops.push('0.059 0.090 0.165 rg');
-                    textLines.forEach(line => {
-                        ops.push(`BT /F1 9.5 Tf 50 ${y} Td (${sanitizePdfText(line)}) Tj ET`);
-                        y -= 13;
+                    textLines.forEach((line, idx) => {
+                        ops.push(`BT /F1 9 Tf 50 ${y - idx * 13.5} Td (${sanitizePdfText(line)}) Tj ET`);
                     });
-                    y -= 3;
+                    y -= rowHeight;
                 }
             });
 
@@ -574,11 +698,12 @@ function handleDonationSubmit(event) {
 
         // Add footers with page numbers to all pages
         const totalPages = pages.length;
+        const footerLeft = wrapText(`${headerName}  |  Official Verified PDF Export`, 78)[0];
         const finalStreams = pages.map((content, idx) => {
             const footer = [
                 '0.886 0.910 0.941 RG 0.8 w 42 48 m 553 48 l S',
                 '0.392 0.455 0.545 rg',
-                `BT /F1 8 Tf 42 34 Td (${sanitizePdfText('HopeHaven Orphanage Management System  |  Official Verified PDF Export')}) Tj ET`,
+                `BT /F1 8 Tf 42 34 Td (${sanitizePdfText(footerLeft)}) Tj ET`,
                 `BT /F2 8 Tf 495 34 Td (${sanitizePdfText('Page ' + (idx + 1) + ' of ' + totalPages)}) Tj ET`
             ].join('\n');
             return content + '\n' + footer;
@@ -586,7 +711,6 @@ function handleDonationSubmit(event) {
 
         // Assemble PDF 1.4 objects
         const objects = [];
-        // 1: Catalog, 2: Pages, 3: Font Regular, 4: Font Bold
         const pageObjIds = [];
         let nextId = 5;
         finalStreams.forEach(() => {
@@ -654,6 +778,8 @@ function handleDonationSubmit(event) {
         return pdfContent;
     }
 
+    const currentYear = new Date().getFullYear();
+
     window.HopeHavenPdf = {
         download: triggerPdfDownload,
 
@@ -675,11 +801,11 @@ function handleDonationSubmit(event) {
             } else {
                 papers.forEach((p, idx) => {
                     const subjText = Array.isArray(p.subjects) && p.subjects.length
-                        ? p.subjects.map(s => `${s.name}: ${s.score}% (${s.grade || 'A'})`).join(', ')
+                        ? p.subjects.map(s => `${s.name}: ${s.score}% (${s.grade || '-'})`).join(', ')
                         : 'No subject breakdown';
                     paperRows.push([
                         `Exam #${idx + 1} (${p.term || 'Term'})`,
-                        `${p.examName || 'Assessment'} | Date: ${p.date || 'Recorded'} | Overall: ${p.overallScore ?? 'N/A'}% (${p.status || 'Recorded'})`
+                        `${p.examName || 'Assessment'} | Date: ${p.date || 'Not recorded'} | Overall: ${p.overallScore ?? 'N/A'}% (${p.status || 'Recorded'})`
                     ]);
                     paperRows.push(['Subject Scores', subjText]);
                     if (p.remarks) paperRows.push(['Teacher / Staff Remarks', p.remarks]);
@@ -700,7 +826,7 @@ function handleDonationSubmit(event) {
                                 ['Full Legal Name', child.name],
                                 ['Gender & Age', `${child.gender || 'Not recorded'} (${child.age ?? 'N/A'} years old)`],
                                 ['Date of Birth', child.dob || 'Not recorded'],
-                                ['Assigned Orphanage', child.dorm || 'HopeHaven Orphanage']
+                                ['Assigned Orphanage', child.dorm || 'Not assigned']
                             ]
                         },
                         {
@@ -715,13 +841,13 @@ function handleDonationSubmit(event) {
                             heading: '3. Clinical & Medical Record',
                             rows: [
                                 ['Blood Type', med.bloodType || 'Not recorded'],
-                                ['Immunization Status', med.immunization || 'Up to Date'],
-                                ['Primary Medical Condition', med.condition || 'Healthy'],
+                                ['Immunization Status', med.immunization || 'Not recorded'],
+                                ['Primary Medical Condition', med.condition || 'Not recorded'],
                                 ['Known Allergies', med.allergies || 'None recorded'],
-                                ['Active Prescriptions', med.medications || 'None'],
+                                ['Active Prescriptions', med.medications || 'None recorded'],
                                 ['Next Clinic Appointment', med.nextClinicDate || 'None scheduled'],
                                 ['Attending Doctor / Clinic', med.clinicDoctor || 'Not assigned'],
-                                ['Caregiver Instructions', med.medicalNotes || 'Standard residential care']
+                                ['Caregiver Instructions', med.medicalNotes || 'Not recorded']
                             ]
                         }
                     ]
@@ -734,35 +860,35 @@ function handleDonationSubmit(event) {
             const store = window.HopeHavenChildStore;
             const all = store ? store.getAll() : [];
             const child = all.find(c => String(c.id) === String(childNameOrId) || c.name === childNameOrId) || all[0];
-            const name = child?.name || document.getElementById('dossier_child_name')?.textContent || childNameOrId || 'Resident Child';
+            const name = child?.name || document.getElementById('dossier_child_name')?.textContent?.trim() || childNameOrId || 'Not recorded';
             const med = child?.basicMedical || {};
 
             return triggerPdfDownload(
                 `Health-Passport-${name}.pdf`,
                 {
-                    title: `KKM CHILD HEALTH PASSPORT: ${name}`,
-                    subtitle: 'Ministry of Health & Orphanage Clinical Care Record',
-                    refCode: `MED-PASS-${child?.id || '001'}`,
+                    title: `CHILD HEALTH PASSPORT: ${name}`,
+                    subtitle: 'Orphanage Clinical Care & Medical Record',
+                    refCode: `MED-PASS-${child?.id || 'N-A'}`,
                     sections: [
                         {
                             heading: '1. Patient Identification',
                             rows: [
                                 ['Child Name', name],
-                                ['Registry ID', child?.id || document.getElementById('dossier_child_mykid')?.textContent || 'Recorded'],
-                                ['Orphanage / Age', child ? `${child.dorm} (${child.age} yrs)` : (document.getElementById('dossier_child_meta')?.textContent || 'HopeHaven')],
-                                ['Blood Group', med.bloodType || document.getElementById('dossier_medical_blood')?.textContent || 'O+'],
-                                ['Immunization Compliance', med.immunization || document.getElementById('dossier_medical_immunization')?.textContent || 'Up to Date']
+                                ['Registry ID', child?.id || document.getElementById('dossier_child_mykid')?.textContent?.trim() || 'Not recorded'],
+                                ['Orphanage / Age', child ? `${child.dorm || 'Not assigned'} (${child.age ?? 'N/A'} yrs)` : (document.getElementById('dossier_child_meta')?.textContent?.trim() || 'Not recorded')],
+                                ['Blood Group', med.bloodType || document.getElementById('dossier_medical_blood')?.textContent?.trim() || 'Not recorded'],
+                                ['Immunization Status', med.immunization || document.getElementById('dossier_medical_immunization')?.textContent?.trim() || 'Not recorded']
                             ]
                         },
                         {
                             heading: '2. Clinical Diagnosis, Allergies & Medications',
                             rows: [
-                                ['Medical Condition', med.condition || document.getElementById('dossier_medical_condition')?.textContent || 'Healthy'],
-                                ['Active Allergy Alerts', med.allergies || document.getElementById('dossier_medical_allergies')?.textContent || 'None recorded'],
-                                ['Prescribed Medications', med.medications || document.getElementById('dossier_medical_medications')?.textContent || 'None'],
-                                ['Attending Physician', med.clinicDoctor || document.getElementById('dossier_medical_doctor')?.textContent || 'Orphanage Medical Officer'],
-                                ['Next Scheduled Visit', med.nextClinicDate || document.getElementById('dossier_medical_review')?.textContent || 'Not scheduled'],
-                                ['Caregiver & Clinical Notes', med.medicalNotes || document.getElementById('dossier_medical_notes')?.textContent || 'Standard care']
+                                ['Medical Condition', med.condition || document.getElementById('dossier_medical_condition')?.textContent?.trim() || 'Not recorded'],
+                                ['Active Allergy Alerts', med.allergies || document.getElementById('dossier_medical_allergies')?.textContent?.trim() || 'None recorded'],
+                                ['Prescribed Medications', med.medications || document.getElementById('dossier_medical_medications')?.textContent?.trim() || 'None recorded'],
+                                ['Attending Physician', med.clinicDoctor || document.getElementById('dossier_medical_doctor')?.textContent?.trim() || 'Not assigned'],
+                                ['Next Scheduled Visit', med.nextClinicDate || document.getElementById('dossier_medical_review')?.textContent?.trim() || 'Not scheduled'],
+                                ['Caregiver & Clinical Notes', med.medicalNotes || document.getElementById('dossier_medical_notes')?.textContent?.trim() || 'Not recorded']
                             ]
                         }
                     ]
@@ -773,12 +899,13 @@ function handleDonationSubmit(event) {
 
         downloadHealthRegister: function() {
             const children = window.HopeHavenChildStore ? window.HopeHavenChildStore.getAll() : [];
+            const org = getOrgInfo();
             const rows = children.length
                 ? children.map((c, idx) => {
                     const med = c.basicMedical || {};
                     return [
                         `${idx + 1}. ${c.name} (#${c.id})`,
-                        `Orphanage: ${c.dorm || 'N/A'} | Blood: ${med.bloodType || 'N/A'} | Condition: ${med.condition || 'Healthy'} | Allergies: ${med.allergies || 'None'} | Next Visit: ${med.nextClinicDate || 'None'}`
+                        `Orphanage: ${c.dorm || 'Not assigned'} | Blood: ${med.bloodType || 'Not recorded'} | Condition: ${med.condition || 'Not recorded'} | Allergies: ${med.allergies || 'None'} | Next Visit: ${med.nextClinicDate || 'None'}`
                     ];
                 })
                 : [['Status', 'No children currently registered in the health ledger.']];
@@ -787,15 +914,16 @@ function handleDonationSubmit(event) {
                 'HopeHaven-Children-Health-Register.pdf',
                 {
                     title: 'ORPHANAGE CHILDREN MEDICAL & HEALTH REGISTER',
-                    subtitle: 'Complete Clinical Compliance & Immunization Audit (KKM Form 12)',
-                    refCode: 'HH-MED-REG-2026',
+                    subtitle: `${org.name} - Clinical & Immunization Ledger`,
+                    refCode: `HH-MED-REG-${currentYear}`,
                     sections: [
                         {
                             heading: '1. Clinical Summary',
                             rows: [
+                                ['Organization', org.name],
                                 ['Total Registered Children', String(children.length)],
-                                ['Report Scope', 'Full Residential Medical, Allergy & Appointment Ledger'],
-                                ['Data Source', 'Child Care & Medical Registry']
+                                ['Generated By', getSignedInUserLabel()],
+                                ['Data Source', 'PostgreSQL Child Care & Medical Registry']
                             ]
                         },
                         {
@@ -804,7 +932,7 @@ function handleDonationSubmit(event) {
                         }
                     ]
                 },
-                'Orphanage Medical Report (KKM Form 12 PDF) downloaded.'
+                'Orphanage Medical Report (PDF) downloaded.'
             );
         },
 
@@ -812,11 +940,11 @@ function handleDonationSubmit(event) {
             const store = window.HopeHavenChildStore;
             const all = store ? store.getAll() : [];
             const child = all.find(c => c.name === studentName || String(c.id) === String(window.HopeHavenSelectedChildId)) || all[0];
-            const name = child?.name || document.getElementById('portfolio_student_name')?.textContent || studentName || 'Student';
-            const school = child?.school || document.getElementById('portfolio_school_name')?.textContent || 'Not recorded';
+            const name = child?.name || document.getElementById('portfolio_student_name')?.textContent?.trim() || studentName || 'Not recorded';
+            const school = child?.school || document.getElementById('portfolio_school_name')?.textContent?.trim() || 'Not recorded';
             const attendance = child?.academic?.attendance !== undefined
                 ? `${child.academic.attendance} days`
-                : (document.getElementById('portfolio_attendance')?.textContent || 'Not recorded');
+                : (document.getElementById('portfolio_attendance')?.textContent?.trim() || 'Not recorded');
             const papers = child?.academic?.paperResults || [];
 
             const scoreRows = [];
@@ -824,7 +952,7 @@ function handleDonationSubmit(event) {
                 papers.forEach((p, idx) => {
                     scoreRows.push([`Exam #${idx + 1}`, `${p.examName || 'Examination'} (${p.term || 'Term'}) - Overall: ${p.overallScore ?? 'N/A'}%`]);
                     (p.subjects || []).forEach(s => {
-                        scoreRows.push([`  - ${s.name}`, `${s.score}% (Grade ${s.grade || 'A'})`]);
+                        scoreRows.push([`  - ${s.name}`, `${s.score}% (Grade ${s.grade || '-'})`]);
                     });
                     if (p.remarks) scoreRows.push(['  Remarks', p.remarks]);
                 });
@@ -844,13 +972,13 @@ function handleDonationSubmit(event) {
                 {
                     title: `OFFICIAL STUDENT ACADEMIC TRANSCRIPT: ${name}`,
                     subtitle: 'Orphanage Education Oversight & Examination Scorecard',
-                    refCode: `EDU-TR-${child?.id || '2026'}`,
+                    refCode: `EDU-TR-${child?.id || currentYear}`,
                     sections: [
                         {
                             heading: '1. Student Enrollment Information',
                             rows: [
                                 ['Student Name', name],
-                                ['Registry Code', child?.id || 'Registered Ward'],
+                                ['Registry Code', child?.id || 'Not recorded'],
                                 ['School Name', school],
                                 ['Recorded Attendance', attendance]
                             ]
@@ -865,35 +993,67 @@ function handleDonationSubmit(event) {
             );
         },
 
-        downloadStaffDossier: function(staffName, staffRole) {
-            const name = staffName || document.getElementById('dossier_staff_name')?.textContent || 'Staff Caregiver';
-            const role = staffRole || document.getElementById('dossier_staff_role')?.textContent || 'Orphanage Caregiver';
-            const mysqlData = window.HopeHavenMysqlStaffVolunteer?.data || {};
-            const staffRow = (mysqlData.staff || []).find(s => s.Name === name);
+        downloadStaffDossier: function(staffName, staffRole, staffId) {
+            const name = staffName || document.getElementById('dossier_staff_name')?.textContent?.trim() || 'Staff Caregiver';
+            const role = staffRole || document.getElementById('dossier_staff_role')?.textContent?.trim() || 'Orphanage Caregiver';
+            const mysqlData = window.HopeHavenMysqlDatabase?.data || {};
+            const staffList = mysqlData.staff || [];
+            const staffRow = staffList.find(s =>
+                (staffId && Number(s.Staff_Id) === Number(staffId))
+                || String(s.Name || '').trim().toLowerCase() === String(name).trim().toLowerCase()
+            );
+
+            const sid = staffRow ? Number(staffRow.Staff_Id) : null;
+            const staffCode = sid ? ('HH-CARE-' + String(sid).padStart(2, '0')) : 'Not assigned';
+            const orphanageName = staffRow ? getOrphanageNameById(staffRow.Orphanage_Id) : 'Not assigned';
+
+            const qualLinks = sid ? (mysqlData['staff-qualification'] || []).filter(sq => Number(sq.Staff_Id) === sid) : [];
+            const qualNames = qualLinks.map(sq => {
+                const q = (mysqlData.qualification || []).find(item => Number(item.Qualification_id) === Number(sq.Qualification_Id));
+                if (!q || q.Is_Resume || q.Resume_Name) return null;
+                return `${q.Qualification_name}${sq.Year_Obtained ? ' (' + sq.Year_Obtained + ')' : ''}`;
+            }).filter(Boolean);
+
+            const trainingLinks = sid ? (mysqlData['training-record'] || []).filter(tr => Number(tr.Staff_Id) === sid) : [];
+            const trainingNames = trainingLinks.map(tr => {
+                const t = (mysqlData.training || []).find(item => Number(item.Training_Id) === Number(tr.Training_Id));
+                return t ? `${t.Training_Name} (${tr.Status || 'Completed'}${tr.Completion_Date ? ', ' + tr.Completion_Date : ''})` : null;
+            }).filter(Boolean);
+
+            const dutyLinks = sid ? (mysqlData['duty-assignment'] || []).filter(da => Number(da.Staff_Id) === sid) : [];
+            const dutyNames = dutyLinks.map(da => {
+                const d = (mysqlData.duty || []).find(item => Number(item.Duty_Id) === Number(da.Duty_Id));
+                return d ? `${d.Duty_name}${da.Assignment_date ? ' (' + da.Assignment_date + ')' : ''}` : null;
+            }).filter(Boolean);
+
+            const resumeText = staffRow?.Has_Resume
+                ? `${staffRow.Resume_Name || 'Uploaded'}${staffRow.Resume_Uploaded_At ? ' (Uploaded ' + staffRow.Resume_Uploaded_At + ')' : ''}`
+                : 'Not uploaded';
 
             return triggerPdfDownload(
                 `Staff-Safeguarding-${name}.pdf`,
                 {
-                    title: `STAFF SAFEGUARDING & VETTING DOSSIER: ${name}`,
-                    subtitle: 'JKM Child Protection & Caregiver Qualification Record',
-                    refCode: `STF-VET-${staffRow?.Staff_Id || '101'}`,
+                    title: `STAFF CREDENTIAL & PROFILE DOSSIER: ${name}`,
+                    subtitle: 'Caregiver Qualification, CV / Resume & Duty Record',
+                    refCode: `STF-${sid || 'N-A'}`,
                     sections: [
                         {
                             heading: '1. Caregiver Profile',
                             rows: [
-                                ['Full Name', name],
+                                ['Full Name', staffRow?.Name || name],
+                                ['Staff ID', staffCode],
                                 ['Assigned Position', staffRow?.Position || role],
-                                ['Contact Number', staffRow?.Contact_Number || 'Verified on file'],
-                                ['Employment Status', 'Active Vetted Caregiver']
+                                ['Assigned Orphanage', orphanageName],
+                                ['Contact Number', staffRow?.Contact_Number || 'Not recorded']
                             ]
                         },
                         {
-                            heading: '2. Safeguarding & Statutory Clearances',
+                            heading: '2. CV / Resume & Logged Records',
                             rows: [
-                                ['PDRM Police Background Check', 'Vetted & Cleared (100% Compliant)'],
-                                ['Pediatric First Aid & CPR', 'Certified & Valid to Dec 2027'],
-                                ['JKM Childcare Accreditation', 'JKM/PAKK/2026-9812'],
-                                ['Annual Typhoid & Health Screening', 'Cleared for Residential Child Care']
+                                ['CV / Resume', resumeText],
+                                ['Qualifications', qualNames.length ? qualNames.join(', ') : 'None recorded'],
+                                ['Training Records', trainingNames.length ? trainingNames.join(', ') : 'None recorded'],
+                                ['Assigned Duty Shifts', dutyNames.length ? dutyNames.join(', ') : 'None assigned']
                             ]
                         }
                     ]
@@ -903,44 +1063,68 @@ function handleDonationSubmit(event) {
         },
 
         downloadStaffComplianceLedger: function() {
-            const mysqlData = window.HopeHavenMysqlStaffVolunteer?.data || {};
+            const mysqlData = window.HopeHavenMysqlDatabase?.data || {};
             const staffList = mysqlData.staff || [];
             const volList = mysqlData.volunteer || [];
+            const resumeCount = staffList.filter(s => Boolean(s.Has_Resume)).length;
 
             const staffRows = staffList.length
-                ? staffList.map((s, i) => [`${i + 1}. ${s.Name}`, `Role: ${s.Position || 'Caregiver'} | Contact: ${s.Contact_Number || 'N/A'} | PDRM Vetted`])
-                : [['Staff Roster', 'All on-duty staff vetted and cleared.']];
+                ? staffList.map((s, i) => [
+                    `${i + 1}. ${s.Name}`,
+                    `Role: ${s.Position || 'Caregiver'} | Orphanage: ${getOrphanageNameById(s.Orphanage_Id)} | Contact: ${s.Contact_Number || 'Not recorded'} | ${s.Has_Resume ? 'CV: ' + (s.Resume_Name || 'Uploaded') : 'No CV uploaded'}`
+                ])
+                : [['Staff Roster', 'No staff recorded in database.']];
 
             const volRows = volList.length
-                ? volList.map((v, i) => [`${i + 1}. ${v.Name}`, `Email: ${v.Email || 'N/A'} | Phone: ${v.Contact_Number || 'N/A'} | Active Volunteer`])
-                : [['Volunteer Roster', 'All registered community volunteers vetted.']];
+                ? volList.map((v, i) => [
+                    `${i + 1}. ${v.Name}`,
+                    `Email: ${v.Email || 'Not recorded'} | Phone: ${v.Contact_Number || 'Not recorded'} | Active Volunteer`
+                ])
+                : [['Volunteer Roster', 'No volunteers recorded in database.']];
 
             return triggerPdfDownload(
                 'HopeHaven-Staff-Volunteer-Compliance-Ledger.pdf',
                 {
-                    title: 'STAFF & VOLUNTEER SAFEGUARDING COMPLIANCE LEDGER',
-                    subtitle: 'JKM Regulatory Audit of Caregivers & Volunteer Corps',
-                    refCode: 'HH-JKM-STAFF-2026',
+                    title: 'STAFF & VOLUNTEER COMPLIANCE LEDGER',
+                    subtitle: 'Orphanage Caregivers, CV / Resumes & Volunteer Corps',
+                    refCode: `HH-STAFF-${currentYear}`,
                     sections: [
                         {
-                            heading: '1. Permanent Staff Caregivers',
+                            heading: '1. Workforce Summary',
+                            rows: [
+                                ['Total Staff Caregivers', String(staffList.length)],
+                                ['Staff with CV / Resume', `${resumeCount} of ${staffList.length}`],
+                                ['Total Volunteers', String(volList.length)],
+                                ['Exported By', getSignedInUserLabel()]
+                            ]
+                        },
+                        {
+                            heading: '2. Permanent Staff Caregivers',
                             rows: staffRows
                         },
                         {
-                            heading: '2. Accredited Volunteer Corps',
+                            heading: '3. Accredited Volunteer Corps',
                             rows: volRows
                         }
                     ]
                 },
-                'Sanctuary Staff Vetting Register (JKM Audit PDF) downloaded.'
+                'Staff & Volunteer Compliance Ledger (PDF) downloaded.'
             );
         },
 
         downloadStaffCredentialSlip: function(staffObj) {
-            const name = staffObj?.name || document.getElementById('success_staff_name')?.textContent || document.getElementById('preview_name')?.textContent || 'Staff Caregiver';
-            const id = staffObj?.id || document.getElementById('success_staff_id')?.textContent || 'HH-CARE-09';
-            const role = staffObj?.role || document.getElementById('success_staff_role')?.textContent || document.getElementById('preview_role')?.textContent || 'Caregiver';
-            const shift = staffObj?.shift || document.getElementById('success_staff_shift')?.textContent || document.getElementById('preview_shift')?.textContent || 'Morning Shift';
+            const name = staffObj?.name || document.getElementById('success_staff_name')?.textContent?.trim() || document.getElementById('preview_name')?.textContent?.trim() || 'Not recorded';
+            const id = staffObj?.id || document.getElementById('success_staff_id')?.textContent?.trim() || 'Not assigned';
+            const role = staffObj?.role || document.getElementById('success_staff_role')?.textContent?.trim() || document.getElementById('preview_role')?.textContent?.trim() || 'Not recorded';
+            const shift = staffObj?.shift || document.getElementById('success_staff_shift')?.textContent?.trim() || document.getElementById('preview_shift')?.textContent?.trim() || 'Not assigned';
+            const orphanage = staffObj?.orphanageName || document.getElementById('staff_orphanage_name')?.value?.trim() || 'Not assigned';
+            const portalDirName = (document.body?.dataset?.portalUserName || '').trim();
+            const portalDirRole = (document.body?.dataset?.portalUserRole || 'Director').trim();
+            const authorizedBy = staffObj?.authorizedBy
+                || document.getElementById('success_staff_authorizer')?.textContent?.trim()
+                || (portalDirName && portalDirName !== 'Guest Account' ? `${portalDirName} (${portalDirRole})` : '')
+                || document.getElementById('director_authorizer_name')?.textContent?.trim()
+                || 'Not recorded';
 
             return triggerPdfDownload(
                 `Staff-Credential-Slip-${id}.pdf`,
@@ -954,10 +1138,11 @@ function handleDonationSubmit(event) {
                             rows: [
                                 ['Full Name', name],
                                 ['Official Staff ID', id],
+                                ['Assigned Orphanage', orphanage],
                                 ['Assigned Role', role],
                                 ['Duty Shift Assignment', shift],
                                 ['Portal Workspace URL', window.location.origin + '/staff/child-welfare'],
-                                ['Authorized By', 'Sister Sarah (Orphanage Director)']
+                                ['Authorized By', authorizedBy]
                             ]
                         }
                     ]
@@ -967,19 +1152,22 @@ function handleDonationSubmit(event) {
         },
 
         downloadDonationReceipt: function(info) {
-            const ref = info?.receiptNo || 'RCP-2026-0881';
-            const donor = info?.donor || 'Honored Benefactor';
-            const amount = info?.amount || 'RM 5,000.00';
+            const useOrphanage = info?.useOrphanage ?? (document.body?.dataset?.portalRole === 'director');
+            const ben = getBeneficiaryInfo(useOrphanage);
+            const ref = info?.receiptNo || 'Not recorded';
+            const donor = info?.donor || 'Not recorded';
+            const amount = info?.amount || 'RM 0.00';
             const date = info?.date || new Date().toLocaleDateString('en-CA');
-            const method = info?.method || 'Direct Contribution';
-            const purpose = info?.purpose || 'General Orphanage Child Welfare';
-            const receiver = info?.receiver || 'HopeHaven Treasury';
+            const method = info?.method || 'Not recorded';
+            const purpose = info?.purpose || 'Not recorded';
+            const receiver = info?.receiver || getSignedInUserLabel();
 
             return triggerPdfDownload(
                 `Donation-Receipt-${ref}.pdf`,
                 {
-                    title: `OFFICIAL TAX-EXEMPT DONATION RECEIPT (${ref})`,
-                    subtitle: 'Section 44(6) Income Tax Act 1967 / Charitable Contribution Receipt',
+                    headerTitle: ben.name,
+                    title: `OFFICIAL DONATION RECEIPT (${ref})`,
+                    subtitle: `${ben.name} - Contribution Receipt`,
                     refCode: ref,
                     sections: [
                         {
@@ -990,16 +1178,17 @@ function handleDonationSubmit(event) {
                                 ['Received From (Donor)', donor],
                                 ['Recognized Amount / Value', amount],
                                 ['Payment Channel / Type', method],
-                                ['Designated Orphanage Fund', purpose],
+                                ['Designated Fund / Purpose', purpose],
                                 ['Authenticated By', receiver]
                             ]
                         },
                         {
-                            heading: '2. Statutory Tax Exemption Certification',
+                            heading: '2. Beneficiary Organization',
                             rows: [
-                                ['Tax Exemption Reference', 'LHDN.01/35/42/51/179-6.8821'],
-                                ['Beneficiary Institution', 'Pertubuhan Kebajikan HopeHaven Orphanage'],
-                                ['Certification', 'HopeHaven Orphanage certifies that this contribution has been deposited into the dedicated child welfare escrow account.']
+                                [ben.isOrphanage ? 'Orphanage Name' : 'Organization Name', ben.name],
+                                [ben.isOrphanage ? 'Orphanage Address' : 'Organization Address', ben.address],
+                                ['Contact Number', ben.phone],
+                                ['Official Email', ben.email]
                             ]
                         }
                     ]
@@ -1009,12 +1198,12 @@ function handleDonationSubmit(event) {
         },
 
         downloadDonationReceiptFromProofModal: function() {
-            const ref = document.getElementById('proof_tx_ref')?.textContent?.trim() || 'RCP-2026';
-            const donor = document.getElementById('proof_donor_name')?.textContent?.trim() || 'Benefactor';
+            const ref = document.getElementById('proof_tx_ref')?.textContent?.trim() || 'Not recorded';
+            const donor = document.getElementById('proof_donor_name')?.textContent?.trim() || 'Not recorded';
             const amount = document.getElementById('proof_amount')?.textContent?.trim() || 'RM 0.00';
             const date = document.getElementById('proof_timestamp')?.textContent?.trim() || new Date().toLocaleDateString('en-CA');
-            const method = document.getElementById('proof_bank_name')?.textContent?.trim() || 'Direct Bank Transfer';
-            const purpose = document.getElementById('proof_purpose')?.textContent?.trim() || 'Orphanage Welfare Fund';
+            const method = document.getElementById('proof_bank_name')?.textContent?.trim() || 'Not recorded';
+            const purpose = document.getElementById('proof_purpose')?.textContent?.trim() || 'Not recorded';
             return this.downloadDonationReceipt({
                 receiptNo: ref,
                 donor: donor,
@@ -1022,13 +1211,13 @@ function handleDonationSubmit(event) {
                 date: date,
                 method: method,
                 purpose: purpose,
-                receiver: 'Sister Sarah (Orphanage Director)'
+                receiver: getSignedInUserLabel()
             });
         },
 
         downloadReceiptFromStaffModal: function() {
-            const refText = document.getElementById('receipt_modal_ref')?.textContent || 'RCP-2026-0881';
-            const ref = refText.replace(/^Receipt No:\s*/i, '').trim();
+            const refText = document.getElementById('receipt_modal_ref')?.textContent || 'Not recorded';
+            const ref = refText.replace(/^Receipt No:\s*/i, '').trim() || 'Not recorded';
             const dateText = document.getElementById('receipt_modal_date')?.textContent || '';
             const date = dateText.replace(/^Date:\s*/i, '').trim();
             return this.downloadDonationReceipt({
@@ -1038,31 +1227,33 @@ function handleDonationSubmit(event) {
                 date: date,
                 method: document.getElementById('receipt_modal_method')?.textContent?.trim(),
                 purpose: document.getElementById('receipt_modal_fund')?.textContent?.trim(),
-                receiver: document.getElementById('receipt_modal_staff')?.textContent?.trim()
+                receiver: document.getElementById('receipt_modal_staff')?.textContent?.trim() || getSignedInUserLabel()
             });
         },
 
         downloadReceiptFromAdminModal: function() {
             const modal = document.getElementById('modal_view_receipt');
-            const refText = modal?.querySelector('.modal-sub')?.textContent || 'RCP-2026-0881';
-            const ref = refText.replace(/^Receipt No:\s*/i, '').trim();
+            const refText = modal?.querySelector('.modal-sub')?.textContent || 'Not recorded';
+            const ref = refText.replace(/^Receipt No:\s*/i, '').trim() || 'Not recorded';
             const strongs = modal ? modal.querySelectorAll('strong') : [];
             return this.downloadDonationReceipt({
                 receiptNo: ref,
-                date: strongs[0]?.textContent?.trim() || '2026-10-15',
-                donor: strongs[1]?.textContent?.trim() || 'The Meridian Heritage Foundation',
-                amount: strongs[2]?.textContent?.trim() || 'RM 5,000.00',
-                method: strongs[3]?.textContent?.trim() || 'Bank Wire Transfer',
-                purpose: strongs[4]?.textContent?.trim() || 'Higher Education & STEM Tutoring Fund',
-                receiver: 'Sister Grace (Orphanage Administrator)'
+                date: strongs[0]?.textContent?.trim() || 'Not recorded',
+                donor: strongs[1]?.textContent?.trim() || 'Not recorded',
+                amount: strongs[2]?.textContent?.trim() || 'RM 0.00',
+                method: strongs[3]?.textContent?.trim() || 'Not recorded',
+                purpose: strongs[4]?.textContent?.trim() || 'Not recorded',
+                receiver: getSignedInUserLabel()
             });
         },
 
         downloadFundLedger: function() {
             const mariaData = window.HopeHavenMariadbDonations?.data || {};
+            const org = getOrgInfo();
             const donations = mariaData.donation || [];
             const donors = mariaData.donor || [];
             const receipts = mariaData['donation-receipt'] || [];
+            const totalAmount = donations.reduce((sum, d) => sum + (Number(d.Amount) || 0), 0);
 
             const rows = donations.length
                 ? donations.map((d, idx) => {
@@ -1074,21 +1265,23 @@ function handleDonationSubmit(event) {
                         `Donor: ${donor ? donor.Donor_name : ('Donor #' + d.Donor_Id)} | Amount: RM ${Number(d.Amount || 0).toFixed(2)} | Type: ${d.Donation_Type || 'Monetary'}`
                     ];
                 })
-                : [['Donation Ledger', 'All recorded contributions reconciled with treasury.']];
+                : [['Donation Ledger', 'No contributions recorded in database yet.']];
 
             return triggerPdfDownload(
                 'HopeHaven-Donations-Fund-Ledger.pdf',
                 {
                     title: 'ORPHANAGE DONATIONS & GRANTS FUND LEDGER',
-                    subtitle: 'Official Treasury Inflow & LHDN Sec 44(6) Audit Report',
-                    refCode: 'HH-FUND-LEDGER-2026',
+                    subtitle: `${org.name} - Treasury Audit Report`,
+                    refCode: `HH-FUND-LEDGER-${currentYear}`,
                     sections: [
                         {
                             heading: '1. Treasury Summary',
                             rows: [
-                                ['Total Registered Donors', String(donors.length || 6)],
-                                ['Total Recorded Contributions', String(donations.length || 8)],
-                                ['Registry', 'HopeHaven Donation & Treasury Ledger']
+                                ['Organization', org.name],
+                                ['Total Registered Donors', String(donors.length)],
+                                ['Total Recorded Contributions', String(donations.length)],
+                                ['Total Monetary Value', `RM ${totalAmount.toFixed(2)}`],
+                                ['Exported By', getSignedInUserLabel()]
                             ]
                         },
                         {
@@ -1097,38 +1290,39 @@ function handleDonationSubmit(event) {
                         }
                     ]
                 },
-                'Orphanage Donation Records (LHDN Fund Ledger PDF) downloaded.'
+                'Orphanage Donation Records (Fund Ledger PDF) downloaded.'
             );
         },
 
         downloadOrphanageAudit: function(name, inflow, outflow, net, solvency) {
             return triggerPdfDownload(
-                `Audit-${name}.pdf`,
+                `Audit-${name || 'Orphanage'}.pdf`,
                 {
-                    title: `REGIONAL ORPHANAGE FINANCIAL AUDIT: ${name}`,
-                    subtitle: 'ISO-26000 Non-Profit Solvency & Cash Flow Reconciliation',
-                    refCode: 'HH-REG-AUDIT-2026',
+                    title: `ORPHANAGE FINANCIAL AUDIT: ${name || 'Orphanage'}`,
+                    subtitle: 'Cash Flow & Spending Reconciliation from Live Databases',
+                    refCode: `HH-AUDIT-${currentYear}`,
                     sections: [
                         {
-                            heading: '1. Audited Cash Flow & Solvency Metrics',
+                            heading: '1. Audited Cash Flow & Spending Metrics',
                             rows: [
-                                ['Orphanage Facility', name],
-                                ['Total Cash Inflow (Receipts)', inflow || 'RM 145,200'],
-                                ['Care & Facility Spending', outflow || 'RM 98,400'],
-                                ['Net Cash Flow Surplus', net || '+RM 46,800'],
-                                ['Solvency Reserve Cushion', solvency || '8.4 Months'],
-                                ['Regulatory Compliance', '100% Tax Deductible & State Welfare Audited']
+                                ['Orphanage Facility', name || 'Not recorded'],
+                                ['Total Cash Inflow (Receipts)', inflow || 'RM 0.00'],
+                                ['Care & Facility Spending', outflow || 'RM 0.00'],
+                                ['Net Balance', net || 'RM 0.00'],
+                                ['Approved Requests / Status', solvency || 'Not recorded'],
+                                ['Exported By', getSignedInUserLabel()]
                             ]
                         }
                     ]
                 },
-                `${name} Detailed Audit PDF downloaded.`
+                `${name || 'Orphanage'} Detailed Audit PDF downloaded.`
             );
         },
 
         downloadExecutiveReport: function(roleLabel) {
+            const org = getOrgInfo();
             const children = window.HopeHavenChildStore ? window.HopeHavenChildStore.getAll() : [];
-            const mysqlData = window.HopeHavenMysqlStaffVolunteer?.data || {};
+            const mysqlData = window.HopeHavenMysqlDatabase?.data || {};
             const mariaData = window.HopeHavenMariadbDonations?.data || {};
             const invData = window.HopeHavenPgsqlInventory?.data || {};
             const sqlsrvData = window.HopeHavenSqlsrvWelfare?.data || {};
@@ -1138,18 +1332,20 @@ function handleDonationSubmit(event) {
             return triggerPdfDownload(
                 `HopeHaven-Executive-Report-${roleLabel || 'Audit'}.pdf`,
                 {
-                    title: `HOPEHAVEN EXECUTIVE ORPHANAGE AUDIT REPORT (${(roleLabel || 'ADMIN').toUpperCase()})`,
-                    subtitle: '5-Database Distributed Sanctuary Operations & Compliance Summary',
-                    refCode: 'HH-EXEC-2026',
+                    title: `EXECUTIVE ORPHANAGE AUDIT REPORT (${(roleLabel || 'ADMIN').toUpperCase()})`,
+                    subtitle: `${org.name} - 5-Database Operations Summary`,
+                    refCode: `HH-EXEC-${currentYear}`,
                     sections: [
                         {
                             heading: '1. Operations Summary',
                             rows: [
+                                ['Organization', org.name],
+                                ['Generated By', getSignedInUserLabel()],
                                 ['1. Child Care & Education', `${children.length} Registered Resident Children`],
                                 ['2. Staff & Volunteers', `${(mysqlData.staff || []).length} Staff Caregivers | ${(mysqlData.volunteer || []).length} Active Volunteers`],
                                 ['3. Donations & Treasury', `${(mariaData.donation || []).length} Contributions (RM ${totalDonations.toFixed(2)} Total) | ${(mariaData.donor || []).length} Donors`],
                                 ['4. Storeroom Inventory', `${(invData.inventory || []).length} Inventory Items | ${(invData.supplier || []).length} Certified Suppliers`],
-                                ['5. Welfare Requests', `${(sqlsrvData.requests || []).length} Welfare Request Tickets Tracked`]
+                                ['5. Welfare Requests', `${(sqlsrvData['welfare-request'] || sqlsrvData.requests || []).length} Welfare Request Tickets Tracked`]
                             ]
                         },
                         {
@@ -1157,9 +1353,9 @@ function handleDonationSubmit(event) {
                             rows: children.length
                                 ? children.slice(0, 15).map((c, i) => [
                                     `${i + 1}. ${c.name} (#${c.id})`,
-                                    `Orphanage: ${c.dorm || 'N/A'} | School: ${c.school || 'N/A'} | Condition: ${c.basicMedical?.condition || 'Healthy'}`
+                                    `Orphanage: ${c.dorm || 'Not assigned'} | School: ${c.school || 'Not recorded'} | Condition: ${c.basicMedical?.condition || 'Not recorded'}`
                                 ])
-                                : [['Roster Status', 'Connected to child care registry']]
+                                : [['Roster Status', 'No children registered in database yet.']]
                         }
                     ]
                 },
@@ -1168,34 +1364,44 @@ function handleDonationSubmit(event) {
         },
 
         downloadProfileDossier: function() {
-            const role = document.body?.dataset?.portalRole || 'admin';
-            const userMap = {
-                director: { name: 'Sister Sarah', title: 'Orphanage Director', clearance: 'Level 5 Executive Directorate' },
-                staff: { name: 'Nurse Mary', title: 'Senior Clinical Caregiver', clearance: 'Level 3 Residential Care & Medical Entry' },
-                admin: { name: 'Sister Grace', title: 'Orphanage Administrator', clearance: 'Level 4 Sanctuary Systems Administration' }
-            };
-            const u = userMap[role] || userMap.admin;
+            const ds = document.body?.dataset || {};
+            const role = ds.portalRole || 'admin';
+            const liveProfile = window.__ADMIN_PROFILE__?.profile
+                || window.__DIRECTOR_PROFILE__?.profile
+                || window.__STAFF_PROFILE__?.profile
+                || null;
+
+            const name = liveProfile?.full_name || ds.portalUserName || 'Not recorded';
+            const username = liveProfile?.username || ds.portalUserUsername || 'Not recorded';
+            const staffCode = liveProfile?.staff_code || ds.portalUserCode || 'Not assigned';
+            const designation = liveProfile?.position || liveProfile?.role_label || ds.portalUserRole || role;
+            const email = liveProfile?.email || ds.portalUserEmail || 'Not recorded';
+            const phone = liveProfile?.phone || 'Not recorded';
+            const affiliation = liveProfile?.affiliation || getOrgInfo().name;
 
             return triggerPdfDownload(
-                `HopeHaven-Profile-Dossier-${u.name}.pdf`,
+                `HopeHaven-Profile-Dossier-${name}.pdf`,
                 {
-                    title: `OFFICIAL STAFF & SECURITY PROFILE DOSSIER: ${u.name}`,
-                    subtitle: 'Encrypted Credential & Access Clearance Certificate',
-                    refCode: `PROF-${role.toUpperCase()}-2026`,
+                    title: `OFFICIAL ACCOUNT PROFILE DOSSIER: ${name}`,
+                    subtitle: 'Account Identity & Portal Access Summary',
+                    refCode: `PROF-${staffCode}`,
                     sections: [
                         {
-                            heading: '1. Officer Identity & Clearance',
+                            heading: '1. Account Identity & Affiliation',
                             rows: [
-                                ['Officer Name', u.name],
-                                ['Official Designation', u.title],
-                                ['Portal Role', role.toUpperCase()],
-                                ['Security Clearance', u.clearance],
-                                ['Database Access', 'Authorized across 5 Distributed Orphanage Databases']
+                                ['Full Name', name],
+                                ['Username', username],
+                                ['Account / Staff ID', staffCode],
+                                ['Assigned Role', designation],
+                                ['Portal View', role.toUpperCase()],
+                                ['Organization Affiliation', affiliation],
+                                ['Email Address', email],
+                                ['Contact Phone', phone]
                             ]
                         }
                     ]
                 },
-                `Official Profile PDF downloaded for ${u.name}.`
+                `Official Profile PDF downloaded for ${name}.`
             );
         }
     };

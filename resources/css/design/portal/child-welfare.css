@@ -65,7 +65,8 @@
 
 #profiles_grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 252px));
+    justify-content: start;
     grid-auto-rows: 1fr;
     gap: 14px;
     align-items: stretch;
@@ -101,8 +102,11 @@
 }
 
 #profiles_grid .avatar-large {
-    width: 48px;
-    height: 48px;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #cbd5e1;
     flex-shrink: 0;
 }
 

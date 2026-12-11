@@ -1,0 +1,1 @@
+<link rel="stylesheet" href="{{ asset('css/global-loader.css') }}?v={{ file_exists(public_path('css/global-loader.css')) ? substr(hash_file('sha256', public_path('css/global-loader.css')), 0, 12) : '1' }}">

@@ -13,6 +13,9 @@
 @endpush
 
 @section('content')
+@php
+    $staffAccount = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'staff');
+@endphp
 
 <!-- Staff Duty Hero Section -->
 <section class="adminator-hero portal-dashboard-hero">
@@ -28,10 +31,10 @@
             </span>
         </div>
         <h1 class="hero-title">
-            Welcome on duty, <span class="accent-name" style="color: #059669;">Nurse Mary</span>
+            Welcome on duty, <span class="accent-name" style="color: #059669;">{{ $staffAccount['username'] }}</span>
         </h1>
         <p class="hero-sub">
-            <strong>Morning Shift (08:00–16:00)</strong> · <strong>Alpha & Beta Rooms</strong> · <span data-child-count>4</span> children
+            <strong>{{ $staffAccount['shift_label'] }}</strong> · <strong>{{ $staffAccount['ward'] }}</strong> · <span data-child-count>0</span> children
         </p>
     </div>
     <div class="hero-actions">
@@ -59,88 +62,26 @@
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span class="duty-notif-title">Duty Alerts</span>
                     <span class="duty-notif-badge" id="duty_active_count_badge">
-                        <i class="fas fa-circle" style="font-size: 7px;"></i> <span id="duty_badge_num">3</span> Active
+                        <i class="fas fa-circle" style="font-size: 7px;"></i> <span id="duty_badge_num">0</span> Active
                     </span>
                 </div>
                 <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
-                    Morning shift · Alpha & Beta
+                    {{ $staffAccount['shift_label'] }} · {{ $staffAccount['ward'] }}
                 </div>
             </div>
         </div>
 
         <div class="duty-notif-filter-pills">
-            <button class="duty-filter-btn active" data-alert-filter="all" onclick="filterDutyAlerts('all', this)">All (3)</button>
-            <button class="duty-filter-btn" data-alert-filter="clinical" onclick="filterDutyAlerts('clinical', this)">Health (1)</button>
-            <button class="duty-filter-btn" data-alert-filter="medication" onclick="filterDutyAlerts('medication', this)">Meds (1)</button>
-            <button class="duty-filter-btn" data-alert-filter="supplies" onclick="filterDutyAlerts('supplies', this)">Supplies (1)</button>
+            <button class="duty-filter-btn active" data-alert-filter="all" onclick="filterDutyAlerts('all', this)">All (0)</button>
+            <button class="duty-filter-btn" data-alert-filter="clinical" onclick="filterDutyAlerts('clinical', this)">Health (0)</button>
+            <button class="duty-filter-btn" data-alert-filter="medication" onclick="filterDutyAlerts('medication', this)">Meds (0)</button>
+            <button class="duty-filter-btn" data-alert-filter="supplies" onclick="filterDutyAlerts('supplies', this)">Supplies (0)</button>
         </div>
     </div>
 
     <div class="duty-cards-grid" id="duty_cards_container">
-        <!-- Alert 1: Clinical (Dental Follow-up) -->
-        <div class="duty-alert-card alert-clinical" id="duty_card_clinical" data-category="clinical">
-            <div>
-                <div class="duty-card-top">
-                    <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(225, 29, 72, 0.12); color: #e11d48; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;">
-                        <i class="fas fa-tooth"></i>
-                    </div>
-                    <div>
-                        <span class="duty-badge-tag">Escort Needed</span>
-                        <div class="duty-alert-title">Aminah: Dental Follow-up</div>
-                        <div class="duty-alert-desc">Klinik Kesihatan Titiwangsa · Escort: Sarah · Van: 10:15 AM.</div>
-                    </div>
-                </div>
-            </div>
-            <div class="duty-card-footer">
-                <span class="duty-alert-time"><i class="fas fa-clock"></i> 10:30 AM Today</span>
-                <button class="duty-action-btn-sm" onclick="handleDutyCardAction('duty_card_clinical', 'Aminah dental escort checklist verified!')">
-                    <i class="fas fa-check"></i> Check Transport
-                </button>
-            </div>
-        </div>
-
-        <!-- Alert 2: Medication (Asthma Inhaler) -->
-        <div class="duty-alert-card alert-medication" id="duty_card_meds" data-category="medication">
-            <div>
-                <div class="duty-card-top">
-                    <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(217, 119, 6, 0.12); color: #d97706; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;">
-                        <i class="fas fa-lungs"></i>
-                    </div>
-                    <div>
-                        <span class="duty-badge-tag">Medicine Check</span>
-                        <div class="duty-alert-title">Ahmad: Inhaler Check</div>
-                        <div class="duty-alert-desc">Check peak flow before sports. Inhaler: Clinic Cabinet #2. Check spacer is clean.</div>
-                    </div>
-                </div>
-            </div>
-            <div class="duty-card-footer">
-                <span class="duty-alert-time"><i class="fas fa-clock"></i> 02:00 PM Today</span>
-                <button class="duty-action-btn-sm" onclick="handleDutyCardAction('duty_card_meds', 'Inhaler protocol confirmed for Ahmad Daniel!')">
-                    <i class="fas fa-check"></i> Confirm
-                </button>
-            </div>
-        </div>
-
-        <!-- Alert 3: Supplies Ready -->
-        <div class="duty-alert-card alert-supplies" id="duty_card_supplies" data-category="supplies">
-            <div>
-                <div class="duty-card-top">
-                    <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(5, 150, 105, 0.12); color: #059669; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;">
-                        <i class="fas fa-box-open"></i>
-                    </div>
-                    <div>
-                        <span class="duty-badge-tag">Stock Ready</span>
-                        <div class="duty-alert-title">Alpha Supplies</div>
-                        <div class="duty-alert-desc">Wipes, Dettol & formula · Collect at Bay 2.</div>
-                    </div>
-                </div>
-            </div>
-            <div class="duty-card-footer">
-                <span class="duty-alert-time"><i class="fas fa-clock"></i> Ready 20m ago</span>
-                <button class="duty-action-btn-sm" onclick="handleDutyCardAction('duty_card_supplies', 'Supplies marked as received in Ward Alpha!')">
-                    <i class="fas fa-check"></i> Collect Stock
-                </button>
-            </div>
+        <div style="grid-column: 1 / -1; text-align: center; padding: 24px; color: #94a3b8; font-size: 13px;">
+            No active duty alerts yet.
         </div>
     </div>
 </section>
@@ -157,12 +98,12 @@
                 <div class="kpi-label">Current Shift</div>
             </div>
             <span class="kpi-pill up" style="background: rgba(16, 185, 129, 0.12); color: #059669;">
-                <i class="fas fa-circle" style="font-size: 8px;"></i> On Duty
+                <i class="fas fa-circle" style="font-size: 8px;"></i> {{ $staffAccount['shift_status'] }}
             </span>
         </div>
-        <div class="kpi-value">08:00 - 16:00</div>
+        <div class="kpi-value">{{ $staffAccount['shift_label'] }}</div>
         <div class="kpi-compare">
-            <i class="fas fa-hourglass-half" style="color: #10b981;"></i> 4h 30m elapsed <span class="sep">·</span> Handover at 16:00
+            <i class="fas fa-building" style="color: #10b981;"></i> {{ $staffAccount['ward'] }} <span class="sep">·</span> {{ $staffAccount['staff_code'] }}
         </div>
     </article>
 
@@ -176,12 +117,12 @@
                 <div class="kpi-label">Children in Care</div>
             </div>
             <span class="kpi-pill info">
-                <i class="fas fa-check-circle"></i> 100% Present
+                <i class="fas fa-check-circle"></i> 0 Enrolled
             </span>
         </div>
-        <div class="kpi-value">4 Children</div>
+        <div class="kpi-value">0 Children</div>
         <div class="kpi-compare">
-            <i class="fas fa-school" style="color: #3b82f6;"></i> <span data-schooling-summary>School and early childhood care</span>
+            <i class="fas fa-school" style="color: #3b82f6;"></i> <span data-schooling-summary>No enrolled children recorded yet</span>
         </div>
     </article>
 
@@ -195,12 +136,12 @@
                 <div class="kpi-label">Medication Tasks</div>
             </div>
             <span class="kpi-pill down" style="background: rgba(245, 158, 11, 0.12); color: #d97706;">
-                <i class="fas fa-bell"></i> 1 Upcoming
+                <i class="fas fa-bell"></i> 0 Upcoming
             </span>
         </div>
-        <div class="kpi-value">2 / 3 Given</div>
+        <div class="kpi-value">0 Records</div>
         <div class="kpi-compare">
-            <i class="fas fa-check" style="color: #10b981;"></i> Morning vitamins done <span class="sep">·</span> 14:00 Inhaler review
+            <i class="fas fa-notes-medical" style="color: #10b981;"></i> No scheduled medical tasks yet
         </div>
     </article>
 
@@ -214,12 +155,12 @@
                 <div class="kpi-label">Active Volunteers</div>
             </div>
             <span class="kpi-pill flat">
-                <i class="fas fa-user-check"></i> Checked-In
+                <i class="fas fa-user-check"></i> 0 Active
             </span>
         </div>
-        <div class="kpi-value">3 Volunteers</div>
+        <div class="kpi-value">0 Volunteers</div>
         <div class="kpi-compare">
-            <i class="fas fa-book-reader" style="color: #8b5cf6;"></i> Tutoring Math & English <span class="sep">·</span> Room 2
+            <i class="fas fa-book-reader" style="color: #8b5cf6;"></i> No volunteer shifts assigned yet
         </div>
     </article>
 </section>
@@ -294,92 +235,8 @@
             </div>
 
             <div class="staff-schedule-list" id="routine_schedule_list">
-                <!-- Task 1: Breakfast & Morning Roll Call (Completed) -->
-                <div class="staff-schedule-item completed" id="task_item_1">
-                    <div class="sched-time">08:00 AM</div>
-                    <div class="sched-content">
-                        <div class="sched-title">
-                            <i class="fas fa-check-circle" style="color: #10b981; margin-right: 4px;"></i>
-                            Morning Ward Attendance & Wholesome Breakfast
-                        </div>
-                        <div class="sched-detail">All 4 children present. Oatmeal, boiled eggs and fresh milk served.</div>
-                    </div>
-                    <span class="sched-status-badge done">Completed</span>
-                </div>
-
-                <!-- Task 2: Pediatric Vitamin Dispensing (Completed) -->
-                <div class="staff-schedule-item completed" id="task_item_2">
-                    <div class="sched-time">08:45 AM</div>
-                    <div class="sched-content">
-                        <div class="sched-title">
-                            <i class="fas fa-check-circle" style="color: #10b981; margin-right: 4px;"></i>
-                            Daily Pediatric Multivitamins & Iron Syrup
-                        </div>
-                        <div class="sched-detail">Given to Ahmad, Aminah, Kenji, Priya per Dr. Lee prescription.</div>
-                    </div>
-                    <span class="sched-status-badge done">Completed</span>
-                </div>
-
-                <!-- Task 3: School Bus Departure (Completed) -->
-                <div class="staff-schedule-item completed" id="task_item_3">
-                    <div class="sched-time">09:15 AM</div>
-                    <div class="sched-content">
-                        <div class="sched-title">
-                            <i class="fas fa-check-circle" style="color: #10b981; margin-right: 4px;"></i>
-                            School Transport Departure for SK Convent Wards
-                        </div>
-                        <div class="sched-detail">Kenji Chen escorted safely to orphanage van driver Uncle Lim.</div>
-                    </div>
-                    <span class="sched-status-badge done">Completed</span>
-                </div>
-
-                <!-- Task 4: Dental Clinic Follow-up (In Progress) -->
-                <div class="staff-schedule-item in-progress" id="task_item_4">
-                    <div class="sched-time">10:30 AM</div>
-                    <div class="sched-content">
-                        <div class="sched-title">
-                            <i class="fas fa-spinner fa-spin" style="color: #d97706; margin-right: 4px;"></i>
-                            Pediatric Dental Appointment (Aminah binti Yusuf)
-                        </div>
-                        <div class="sched-detail">Accompanied by Volunteer Sarah at Klinik Kesihatan Titiwangsa.</div>
-                    </div>
-                    <button class="sched-status-badge progress" style="border:none; cursor:pointer;" onclick="markTaskDone('task_item_4')">
-                        Mark Done
-                    </button>
-                </div>
-
-                <!-- Task 5: Nutritious Lunch & Rest (Upcoming) -->
-                <div class="staff-schedule-item upcoming" id="task_item_5">
-                    <div class="sched-time">01:00 PM</div>
-                    <div class="sched-content">
-                        <div class="sched-title">Balanced Lunch & Afternoon Quiet Rest</div>
-                        <div class="sched-detail">Steamed chicken, rice, pumpkin soup and sliced papaya.</div>
-                    </div>
-                    <button class="sched-status-badge pending" style="border:none; cursor:pointer;" onclick="markTaskDone('task_item_5')">
-                        Pending
-                    </button>
-                </div>
-
-                <!-- Task 6: Afternoon Study & Tuition (Upcoming) -->
-                <div class="staff-schedule-item upcoming" id="task_item_6">
-                    <div class="sched-time">02:30 PM</div>
-                    <div class="sched-content">
-                        <div class="sched-title">Afternoon Academic Tutoring & Reading Hour</div>
-                        <div class="sched-detail">Volunteer tutors David and Priya conducting English reading circle.</div>
-                    </div>
-                    <button class="sched-status-badge pending" style="border:none; cursor:pointer;" onclick="markTaskDone('task_item_6')">
-                        Pending
-                    </button>
-                </div>
-
-                <!-- Task 7: Shift Handover & Log Sign-off (Pending) -->
-                <div class="staff-schedule-item upcoming" id="task_item_7">
-                    <div class="sched-time">04:00 PM</div>
-                    <div class="sched-content">
-                        <div class="sched-title">Caregiver Shift Handover & Daily PDF Sign-off</div>
-                        <div class="sched-detail">Briefing Evening Shift Caregiver Brother Thomas on ward observations.</div>
-                    </div>
-                    <span class="sched-status-badge pending">Upcoming</span>
+                <div style="text-align: center; padding: 28px 16px; color: #94a3b8; font-size: 13px;">
+                    No routine tasks scheduled yet.
                 </div>
             </div>
         </section>
@@ -389,7 +246,7 @@
             <div class="admin-card-head" style="flex-wrap: wrap; gap: 12px;">
                 <div class="card-title-wrap">
                     <span class="eyebrow" style="color: #059669;">Child Records</span>
-                    <h2 class="card-title">Child Records (<span id="staff_wards_count">4</span> Profiles)</h2>
+                    <h2 class="card-title">Child Records (<span id="staff_wards_count">0</span> Profiles)</h2>
                     <p style="font-size: 12px; color: #64748b; margin-top: 2px;">
                         Insert new children, key in examination paper results, and record basic medical conditions directly on duty.
                     </p>
@@ -457,7 +314,7 @@
             </span>
             <h3 class="staff-modal-title">Record Daily Child Vitals</h3>
             <p class="staff-modal-sub">
-                <i class="fas fa-user-nurse"></i> Logged by: <strong>Nurse Mary · Senior Caregiver</strong>
+                <i class="fas fa-user-nurse"></i> Logged by: <strong>{{ $staffAccount['full_name'] }} · {{ $staffAccount['role_label'] }}</strong>
             </p>
         </div>
         <div class="staff-modal-body">
@@ -578,7 +435,7 @@
             </span>
             <h3 class="staff-modal-title">Caregiver Supply Request</h3>
             <p class="staff-modal-sub">
-                <i class="fas fa-paper-plane"></i> Request submitted to Sister Grace and Storeroom Manager
+                <i class="fas fa-paper-plane"></i> Request submitted to Admin Authorizer and Storeroom Manager
             </p>
         </div>
         <div class="staff-modal-body">
@@ -639,7 +496,7 @@
             </span>
             <h3 class="staff-modal-title">Add a Child</h3>
             <p class="staff-modal-sub">
-                <i class="fas fa-user-nurse"></i> Logged by Nurse Mary · Morning Shift (Ward Alpha & Beta)
+                <i class="fas fa-user-nurse"></i> Logged by {{ $staffAccount['full_name'] }} · {{ $staffAccount['shift_label'] }} ({{ $staffAccount['ward'] }})
             </p>
         </div>
         <div class="staff-modal-body" style="max-height: 80vh; overflow-y: auto;">
@@ -665,8 +522,51 @@
                 </div>
 
                 <div class="staff-field-group">
+                    @php
+                        $staffAssignedOrphanage = '';
+                        if (auth()->check()) {
+                            $uid = (int) auth()->id();
+                            $snap = \App\Services\LocalBackupStore::read(
+                                \App\Services\WelfareRequestRecords::BACKUP_KEY,
+                                \App\Services\WelfareRequestRecords::defaultSnapshot()
+                            );
+                            $orphId = null;
+                            foreach ($snap['user'] ?? [] as $uRow) {
+                                if ((int) ($uRow['User_Id'] ?? 0) === $uid) {
+                                    if (! empty($uRow['Orphanage_Id'])) {
+                                        $orphId = (int) $uRow['Orphanage_Id'];
+                                    }
+                                    if (! empty($uRow['Orphanage_Name'])) {
+                                        $staffAssignedOrphanage = trim((string) preg_replace('/\s*\([^)]*\)\s*$/', '', (string) $uRow['Orphanage_Name']));
+                                    }
+                                    break;
+                                }
+                            }
+                            if (! $orphId) {
+                                $mysqlSnap = \App\Services\LocalBackupStore::read(
+                                    \App\Services\StaffVolunteerRecords::BACKUP_KEY,
+                                    \App\Services\StaffVolunteerRecords::defaultSnapshot()
+                                );
+                                foreach ($mysqlSnap['staff'] ?? [] as $sRow) {
+                                    if ((int) ($sRow['User_Id'] ?? 0) === $uid && ! empty($sRow['Orphanage_Id'])) {
+                                        $orphId = (int) $sRow['Orphanage_Id'];
+                                        break;
+                                    }
+                                }
+                            }
+                            if ($orphId) {
+                                foreach ($snap['orphanage'] ?? [] as $hRow) {
+                                    if ((int) ($hRow['Orphanage_Id'] ?? 0) === $orphId && ! empty($hRow['Name'])) {
+                                        $staffAssignedOrphanage = trim((string) $hRow['Name']);
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    @endphp
                     <label class="staff-field-label">Orphanage *</label>
-                    <input type="text" id="staff_add_dorm" class="staff-input-control" placeholder="e.g. Rumah Anak Yatim Kasih" required>
+                    <input type="text" id="staff_add_dorm" class="staff-input-control" value="{{ $staffAssignedOrphanage }}" placeholder="Assigned staff orphanage" readonly style="background: #f1f5f9; color: #0f172a; font-weight: 600; cursor: not-allowed;" required>
+                    <small style="display: block; margin-top: 4px; font-size: 11px; color: #64748b;"><i class="fas fa-lock"></i> Assigned to your staff orphanage</small>
                 </div>
 
                 <div class="staff-field-group">
@@ -707,7 +607,7 @@
             </span>
             <h3 class="staff-modal-title">Enter Exam Results</h3>
             <p class="staff-modal-sub">
-                <i class="fas fa-user-edit"></i> Keyed in by Nurse Mary · Staff Educational Care
+                <i class="fas fa-user-edit"></i> Keyed in by {{ $staffAccount['full_name'] }} · {{ $staffAccount['role_label'] }}
             </p>
         </div>
         <div class="staff-modal-body" style="max-height: 80vh; overflow-y: auto;">
@@ -771,7 +671,7 @@
 
                 <div class="staff-field-group">
                     <label class="staff-field-label">Staff Appraisal Remarks</label>
-                    <textarea id="staff_paper_remarks" class="staff-textarea-control" rows="2" style="padding: 12px 14px;" placeholder="Keyed in by Nurse Mary. Good progress in coursework..."></textarea>
+                    <textarea id="staff_paper_remarks" class="staff-textarea-control" rows="2" style="padding: 12px 14px;" placeholder="Enter appraisal remarks and progress notes..."></textarea>
                 </div>
 
                 <div class="staff-modal-footer-btns">
@@ -797,7 +697,7 @@
             </span>
             <h3 class="staff-modal-title">Record Child Medical Condition</h3>
             <p class="staff-modal-sub">
-                <i class="fas fa-heartbeat"></i> Recorded by Nurse Mary · Clinical Caregiver on Duty
+                <i class="fas fa-heartbeat"></i> Recorded by {{ $staffAccount['full_name'] }} · {{ $staffAccount['role_label'] }}
             </p>
         </div>
         <div class="staff-modal-body" style="max-height: 80vh; overflow-y: auto;">
@@ -886,7 +786,7 @@
             </span>
             <h3 class="staff-modal-title" id="staff_dossier_title">Child Record</h3>
             <p class="staff-modal-sub" id="staff_dossier_sub">
-                Inspected by Nurse Mary · Staff Shift Access
+                Inspected by {{ $staffAccount['full_name'] }} · Staff Shift Access
             </p>
         </div>
         <div class="staff-modal-body" style="max-height: 80vh; overflow-y: auto;">
@@ -928,9 +828,7 @@
                 <button type="button" class="staff-btn-cancel" onclick="closeStaffModal('modal_staff_child_dossier')">
                     Close PDF
                 </button>
-                <button type="button" class="btn-primary" style="background: #059669; border-color: #059669; color: #ffffff; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer;" onclick="window.HopeHavenPdf && window.HopeHavenPdf.downloadChildDossier(window.activeStaffDossierChildId)">
-                    <i class="fas fa-file-pdf"></i> Download PDF
-                </button>
+                <x-download-button size="sm" onclick="window.HopeHavenPdf && window.HopeHavenPdf.downloadChildDossier(window.activeStaffDossierChildId)">Download PDF</x-download-button>
             </div>
         </div>
     </div>
@@ -940,6 +838,8 @@
 
 @push('scripts')
 <script>
+    const staffActorName = document.body?.dataset?.portalUserName || 'Staff Member';
+
     // Pretty Toast & Duty Alert Feedback
     function notifyStaff(title, message, type, icon) {
         showPrettyNotification({
@@ -947,12 +847,19 @@
             message: message,
             type: type || 'success',
             icon: icon,
-            meta: 'Nurse Mary · Morning Shift'
+            meta: staffActorName
         });
     }
 
     // Modal helpers
     function openStaffModal(modalId) {
+        if (modalId === 'modal_staff_add_child') {
+            const dormInput = document.getElementById('staff_add_dorm');
+            const assignedOrph = (document.body?.dataset?.portalOrphanageName || '').trim();
+            if (dormInput && (assignedOrph || dormInput.defaultValue)) {
+                dormInput.value = assignedOrph || dormInput.defaultValue;
+            }
+        }
         $('#' + modalId).css('display', 'flex').hide().fadeIn(200);
     }
 
@@ -1039,7 +946,7 @@
                     '<div class="sched-time">' + window.HopeHavenSync.escape(time || '03:00 PM') + '</div>' +
                     '<div class="sched-content">' +
                         '<div class="sched-title">' + window.HopeHavenSync.escape(title) + '</div>' +
-                        '<div class="sched-detail">Added by Nurse Mary · Morning Shift</div>' +
+                        '<div class="sched-detail">Added by ' + window.HopeHavenSync.escape(staffActorName) + '</div>' +
                     '</div>' +
                     '<button class="sched-status-badge pending" style="border:none; cursor:pointer;" onclick="markTaskDone(\'' + newId + '\')">Pending</button>' +
                 '</div>';
@@ -1051,7 +958,7 @@
 
     // Roll call confirmation
     function recordRollCall() {
-        var count = window.HopeHavenChildStore ? window.HopeHavenChildStore.getAll().length : 4;
+        var count = window.HopeHavenChildStore ? window.HopeHavenChildStore.getAll().length : 0;
         notifyStaff('Roll Call Complete', 'All ' + count + ' resident children verified physically present in children in Care.', 'success', 'fas fa-user-check');
     }
 
@@ -1071,7 +978,7 @@
         
         notifyStaff(
             'Clinical Vitals Recorded', 
-            child + ': Temperature ' + temp + '°C · Pulse ' + pulse + ' BPM recorded into medical PDF by Nurse Mary.', 
+            child + ': Temperature ' + temp + '°C · Pulse ' + pulse + ' BPM recorded into medical PDF by ' + staffActorName + '.', 
             'clinical', 
             'fas fa-heartbeat'
         );
@@ -1102,7 +1009,7 @@
             '<div class="handover-box" style="border-left: 3px solid #10b981; background: #f0fdf4;">' +
                 '<div class="handover-author">' +
                     '<span class="handover-author-name">' +
-                        '<i class="fas fa-user-circle" style="color: #10b981;"></i> Nurse Mary (Active)' +
+                        '<i class="fas fa-user-circle" style="color: #10b981;"></i> ' + window.HopeHavenSync.escape(staffActorName) + ' (Active)' +
                     '</span>' +
                     '<span class="handover-time">' + nowTime + '</span>' +
                 '</div>' +
@@ -1130,7 +1037,7 @@
             '<div class="handover-box" style="border-left: 3px solid #6d28d9; background: #faf5ff;">' +
                 '<div class="handover-author">' +
                     '<span class="handover-author-name">' +
-                        '<i class="fas fa-user-circle" style="color: #6d28d9;"></i> Nurse Mary' +
+                        '<i class="fas fa-user-circle" style="color: #6d28d9;"></i> ' + window.HopeHavenSync.escape(staffActorName) +
                     '</span>' +
                     '<span class="handover-time">' + nowTime + '</span>' +
                 '</div>' +
@@ -1198,7 +1105,7 @@
                     <div>
                         <div class="ward-card-header">
                             <img src="${c.avatar}" style="width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid #cbd5e1;" alt="${c.name}">
-                            <label style="font-size:11px;cursor:pointer;">Change photo<input type="file" class="saved-child-photo-input" data-child-id="${c.id}" accept="image/jpeg,image/png,image/webp" aria-label="Change photo for ${c.name}" style="display:block;margin-top:4px;max-width:155px;font-size:10px;"></label>
+                            <label class="hh-upload-btn hh-upload-btn-sm"><i class="fas fa-camera" aria-hidden="true"></i> Change Photo<input type="file" class="saved-child-photo-input hh-upload-input-sr" data-child-id="${c.id}" accept="image/jpeg,image/png,image/webp" aria-label="Change photo for ${c.name}"></label>
                         </div>
                         <div class="ward-name">${c.name} (${c.age} yrs)</div>
                         <div style="font-size: 12.5px; color: #475569; margin-top: 4px; margin-bottom: 8px;">
@@ -1371,7 +1278,7 @@
         var term = $('#staff_paper_term').val().trim();
         var examDate = $('#staff_paper_date').val();
         var status = 'Recorded';
-        var remarks = $('#staff_paper_remarks').val().trim() || 'Keyed in by Nurse Mary during Morning Duty Shift.';
+        var remarks = $('#staff_paper_remarks').val().trim() || ('Keyed in by ' + staffActorName + '.');
 
         var subjects = [];
         var totalScore = 0;
@@ -1409,7 +1316,7 @@
 
         notifyStaff(
             'Paper Results Keyed In', 
-            examName + ' (' + overall + '% - ' + status + ') recorded for ' + child.name + ' by Nurse Mary.', 
+            examName + ' (' + overall + '% - ' + status + ') recorded for ' + child.name + ' by ' + staffActorName + '.', 
             'success', 
             'fas fa-graduation-cap'
         );
@@ -1463,7 +1370,7 @@
 
         notifyStaff(
             'Medical Condition Recorded', 
-            'Clinical condition (' + medData.condition + ') for ' + child.name + ' documented by Nurse Mary.', 
+            'Clinical condition (' + medData.condition + ') for ' + child.name + ' documented by ' + staffActorName + '.', 
             'clinical', 
             'fas fa-stethoscope'
         );
@@ -1506,7 +1413,7 @@
 
         notifyStaff(
             'Child Ward Admitted', 
-            name + ' (' + newChild.id + ') registered to ' + dorm + ' by Nurse Mary.', 
+            name + ' (' + newChild.id + ') registered to ' + dorm + ' by ' + staffActorName + '.', 
             'success', 
             'fas fa-child'
         );

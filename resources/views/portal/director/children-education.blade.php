@@ -24,7 +24,7 @@
                 <i class="fas fa-user-graduate"></i>
             </div>
             <div>
-                <div class="edu-kpi-val">43</div>
+                <div class="edu-kpi-val">0</div>
                 <div class="edu-kpi-lbl">Enrolled School Students</div>
             </div>
         </div>
@@ -34,7 +34,7 @@
                 <i class="fas fa-award"></i>
             </div>
             <div>
-                <div class="edu-kpi-val">88.4%</div>
+                <div class="edu-kpi-val">—</div>
                 <div class="edu-kpi-lbl">Overall Term Pass Rate</div>
             </div>
         </div>
@@ -44,7 +44,7 @@
                 <i class="fas fa-medal"></i>
             </div>
             <div>
-                <div class="edu-kpi-val">6</div>
+                <div class="edu-kpi-val">0</div>
                 <div class="edu-kpi-lbl">Honor Roll / Distinction</div>
             </div>
         </div>
@@ -54,7 +54,7 @@
                 <i class="fas fa-chalkboard-user"></i>
             </div>
             <div>
-                <div class="edu-kpi-val">6</div>
+                <div class="edu-kpi-val">0</div>
                 <div class="edu-kpi-lbl">Active Remedial Tutoring</div>
             </div>
         </div>
@@ -64,16 +64,16 @@
     <div class="edu-toolbar">
         <div class="edu-filter-tabs">
             <button type="button" class="edu-tab-btn active" data-level="all">
-                All Students <span class="edu-tab-badge">43</span>
+                All Students <span class="edu-tab-badge">0</span>
             </button>
             <button type="button" class="edu-tab-btn" data-level="primary">
-                Primary (Darjah 1-6) <span class="edu-tab-badge">25</span>
+                Primary (Darjah 1-6) <span class="edu-tab-badge">0</span>
             </button>
             <button type="button" class="edu-tab-btn" data-level="lower_secondary">
-                Lower Sec (Ting. 1-3) <span class="edu-tab-badge">11</span>
+                Lower Sec (Ting. 1-3) <span class="edu-tab-badge">0</span>
             </button>
             <button type="button" class="edu-tab-btn" data-level="upper_secondary">
-                SPM Prep (Ting. 4-5) <span class="edu-tab-badge">7</span>
+                SPM Prep (Ting. 4-5) <span class="edu-tab-badge">0</span>
             </button>
         </div>
 
@@ -97,11 +97,20 @@
                     <th>School & Class</th>
                     <th>Core Subject Grades</th>
                     <th>Attendance</th>
-                    <th style="text-align: right;">Academic Record</th>
+                    <th>Academic Record</th>
                 </tr>
             </thead>
             <tbody>
-                    <tr><td colspan="5">Loading shared child registry…</td></tr>
+                    <tr>
+                        <td colspan="5">
+                            <div class="hh-table-loader" role="status" aria-live="polite">
+                                <div class="hh-loader-stage" aria-hidden="true">
+                                    <div class="hh-uiverse-loader"></div>
+                                </div>
+                                <span>Loading shared child registry…</span>
+                            </div>
+                        </td>
+                    </tr>
                 </tbody>
         </table>
     </div>

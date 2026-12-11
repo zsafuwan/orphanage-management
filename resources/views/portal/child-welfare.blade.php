@@ -32,7 +32,7 @@
                 <i class="fas fa-users"></i>
             </div>
         </div>
-        <div class="metric-val" id="metric_enrolled_count">4 Children</div>
+        <div class="metric-val" id="metric_enrolled_count">0 Children</div>
         <div class="metric-sub">Active residential children in registry</div>
     </div>
 
@@ -45,8 +45,8 @@
                 <i class="fas fa-stethoscope"></i>
             </div>
         </div>
-        <div class="metric-val" id="metric_health_screenings" style="color: #ef4444;">4 Visits</div>
-        <div class="metric-sub">Dental & pediatric reviews on roster</div>
+        <div class="metric-val" id="metric_health_screenings" style="color: #ef4444;">0 Visits</div>
+        <div class="metric-sub">Dental &amp; pediatric reviews on roster</div>
     </div>
 
 
@@ -55,13 +55,13 @@
 <!-- Tabs Navigation -->
 <div class="tabs-container">
     <button class="tab-btn active" data-tab="tab_profiles">
-        <i class="fas fa-address-card"></i> Child Profiles & Registry <span id="tab_profiles_counter">(4)</span>
+        <i class="fas fa-address-card"></i> Child Profiles &amp; Registry <span id="tab_profiles_counter">(0)</span>
     </button>
     <button class="tab-btn" data-tab="tab_education">
-        <i class="fas fa-book-reader"></i> School Enrollment & Paper Results
+        <i class="fas fa-book-reader"></i> School Enrollment &amp; Paper Results
     </button>
     <button class="tab-btn" data-tab="tab_health">
-        <i class="fas fa-heartbeat"></i> Healthcare & Basic Medical Records
+        <i class="fas fa-heartbeat"></i> Healthcare &amp; Basic Medical Records
     </button>
 </div>
 
@@ -74,8 +74,6 @@
     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
         <select class="portal-select category-filter" data-filter-target=".searchable-item">
             <option value="All">All Dormitories</option>
-            <option value="St. Clare Cottage">St. Clare Cottage (Girls)</option>
-            <option value="St. Francis Boys Hall">St. Francis Boys Hall</option>
         </select>
 
         <!-- View Mode Switcher -->
@@ -108,9 +106,6 @@
                     Complete record of all inserted children. Staff can key in exam paper results and update basic medical condition records directly.
                 </p>
             </div>
-            <button class="btn-primary btn-sm" onclick="openModal('modal_register_child')">
-                <i class="fas fa-user-plus"></i> Add New Child
-            </button>
         </div>
         <div class="table-responsive">
             <table class="portal-table">

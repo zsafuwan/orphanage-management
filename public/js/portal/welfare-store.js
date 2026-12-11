@@ -168,9 +168,7 @@
             } catch (e) {
                 console.error('Error reading welfare store:', e);
             }
-            const seeds = JSON.parse(JSON.stringify(SEED_REQUESTS));
-            this.saveAll(seeds);
-            return seeds;
+            return [];
         },
 
         saveAll: function(list) {
@@ -203,7 +201,7 @@
                 cost: parseFloat(data.cost) || 0,
                 lineItems: data.lineItems || [],
                 justification: data.justification || 'Logged by caregiver on duty.',
-                requestedBy: data.requestedBy || 'Nurse Mary (Active Caregiver)',
+                requestedBy: data.requestedBy || document.body?.dataset?.portalUserName || 'Caregiver',
                 requestedDate: 'Today · Just now',
                 status: 'Pending Director Approval',
                 directorDecision: null,
@@ -224,7 +222,7 @@
             ticket.status = 'Pending Admin Approval';
             ticket.directorDecision = {
                 decision: 'Approved',
-                reviewedBy: directorName || 'Sister Sarah (Orphanage Director)',
+                reviewedBy: directorName || document.body?.dataset?.portalUserName || 'Director',
                 decisionDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · Forwarded to Admin',
                 remarks: remarks || 'Approved by Director and forwarded to Admin for final decision.'
             };
@@ -242,7 +240,7 @@
             ticket.status = 'Rejected by Director';
             ticket.directorDecision = {
                 decision: 'Rejected',
-                reviewedBy: directorName || 'Sister Sarah (Orphanage Director)',
+                reviewedBy: directorName || document.body?.dataset?.portalUserName || 'Director',
                 decisionDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · Rejected',
                 remarks: reason || 'Rejected during Director review.'
             };
@@ -260,7 +258,7 @@
             ticket.status = 'Approved';
             ticket.adminDecision = {
                 decision: 'Approved',
-                approvedBy: adminName || 'Sister Grace (Orphanage Admin)',
+                approvedBy: adminName || document.body?.dataset?.portalUserName || 'Admin',
                 decisionDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · Approved',
                 fundingSource: fundingSource || 'Orphanage Emergency Healthcare Fund',
                 remarks: remarks || 'Approved by Admin for full payment and procurement.',
@@ -280,7 +278,7 @@
             ticket.status = 'Rejected by Admin';
             ticket.adminDecision = {
                 decision: 'Rejected',
-                approvedBy: adminName || 'Sister Grace (Orphanage Admin)',
+                approvedBy: adminName || document.body?.dataset?.portalUserName || 'Admin',
                 decisionDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · Rejected',
                 fundingSource: 'N/A',
                 remarks: reason || 'Rejected after Admin review.',

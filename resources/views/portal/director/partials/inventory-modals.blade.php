@@ -9,19 +9,19 @@
             <div class="modal-info-grid">
                 <div class="modal-info-item">
                     <label>Request Ref</label>
-                    <span id="sign_req_id">REQ-2026-104</span>
+                    <span id="sign_req_id">—</span>
                 </div>
                 <div class="modal-info-item">
                     <label>Requested By</label>
-                    <span id="sign_req_staff">Nurse Mary (Ward Alpha)</span>
+                    <span id="sign_req_staff">—</span>
                 </div>
                 <div class="modal-info-item">
                     <label>Delivery Location</label>
-                    <span id="sign_req_dept">Medical & Sickbay</span>
+                    <span id="sign_req_dept">—</span>
                 </div>
                 <div class="modal-info-item">
                     <label>Current Stock</label>
-                    <span id="sign_req_cost" style="color: #4f46e5; font-size: 15px; font-weight: 800;">RM 680.00</span>
+                    <span id="sign_req_cost" style="color: #4f46e5; font-size: 15px; font-weight: 800;">RM 0.00</span>
                 </div>
             </div>
 

@@ -17,6 +17,8 @@
             }).join('') || '<p class="inventory-empty">No supply requests are waiting for approval.</p>';
         }
         render();
+        document.addEventListener('pgsql-inventory-loaded', render);
+        document.addEventListener('sqlsrv-welfare-loaded', render);
         window.HopeHavenSync.subscribe([store.keys.items, store.keys.requests], render);
     });
 })();

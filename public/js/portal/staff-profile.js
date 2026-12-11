@@ -3,20 +3,34 @@
  * File: public/js/portal/staff-profile.js
  */
 
+const staffCfg = window.__STAFF_PROFILE__ || {};
+const initialProfile = staffCfg.profile || {};
+
 var profileData = {
-    fullname: "Nurse Mary Jenkins",
-    username: "nurse.mary",
-    affiliation: "HopeHaven Orphanage – Pediatric Ward & Child Welfare Unit",
-    ward: "Ward Alpha (Infants) & Ward Beta Nursery",
-    email: "mary.jenkins@hopehaven.org",
-    phone: "+60 12-345 6789",
-    address: "HopeHaven Orphanage Staff Quarters, Block B Room 204, St. Jude Valley, CA 94103, United States",
-    role: "Senior Caregiver & Clinical Custodian",
-    shiftStatus: "On Duty"
+    isAuthenticated: Boolean(initialProfile.is_authenticated),
+    fullname: initialProfile.full_name || 'Guest Account',
+    username: initialProfile.username || 'guest',
+    affiliation: initialProfile.affiliation || 'HopeHaven Orphanage',
+    ward: initialProfile.ward || 'Not assigned',
+    email: initialProfile.email || 'Not set',
+    phone: initialProfile.phone || 'Not set',
+    address: initialProfile.address || 'Not set',
+    role: initialProfile.position || initialProfile.role_label || 'Staff',
+    shiftStatus: initialProfile.shift_status || 'On Duty',
+    shiftLabel: initialProfile.shift_label || 'Standard Roster',
 };
 
 var isInlineEditing = false;
-var isPasswordRevealed = false;
+
+function extractStaffError(data, fallback) {
+    if (data && data.errors) {
+        const firstKey = Object.keys(data.errors)[0];
+        if (firstKey && Array.isArray(data.errors[firstKey]) && data.errors[firstKey][0]) {
+            return data.errors[firstKey][0];
+        }
+    }
+    return (data && data.message) ? data.message : fallback;
+}
 
 // 1. Tab Switching Function
 function switchStaffProfileTab(tabId, btnElement) {
@@ -36,11 +50,16 @@ function toggleInlineEdit(forceState) {
     }
 
     if (isInlineEditing) {
-        // Automatically switch to tab 1 (identity) if not already there
+        if (!profileData.isAuthenticated) {
+            isInlineEditing = false;
+            showPortalToast('Please sign in first to edit your profile.', false);
+            return;
+        }
         if (!$('#tab_identity').hasClass('active')) {
             switchStaffProfileTab('tab_identity', $('.staff-tab-btn[data-tab="tab_identity"]'));
         }
 
+        syncInputsFromData();
         $('#profile_inline_form').addClass('edit-mode-active');
         $('#inline_edit_btn_text').text('Exit Edit Mode');
         $('#btn_toggle_inline_edit').addClass('active').css({'background': '#059669', 'color': '#ffffff', 'border-color': '#059669'});
@@ -55,30 +74,38 @@ function toggleInlineEdit(forceState) {
 
 // 3. Synchronize Form Inputs from profileData
 function syncInputsFromData() {
+    const cleanEmail = (profileData.email && profileData.email !== 'Not set' && profileData.email !== 'Not signed in') ? profileData.email : '';
+    const cleanPhone = (profileData.phone && profileData.phone !== 'Not set') ? profileData.phone : '';
+    const cleanAddress = (profileData.address && profileData.address !== 'Not set') ? profileData.address : '';
+    const cleanWard = (profileData.ward && profileData.ward !== 'Not assigned') ? profileData.ward : '';
+
     $('#inline_input_fullname').val(profileData.fullname);
     $('#inline_input_username').val(profileData.username);
-    $('#inline_input_affiliation').val(profileData.affiliation);
-    $('#inline_input_email').val(profileData.email);
-    $('#inline_input_phone').val(profileData.phone);
-    $('#inline_input_address').val(profileData.address);
+    $('#inline_input_email').val(cleanEmail);
+    $('#inline_input_phone').val(cleanPhone);
+    $('#inline_input_address').val(cleanAddress);
 
     $('#modal_input_fullname').val(profileData.fullname);
     $('#modal_input_username').val(profileData.username);
     $('#modal_input_affiliation').val(profileData.affiliation);
-    $('#modal_input_ward').val(profileData.ward);
-    $('#modal_input_email').val(profileData.email);
-    $('#modal_input_phone').val(profileData.phone);
-    $('#modal_input_address').val(profileData.address);
+    $('#modal_input_ward').val(cleanWard);
+    $('#modal_input_email').val(cleanEmail);
+    $('#modal_input_phone').val(cleanPhone);
+    $('#modal_input_address').val(cleanAddress);
 }
 
 // 4. Open Dedicated Field Modal
 function openEditProfileModal(targetField) {
+    if (!profileData.isAuthenticated) {
+        showPortalToast('Please sign in first to edit your profile.', false);
+        return;
+    }
+
     syncInputsFromData();
     openModal('modal_edit_profile');
     setTimeout(function() {
         if (targetField === 'fullname') $('#modal_input_fullname').focus();
         else if (targetField === 'username') $('#modal_input_username').focus();
-        else if (targetField === 'affiliation') $('#modal_input_affiliation').focus();
         else if (targetField === 'ward') $('#modal_input_ward').focus();
         else if (targetField === 'email') $('#modal_input_email').focus();
         else if (targetField === 'phone') $('#modal_input_phone').focus();
@@ -86,26 +113,82 @@ function openEditProfileModal(targetField) {
     }, 220);
 }
 
+async function persistStaffProfile(payload, triggerBtn, onSuccess) {
+    if (!profileData.isAuthenticated) {
+        showPortalToast('Please sign in first to edit your profile.', false);
+        return;
+    }
+
+    var btn = $(triggerBtn);
+    var origHtml = btn.html();
+    var csrf = $('meta[name="csrf-token"]').attr('content') || '';
+    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Saving...');
+
+    try {
+        const res = await fetch(staffCfg.updateUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrf,
+            },
+            body: JSON.stringify(payload),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.saved) {
+            showPortalToast(extractStaffError(data, 'Could not update profile details.'), false);
+            return;
+        }
+
+        const updated = data.profile || {};
+        updateProfileDOM(
+            updated.full_name || payload.fullname,
+            updated.username || payload.username,
+            updated.affiliation || profileData.affiliation || 'Unassigned Orphanage',
+            updated.ward || payload.ward || 'Not assigned',
+            updated.email || payload.email,
+            updated.phone || payload.phone || 'Not set',
+            updated.address || payload.address || 'Not set'
+        );
+
+        if (typeof onSuccess === 'function') {
+            onSuccess();
+        }
+        showPortalToast('Profile details updated and saved.', true);
+    } catch (err) {
+        showPortalToast('Network error while saving profile.', false);
+    } finally {
+        btn.prop('disabled', false).html(origHtml);
+    }
+}
+
 // 5. Handle Save Modal Form
 function handleSaveModalProfile(e) {
     e.preventDefault();
 
     var newFullname = $('#modal_input_fullname').val().trim();
-    var newUsername = $('#modal_input_username').val().trim();
-    var newAffiliation = $('#modal_input_affiliation').val().trim();
+    var newUsername = $('#modal_input_username').val().trim().replace(/^@/, '');
     var newWard = $('#modal_input_ward').val().trim();
     var newEmail = $('#modal_input_email').val().trim();
     var newPhone = $('#modal_input_phone').val().trim();
     var newAddress = $('#modal_input_address').val().trim();
 
-    if (!newFullname || !newUsername || !newAffiliation || !newWard || !newEmail || !newPhone || !newAddress) {
-        showPortalToast('Please complete all required fields.', false);
+    if (!newFullname || !newEmail) {
+        showPortalToast('Full Name and Account Email are required.', false);
         return;
     }
 
-    updateProfileDOM(newFullname, newUsername, newAffiliation, newWard, newEmail, newPhone, newAddress);
-    closeModal('modal_edit_profile');
-    showPortalToast('Staff profile details updated successfully!', true);
+    persistStaffProfile({
+        fullname: newFullname,
+        username: newUsername,
+        ward: newWard,
+        email: newEmail,
+        phone: newPhone,
+        address: newAddress,
+    }, '#btn_modal_save_profile', function() {
+        closeModal('modal_edit_profile');
+    });
 }
 
 // 6. Handle Save Inline Form
@@ -113,21 +196,27 @@ function handleSaveInlineProfile(e) {
     e.preventDefault();
 
     var newFullname = $('#inline_input_fullname').val().trim();
-    var newUsername = $('#inline_input_username').val().trim();
-    var newAffiliation = $('#inline_input_affiliation').val().trim();
-    var newWard = profileData.ward;
+    var newUsername = $('#inline_input_username').val().trim().replace(/^@/, '');
+    var newWard = (profileData.ward && profileData.ward !== 'Not assigned') ? profileData.ward : '';
     var newEmail = $('#inline_input_email').val().trim();
     var newPhone = $('#inline_input_phone').val().trim();
-    var newAddress = ($('#inline_input_address').val() ?? profileData.address).trim();
+    var newAddress = ($('#inline_input_address').val() ?? '').trim();
 
-    if (!newFullname || !newUsername || !newAffiliation || !newWard || !newEmail || !newPhone || !newAddress) {
-        showPortalToast('Please complete all required fields.', false);
+    if (!newFullname || !newEmail) {
+        showPortalToast('Full Name and Account Email are required.', false);
         return;
     }
 
-    updateProfileDOM(newFullname, newUsername, newAffiliation, newWard, newEmail, newPhone, newAddress);
-    toggleInlineEdit(false);
-    showPortalToast('Staff profile details updated successfully!', true);
+    persistStaffProfile({
+        fullname: newFullname,
+        username: newUsername,
+        ward: newWard,
+        email: newEmail,
+        phone: newPhone,
+        address: newAddress,
+    }, '#btn_inline_save_profile', function() {
+        toggleInlineEdit(false);
+    });
 }
 
 // 7. Central DOM Updater
@@ -140,101 +229,119 @@ function updateProfileDOM(fullname, username, affiliation, ward, email, phone, a
     profileData.phone = phone;
     profileData.address = address;
 
-    var initials = fullname.split(' ').filter(Boolean).map(function(w) { return w[0]; }).join('').substring(0, 2).toUpperCase() || 'NM';
+    var initials = fullname.split(' ').filter(Boolean).map(function(w) { return w[0]; }).join('').substring(0, 2).toUpperCase() || 'U';
+    var badgeLabel = profileData.isAuthenticated ? 'Verified Account' : 'Guest';
 
-    // 1. Full Name
     $('#display_fullname').text(fullname);
-    $('#hero_fullname_display').html(fullname + ' <span class="tag-badge verified-badge" title="Verified Orphanage Staff"><i class="fas fa-check-circle"></i> Verified Staff</span>');
+    $('#hero_fullname_display').html(fullname + ' <span class="tag-badge verified-badge" title="Account Verification Status"><i class="fas fa-check-circle"></i> ' + badgeLabel + '</span>');
     $('#modal_pass_name').text(fullname);
     $('#hero_avatar_display').text(initials);
     $('.user-avatar, .topbar-avatar').text(initials);
-    $('.user-meta-name, .topbar-username').text(fullname);
+    $('.user-meta-name').text(fullname);
+    $('.topbar-username').text(username);
 
-    // 2. Username
     $('#display_username').text(username);
     $('#hero_username_text').text(username);
 
-    // 3. Affiliation
     $('#display_affiliation').text(affiliation);
     $('#hero_affiliation_text').text(affiliation);
+    $('#shift_affiliation_label').text(affiliation);
 
-    // 4. Ward
-    $('#kpi_ward').html('<i class="fas fa-baby"></i> ' + ward);
+    $('#kpi_ward').html('<i class="fas fa-building-user"></i> ' + ward);
+    $('#shift_ward_summary').text('Assigned Unit: ' + ward);
 
-    // 5. Email
     $('#display_email').text(email);
+    $('#security_login_email').text(email);
 
-    // 6. Phone
     $('#display_phone').text(phone);
-
-    // 7. Address
     $('#display_address').text(address);
 
     syncInputsFromData();
 }
 
 // 8. Shift Status Switcher
-function setShiftStatus(status) {
+async function setShiftStatus(status) {
     $('.shift-status-toggle-btn').removeClass('active');
     profileData.shiftStatus = status;
 
     if (status === 'On Duty') {
         $('#btn_status_duty').addClass('active');
-        $('#hero_duty_text').text('Morning Shift · On Duty');
+        $('#hero_duty_text').text('On Duty');
         $('#hero_duty_pill').css({'background': 'rgba(16, 185, 129, 0.15)', 'color': '#047857', 'border-color': 'rgba(16, 185, 129, 0.3)'});
-        $('#kpi_shift_status').html('<i class="fas fa-clock"></i> Active (08:00 – 16:00)').css('color', '#059669');
-        showPortalToast('Duty status set to: Active On Duty (Ward Alpha)', true);
+        $('#kpi_shift_status').html('<i class="fas fa-clock"></i> On Duty · ' + profileData.shiftLabel).css('color', '#059669');
     } else if (status === 'On Break') {
         $('#btn_status_break').addClass('active');
-        $('#hero_duty_text').text('Morning Shift · On Break');
+        $('#hero_duty_text').text('On Break');
         $('#hero_duty_pill').css({'background': 'rgba(245, 158, 11, 0.15)', 'color': '#b45309', 'border-color': 'rgba(245, 158, 11, 0.3)'});
-        $('#kpi_shift_status').html('<i class="fas fa-coffee"></i> On Break (30 min)').css('color', '#d97706');
-        showPortalToast('Duty status set to: On Meal/Rest Break', true);
+        $('#kpi_shift_status').html('<i class="fas fa-coffee"></i> On Break · ' + profileData.shiftLabel).css('color', '#d97706');
     } else if (status === 'Handover') {
         $('#btn_status_handover').addClass('active');
-        $('#hero_duty_text').text('Shift Handover in Progress');
+        $('#hero_duty_text').text('Handover');
         $('#hero_duty_pill').css({'background': 'rgba(59, 130, 246, 0.15)', 'color': '#1d4ed8', 'border-color': 'rgba(59, 130, 246, 0.3)'});
-        $('#kpi_shift_status').html('<i class="fas fa-exchange-alt"></i> Handover Phase').css('color', '#2563eb');
-        showPortalToast('Duty status set to: Shift Handover & Clinical Debriefing', true);
+        $('#kpi_shift_status').html('<i class="fas fa-exchange-alt"></i> Handover · ' + profileData.shiftLabel).css('color', '#2563eb');
+    }
+    $('#shift_badge_label').text(status);
+
+    if (!profileData.isAuthenticated || !staffCfg.shiftUrl) {
+        return;
+    }
+
+    try {
+        var csrf = $('meta[name="csrf-token"]').attr('content') || '';
+        const res = await fetch(staffCfg.shiftUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrf,
+            },
+            body: JSON.stringify({ shift_status: status }),
+        });
+        if (res.ok) {
+            showPortalToast('Duty status saved: ' + status, true);
+        }
+    } catch (err) {
     }
 }
 
 // 9. Save Shift Handover Note
-function saveShiftNote() {
+async function saveShiftNote() {
+    if (!profileData.isAuthenticated) {
+        showPortalToast('Please sign in first to save shift handover notes.', false);
+        return;
+    }
+
     var note = $('#shift_handover_notes').val().trim();
     if (!note) {
         showPortalToast('Please enter a handover note before saving.', false);
         return;
     }
-    showPortalToast('Shift Handover note logged to Ward Alpha Daily Log Book!', true);
-}
 
-// 10. Password reveal toggle
-function toggleIdentityPassword(button) {
-    const visible = button.getAttribute('aria-pressed') !== 'true';
-    const sample = document.getElementById('identity_password_sample');
-    sample.textContent = visible ? document.getElementById('password_clear_text').textContent : '';
-    sample.hidden = !visible;
-    document.getElementById('identity_password_mask').hidden = visible;
-    button.setAttribute('aria-pressed', String(visible));
-    button.setAttribute('aria-label', visible ? 'Hide demo password' : 'Show demo password');
-    button.querySelector('i').classList.toggle('fa-eye', !visible);
-    button.querySelector('i').classList.toggle('fa-eye-slash', visible);
-    button.querySelector('span').textContent = visible ? 'Hide' : 'Show';
-}
+    var btn = $('#btn_save_shift_note');
+    var origHtml = btn.html();
+    var csrf = $('meta[name="csrf-token"]').attr('content') || '';
+    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Saving...');
 
-function togglePasswordVisibility() {
-    isPasswordRevealed = !isPasswordRevealed;
-    if (isPasswordRevealed) {
-        $('#password_display_text').hide();
-        $('#password_clear_text').fadeIn(150);
-        $('#toggle_password_icon').removeClass('fa-eye').addClass('fa-eye-slash');
-        $('#toggle_password_text').text('Hide');
-    } else {
-        $('#password_clear_text').hide();
-        $('#password_display_text').fadeIn(150);
-        $('#toggle_password_icon').removeClass('fa-eye-slash').addClass('fa-eye');
-        $('#toggle_password_text').text('Show');
+    try {
+        const res = await fetch(staffCfg.shiftUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrf,
+            },
+            body: JSON.stringify({ shift_note: note }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.saved) {
+            showPortalToast(extractStaffError(data, 'Could not save handover note.'), false);
+            return;
+        }
+        showPortalToast('Shift handover note saved.', true);
+    } catch (err) {
+        showPortalToast('Network error while saving handover note.', false);
+    } finally {
+        btn.prop('disabled', false).html(origHtml);
     }
 }
 
@@ -277,8 +384,12 @@ function evaluateNewPasswordStrength(pwd) {
 }
 
 // 13. Handle Change Password
-function handleChangePassword(e) {
+async function handleChangePassword(e) {
     e.preventDefault();
+    if (!profileData.isAuthenticated) {
+        showPortalToast('Please sign in first to change your password.', false);
+        return;
+    }
 
     var current = $('#current_password').val();
     var newPass = $('#new_password').val();
@@ -297,18 +408,164 @@ function handleChangePassword(e) {
 
     var btn = $('#btn_save_password');
     var origHtml = btn.html();
-    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Encrypting & Updating...');
+    var csrf = $('meta[name="csrf-token"]').attr('content') || '';
+    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Updating...');
 
-    setTimeout(function() {
-        btn.prop('disabled', false).html(origHtml);
+    try {
+        const res = await fetch(staffCfg.passwordUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrf,
+            },
+            body: JSON.stringify({
+                current_password: current,
+                new_password: newPass,
+                new_password_confirmation: confirmPass,
+            }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.saved) {
+            showPortalToast(extractStaffError(data, 'Could not update password.'), false);
+            return;
+        }
+
         closeModal('modal_change_password');
         $('#change_password_form')[0].reset();
         evaluateNewPasswordStrength('');
-        showPortalToast('Staff account password updated and encrypted successfully!', true);
-    }, 800);
+        showPortalToast('Account password updated in SQL Server.', true);
+    } catch (err) {
+        showPortalToast('Network error while updating password.', false);
+    } finally {
+        btn.prop('disabled', false).html(origHtml);
+    }
 }
 
-// 14. Copy to Clipboard Helper
+// 14. CV / Resume Upload & Delete
+function syncResumeUI(resume) {
+    const hasResume = Boolean(resume && resume.view_url);
+    const badge = $('#resume_status_badge');
+    if (hasResume) {
+        badge.html('<i class="fas fa-check-circle"></i> Uploaded')
+            .css({ background: 'rgba(16, 185, 129, 0.12)', color: '#047857' });
+        $('#resume_file_name').text(resume.name || 'CV / Resume');
+        $('#resume_uploaded_at').text(resume.uploaded_at ? 'Uploaded: ' + resume.uploaded_at : '');
+        $('#resume_view_link').attr('href', resume.view_url);
+        $('#resume_download_link').attr('href', resume.download_url || resume.view_url);
+        $('#resume_current_box').show();
+        $('#resume_empty_box').hide();
+        $('#btn_upload_staff_resume').html('<i class="fas fa-cloud-upload-alt"></i> Replace CV / Resume');
+
+        $('#tab_resume_name').text(resume.name || 'CV / Resume');
+        $('#tab_resume_view_link').attr('href', resume.view_url);
+        $('#tab_resume_meta').text(resume.uploaded_at ? 'Uploaded: ' + resume.uploaded_at : 'Uploaded in My Profile');
+        $('#tab_resume_card').show();
+    } else {
+        badge.html('<i class="fas fa-clock"></i> Not Uploaded')
+            .css({ background: 'rgba(100, 116, 139, 0.12)', color: '#475569' });
+        $('#resume_current_box').hide();
+        $('#resume_empty_box').show();
+        $('#btn_upload_staff_resume').html('<i class="fas fa-cloud-upload-alt"></i> Upload CV / Resume');
+        $('#tab_resume_card').hide();
+    }
+}
+
+async function handleStaffResumeSelected(input) {
+    const file = input && input.files ? input.files[0] : null;
+    if (!file) return;
+
+    if (!profileData.isAuthenticated || !staffCfg.resumeUploadUrl) {
+        showPortalToast('Please sign in first to upload your CV / Resume.', false);
+        input.value = '';
+        return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+        showPortalToast('CV / Resume must be 10 MB or smaller.', false);
+        input.value = '';
+        return;
+    }
+
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (!['pdf', 'doc', 'docx'].includes(ext)) {
+        showPortalToast('Please upload a PDF, DOC, or DOCX file.', false);
+        input.value = '';
+        return;
+    }
+
+    const btn = $('#btn_upload_staff_resume');
+    const origHtml = btn.html();
+    const csrf = $('meta[name="csrf-token"]').attr('content') || '';
+    const formData = new FormData();
+    formData.append('resume', file);
+
+    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Uploading...');
+    try {
+        const res = await fetch(staffCfg.resumeUploadUrl, {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrf,
+            },
+            body: formData,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.saved) {
+            showPortalToast(extractStaffError(data, 'Could not upload CV / Resume.'), false);
+            return;
+        }
+        syncResumeUI(data.resume || null);
+        try {
+            if (window.HopeHavenSync) window.HopeHavenSync.write('hopehaven_mysql_sync_ts', String(Date.now()));
+            else localStorage.setItem('hopehaven_mysql_sync_ts', String(Date.now()));
+        } catch (_) {}
+        showPortalToast('CV / Resume uploaded and shared with Staff & Volunteers.', true);
+    } catch (err) {
+        showPortalToast('Network error while uploading CV / Resume.', false);
+    } finally {
+        input.value = '';
+        btn.prop('disabled', false);
+        if (!$('#resume_current_box').is(':visible')) {
+            btn.html(origHtml);
+        }
+    }
+}
+
+async function deleteStaffResume() {
+    if (!profileData.isAuthenticated || !staffCfg.resumeDeleteUrl) {
+        showPortalToast('Please sign in first to manage your CV / Resume.', false);
+        return;
+    }
+    if (!confirm('Remove your uploaded CV / Resume?')) return;
+
+    const csrf = $('meta[name="csrf-token"]').attr('content') || '';
+    try {
+        const res = await fetch(staffCfg.resumeDeleteUrl, {
+            method: 'DELETE',
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrf,
+            },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.deleted) {
+            showPortalToast(extractStaffError(data, 'Could not remove CV / Resume.'), false);
+            return;
+        }
+        syncResumeUI(null);
+        try {
+            if (window.HopeHavenSync) window.HopeHavenSync.write('hopehaven_mysql_sync_ts', String(Date.now()));
+            else localStorage.setItem('hopehaven_mysql_sync_ts', String(Date.now()));
+        } catch (_) {}
+        showPortalToast('CV / Resume removed.', true);
+    } catch (err) {
+        showPortalToast('Network error while removing CV / Resume.', false);
+    }
+}
+
+// 15. Copy to Clipboard Helper
 function copyText(text, successMsg) {
     if (navigator.clipboard) {
         navigator.clipboard.writeText(text).then(function() {

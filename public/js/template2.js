@@ -695,30 +695,55 @@ $(document).ready(function() {
             });
         }
 
-        fetch('/staff-volunteer-data', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
-            .then(function(res) { return res.ok ? res.json() : null; })
-            .then(function(data) {
-                if (!data || !Array.isArray(data.event) || !data.event.length) return;
+        function loadHomeEvents() {
+            fetch('/staff-volunteer-data', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+                .then(function(res) { return res.ok ? res.json() : null; })
+                .then(function(data) {
+                    if (!data || !Array.isArray(data.event) || !data.event.length) return;
 
-                var list = data.event.filter(function(ev) {
-                    return ev && !/cancelled|canceled/i.test(String(ev.Status || ''));
-                });
-                if (!list.length) list = data.event.slice();
-                list.sort(function(a, b) {
-                    var pastDiff = Number(isPastEvent(a)) - Number(isPastEvent(b));
-                    if (pastDiff !== 0) return pastDiff;
-                    return Number(b.Event_ID || 0) - Number(a.Event_ID || 0);
-                });
+                    var list = data.event.filter(function(ev) {
+                        return ev && !/cancelled|canceled/i.test(String(ev.Status || ''));
+                    });
+                    if (!list.length) list = data.event.slice();
+                    list.sort(function(a, b) {
+                        var pastDiff = Number(isPastEvent(a)) - Number(isPastEvent(b));
+                        if (pastDiff !== 0) return pastDiff;
+                        return Number(b.Event_ID || 0) - Number(a.Event_ID || 0);
+                    });
 
-                state.events = list;
-                state.registrations = Array.isArray(data['event-registration']) ? data['event-registration'] : [];
-                state.activeIndex = 0;
+                    state.events = list;
+                    state.registrations = Array.isArray(data['event-registration']) ? data['event-registration'] : [];
+                    state.activeIndex = Math.min(state.activeIndex || 0, Math.max(0, list.length - 1));
 
-                if (emptyEl) emptyEl.hidden = true;
-                stageEl.hidden = false;
-                renderActiveSlide(0);
-            })
-            .catch(function() {});
+                    if (emptyEl) emptyEl.hidden = true;
+                    stageEl.hidden = false;
+                    renderActiveSlide(0);
+
+                    if (modalState.overlay && modalState.dialog && modalState.openId !== null && !modalState.isClosing) {
+                        var updatedEv = list.find(function(item) {
+                            return Number(item.Event_ID) === Number(modalState.openId);
+                        });
+                        if (updatedEv) {
+                            modalState.dialog.innerHTML = buildEventModalHtml(updatedEv);
+                            var closeBtn = modalState.dialog.querySelector('.home-event-modal-close');
+                            if (closeBtn) {
+                                closeBtn.addEventListener('click', function() {
+                                    closeHomeEventModal();
+                                });
+                            }
+                        }
+                    }
+                })
+                .catch(function() {});
+        }
+
+        loadHomeEvents();
+        window.addEventListener('storage', function(event) {
+            if (event.key === 'hopehaven_mysql_sync_ts') loadHomeEvents();
+        });
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible') loadHomeEvents();
+        });
     })();
 
     // Contact / Inquiry Form (Saves Volunteer inquiries directly to MySQL)

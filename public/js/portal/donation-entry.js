@@ -106,9 +106,9 @@
         getAll: function() {
             try {
                 const data = localStorage.getItem(STAFF_DONATIONS_STORAGE_KEY);
-                return data ? JSON.parse(data) : DEFAULT_STAFF_DONATIONS;
+                return data ? JSON.parse(data) : [];
             } catch (e) {
-                return DEFAULT_STAFF_DONATIONS;
+                return [];
             }
         },
         saveAll: function(list) {
@@ -131,7 +131,7 @@
         const fundFilter = $('#staff_donation_fund_filter').val() || 'all';
 
         // 1. Calculate Metrics
-        let totalMoney = 34350.00; // Base treasury
+        let totalMoney = 0;
         const donorsSet = new Set();
         getRegisteredDonors().forEach(d => donorsSet.add(d.name));
 
@@ -289,7 +289,7 @@
             amount: amount,
             channel: channel,
             fund: fund,
-            staff: document.body.dataset.portalRole === 'director' ? 'Sister Sarah' : 'Nurse Mary',
+            staff: document.body?.dataset?.portalUserName || 'Portal User',
             contact: $('#staff_don_contact').val().trim(),
             notes: notes || 'Logged at staff duty desk.'
         };
@@ -337,15 +337,18 @@
             $('#' + target).fadeIn(150);
         });
 
-        renderStaffDonations();
+        if (!window.HopeHavenMariadbDonations) {
+            renderStaffDonations();
+        }
         window.HopeHavenSync.subscribe([STAFF_DONATIONS_STORAGE_KEY, 'hopehaven_registered_donors_v1'], function() {
+            if (window.HopeHavenMariadbDonations) return;
             window.HopeHavenSync.refreshView(renderStaffDonations);
         });
     });
 
 function getRegisteredDonors() {
     try { const saved = JSON.parse(localStorage.getItem('hopehaven_registered_donors_v1') || 'null'); if (Array.isArray(saved)) return saved; } catch (_) {}
-    return DEFAULT_DONORS.map(d => ({...d}));
+    return [];
 }
 function handleRegisterDonor(event) {
     event.preventDefault();

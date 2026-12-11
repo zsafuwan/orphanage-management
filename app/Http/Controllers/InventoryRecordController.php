@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\InventoryRecords;
 use App\Services\LocalBackupStore;
+use App\Services\OrphanageDirectory;
 use Illuminate\Http\Request;
 
 class InventoryRecordController extends Controller
@@ -29,7 +30,8 @@ class InventoryRecordController extends Controller
             return $records->db()->transaction(function () use ($records, $data) {
                 $conn = $records->db();
                 $categoryId = $records->findOrCreateCategory($data['category'] ?? 'Medical');
-                $orphanageId = $records->findOrCreateOrphanage($data['location'] ?? 'Central Storeroom');
+                $locationName = $data['location'] ?? 'Central Storeroom';
+                $orphanageId = $records->findOrCreateOrphanage($locationName);
                 $supplierId = $records->findOrCreateSupplier(
                     $data['supplier_name'] ?? 'HopeHaven Central Storeroom',
                     $data['contact_number'] ?? null
@@ -87,16 +89,12 @@ class InventoryRecordController extends Controller
             $cat = LocalBackupStore::findOrCreateBy($key, 'item-category', 'category_id', 'category_name', $data['category'] ?? 'Medical', [
                 'category_name' => mb_substr(trim($data['category'] ?? 'Medical'), 0, 100),
             ], $defaults);
-            $home = LocalBackupStore::findOrCreateBy($key, 'orphanage', 'orphanage_id', 'name', $data['location'] ?? 'Central Storeroom', [
-                'organization_id' => 1,
-                'name' => mb_substr(trim($data['location'] ?? 'Central Storeroom'), 0, 100),
-                'address' => 'HopeHaven Campus',
-            ], $defaults);
+            $home = app(OrphanageDirectory::class)->findOrCreate($data['location'] ?? 'Central Storeroom');
             $item = LocalBackupStore::upsert($key, 'inventory', 'item_id', [
                 'name' => mb_substr(trim($data['name']), 0, 100),
                 'quantity' => (int) $data['quantity'],
                 'minimum_stock' => isset($data['minimum_stock']) ? (int) $data['minimum_stock'] : 5,
-                'orphanage_id' => (int) ($home['orphanage_id'] ?? 1),
+                'orphanage_id' => (int) ($home['Orphanage_Id'] ?? 1),
                 'category_id' => (int) ($cat['category_id'] ?? 1),
             ], null, $defaults);
 
@@ -413,6 +411,16 @@ class InventoryRecordController extends Controller
 
     public function save(Request $request, string $resource, InventoryRecords $records)
     {
+        if ($resource === 'orphanage') {
+            $data = $request->validate([
+                'name' => 'required|string|max:150',
+                'address' => 'nullable|string|max:255',
+            ]);
+            $home = app(OrphanageDirectory::class)->findOrCreate($data['name'], $data['address'] ?? null);
+
+            return response()->json(['record' => $home]);
+        }
+
         [$table, $key] = $records->definition($resource);
         $data = $request->validate($records->rules($resource));
         $id = $request->validate(['record_id' => 'nullable|integer|min:1'])['record_id'] ?? null;
@@ -462,17 +470,13 @@ class InventoryRecordController extends Controller
         $cat = LocalBackupStore::findOrCreateBy($key, 'item-category', 'category_id', 'category_name', $defaultCategory, [
             'category_name' => mb_substr(trim($defaultCategory), 0, 100),
         ], $defaults);
-        $home = LocalBackupStore::findOrCreateBy($key, 'orphanage', 'orphanage_id', 'name', $defaultLocation, [
-            'organization_id' => 1,
-            'name' => mb_substr(trim($defaultLocation), 0, 100),
-            'address' => 'HopeHaven Campus',
-        ], $defaults);
+        $home = app(OrphanageDirectory::class)->findOrCreate($defaultLocation);
 
         return LocalBackupStore::upsert($key, 'inventory', 'item_id', [
             'name' => mb_substr($name ?: 'Ward Supply Item', 0, 100),
             'quantity' => max(0, $initialQty),
             'minimum_stock' => max(0, $minStock),
-            'orphanage_id' => (int) ($home['orphanage_id'] ?? 1),
+            'orphanage_id' => (int) ($home['Orphanage_Id'] ?? 1),
             'category_id' => (int) ($cat['category_id'] ?? 1),
         ], null, $defaults);
     }

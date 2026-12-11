@@ -49,12 +49,13 @@ class WelfareRequestRecordController extends Controller
         $urgency = $data['urgency'] ?? 'High';
         $justification = $data['justification'] ?? 'Submitted by caregiver on duty.';
 
+        $masterHome = app(\App\Services\OrphanageDirectory::class)->findOrCreate($dormName);
+
         try {
             $user = $records->findOrCreateUser($requestedBy, 'Staff');
             $userId = (int) $user['User_Id'];
 
-            $orphanage = $records->findOrCreateOrphanage($dormName, 'HopeHaven Campus');
-            $orphanageId = (int) $orphanage['Orphanage_Id'];
+            $orphanageId = (int) ($masterHome['Orphanage_Id'] ?? 1);
 
             $reqRows = $records->query(
                 'INSERT INTO dbo.Welfare_Request (Request_Date, Status, Orphanage_Id, User_Id) OUTPUT INSERTED.* VALUES (@Request_Date, @Status, @Orphanage_Id, @User_Id)',
@@ -108,11 +109,7 @@ class WelfareRequestRecordController extends Controller
             ], $defaults);
             $userId = (int) ($user['User_Id'] ?? 2);
 
-            $orphanage = LocalBackupStore::findOrCreateBy($key, 'orphanage', 'Orphanage_Id', 'Name', $dormName, [
-                'Name' => mb_substr(trim($dormName), 0, 150),
-                'Address' => 'HopeHaven Campus',
-            ], $defaults);
-            $orphanageId = (int) ($orphanage['Orphanage_Id'] ?? 1);
+            $orphanageId = (int) ($masterHome['Orphanage_Id'] ?? 1);
 
             $welfareRequest = LocalBackupStore::upsert($key, 'welfare-request', 'Request_Id', [
                 'Request_Date' => $now,
@@ -166,7 +163,7 @@ class WelfareRequestRecordController extends Controller
         $data = $request->validate([
             'request_id' => 'required|integer|min:1',
             'decision' => 'required|string|max:50',
-            'stage' => 'nullable|string|in:director,admin',
+            'stage' => 'nullable|string|in:director,admin,director_inventory',
             'approved_by' => 'nullable|string|max:100',
             'funding_source' => 'nullable|string|max:150',
             'remarks' => 'nullable|string|max:350',
@@ -174,10 +171,19 @@ class WelfareRequestRecordController extends Controller
 
         $requestId = (int) $data['request_id'];
         $stage = strtolower((string) ($data['stage'] ?? 'admin'));
-        $isDirectorStage = $stage === 'director';
+        $isDirectorInventoryStage = $stage === 'director_inventory';
+        $isDirectorStage = $stage === 'director' || $isDirectorInventoryStage;
         $isApproved = stripos($data['decision'], 'Reject') === false && stripos($data['decision'], 'Decline') === false && stripos($data['decision'], 'Return') === false;
 
-        if ($isDirectorStage) {
+        if ($isDirectorInventoryStage) {
+            $status = $isApproved ? 'Director Approved' : 'Director Rejected';
+            $decisionLabel = $isApproved ? 'Director Approved' : 'Director Rejected';
+            $reviewerRole = 'Director';
+            $reviewerName = $data['approved_by'] ?? 'Sister Sarah (Orphanage Director)';
+            $funding = $data['funding_source'] ?? 'Central Storeroom Inventory Allocation';
+            $remarks = $data['remarks'] ?? ($isApproved ? 'Approved by Director for inventory supply fulfillment.' : 'Returned during Director inventory review.');
+            $notifMsg = "WR #{$requestId} {$decisionLabel} by {$reviewerName} | Remarks: {$remarks}";
+        } elseif ($isDirectorStage) {
             $status = $isApproved ? 'Pending Admin' : 'Director Rejected';
             $decisionLabel = $isApproved ? 'Director Approved' : 'Director Rejected';
             $reviewerRole = 'Director';
@@ -225,6 +231,18 @@ class WelfareRequestRecordController extends Controller
                 if ($isApproved) {
                     $records->statement(
                         'UPDATE dbo.Request_Item SET Quantity_Approved = Quantity_Requested, Quantity_Fulfilled = Quantity_Requested WHERE Request_Id = @Request_Id',
+                        ['Request_Id' => $requestId]
+                    );
+                } else {
+                    $records->statement(
+                        'UPDATE dbo.Request_Item SET Quantity_Approved = 0, Quantity_Fulfilled = 0 WHERE Request_Id = @Request_Id',
+                        ['Request_Id' => $requestId]
+                    );
+                }
+            } elseif ($isDirectorInventoryStage) {
+                if ($isApproved) {
+                    $records->statement(
+                        'UPDATE dbo.Request_Item SET Quantity_Approved = Quantity_Requested WHERE Request_Id = @Request_Id',
                         ['Request_Id' => $requestId]
                     );
                 } else {
@@ -290,13 +308,15 @@ class WelfareRequestRecordController extends Controller
                 'Status' => $status,
             ], $requestId, $defaults);
 
-            if (! $isDirectorStage) {
+            if (! $isDirectorStage || $isDirectorInventoryStage) {
                 $snapshot = LocalBackupStore::read($key, $defaults);
                 foreach ($snapshot['request-item'] ?? [] as $idx => $ri) {
                     if ((int) ($ri['Request_Id'] ?? 0) === $requestId) {
                         $qtyReq = (int) ($ri['Quantity_Requested'] ?? 1);
                         $snapshot['request-item'][$idx]['Quantity_Approved'] = $isApproved ? $qtyReq : 0;
-                        $snapshot['request-item'][$idx]['Quantity_Fulfilled'] = $isApproved ? $qtyReq : 0;
+                        if (! $isDirectorInventoryStage || ! $isApproved) {
+                            $snapshot['request-item'][$idx]['Quantity_Fulfilled'] = $isApproved ? $qtyReq : 0;
+                        }
                     }
                 }
                 LocalBackupStore::write($key, $snapshot);
@@ -344,14 +364,19 @@ class WelfareRequestRecordController extends Controller
             );
 
             $items = $records->query('SELECT * FROM dbo.Request_Item WHERE Request_Id = @Request_Id', ['Request_Id' => $requestId]);
-            foreach ($items as $ri) {
-                $records->statement(
-                    'UPDATE dbo.Inventory SET Quantity = Quantity + @Qty WHERE Item_Id = @Item_Id',
-                    [
-                        'Qty' => (int) ($ri['Quantity_Requested'] ?? 0),
-                        'Item_Id' => (int) $ri['Item_Id'],
-                    ]
-                );
+            if (! empty($items)) {
+                try {
+                    $invDb = app(\App\Services\InventoryRecords::class)->db();
+                    foreach ($items as $ri) {
+                        $qty = (int) ($ri['Quantity_Requested'] ?? 0);
+                        if ($qty > 0 && ! empty($ri['Item_Id'])) {
+                            $invDb->table('inventory')
+                                ->where('item_id', (int) $ri['Item_Id'])
+                                ->increment('quantity', $qty);
+                        }
+                    }
+                } catch (\Throwable) {
+                }
             }
 
             $user = $records->findOrCreateUser($data['received_by'] ?? 'Nurse Mary', 'Staff');
@@ -385,13 +410,16 @@ class WelfareRequestRecordController extends Controller
         $data = $request->validate([
             'username' => 'required|string|max:100',
             'role' => 'nullable|string|max:50',
-            'email' => 'nullable|string|max:150',
+            'email' => 'nullable|string|max:254',
+            'password' => 'nullable|string|min:8|max:255',
             'admin_id' => 'nullable|string|max:50',
+            'staff_id' => 'nullable|integer|min:1',
             'orphanage_id' => 'nullable|integer|min:1',
             'orphanage_name' => 'nullable|string|max:150',
         ]);
 
-        $displayUsername = trim($data['username']);
+        $plainName = trim($data['username']);
+        $displayUsername = $plainName;
         if (! empty($data['admin_id']) && stripos($displayUsername, $data['admin_id']) === false) {
             $displayUsername = mb_substr("{$displayUsername} ({$data['admin_id']})", 0, 100);
         }
@@ -399,11 +427,32 @@ class WelfareRequestRecordController extends Controller
         $role = $data['role'] ?? 'Admin';
         $orphanageId = isset($data['orphanage_id']) ? (int) $data['orphanage_id'] : null;
         $orphanageName = ! empty($data['orphanage_name']) ? trim((string) $data['orphanage_name']) : null;
+        $directory = app(\App\Services\OrphanageDirectory::class);
+        if ($orphanageId !== null) {
+            $masterHome = $directory->findById($orphanageId);
+            if ($masterHome && ! empty($masterHome['Orphanage_Name'])) {
+                $orphanageName = trim((string) $masterHome['Orphanage_Name']);
+            }
+        } elseif ($orphanageName !== null) {
+            $masterHome = $directory->findOrCreate($orphanageName, '');
+            if (! empty($masterHome['Orphanage_Id'])) {
+                $orphanageId = (int) $masterHome['Orphanage_Id'];
+            }
+            if (! empty($masterHome['Orphanage_Name'])) {
+                $orphanageName = trim((string) $masterHome['Orphanage_Name']);
+            }
+        }
         $orphanageSuffix = $orphanageName ? " · Orphanage: {$orphanageName}" : '';
         $notifMsg = "New {$role} account provisioned: {$displayUsername}".(! empty($data['email']) ? " ({$data['email']})" : '').$orphanageSuffix;
 
         try {
-            $user = $records->findOrCreateUser($displayUsername, $role);
+            $user = $records->upsertAuthUser(
+                $displayUsername,
+                $role,
+                ! empty($data['email']) ? (string) $data['email'] : null,
+                ! empty($data['password']) ? (string) $data['password'] : null
+            );
+            unset($user['Password'], $user['Remember_Token']);
             $notification = $records->createNotification(mb_substr($notifMsg, 0, 500), (int) $user['User_Id'], 'Unread');
             $records->snapshot();
 
@@ -413,9 +462,27 @@ class WelfareRequestRecordController extends Controller
                 LocalBackupStore::upsert(WelfareRequestRecords::BACKUP_KEY, 'user', 'User_Id', [
                     'Username' => $user['Username'] ?? $displayUsername,
                     'Role' => $user['Role'] ?? $role,
+                    'Email' => $user['Email'] ?? (! empty($data['email']) ? strtolower(trim((string) $data['email'])) : null),
                     'Orphanage_Id' => $orphanageId,
                     'Orphanage_Name' => $orphanageName,
                 ], isset($user['User_Id']) ? (int) $user['User_Id'] : null, WelfareRequestRecords::defaultSnapshot());
+            }
+
+            if (strcasecmp($role, 'Staff') === 0 && ! empty($user['User_Id'])) {
+                try {
+                    $staffDb = app(\App\Services\StaffVolunteerRecords::class)->db();
+                    if (! empty($data['staff_id'])) {
+                        $staffDb->table('staff')
+                            ->where('Staff_Id', (int) $data['staff_id'])
+                            ->update(['User_Id' => (int) $user['User_Id']]);
+                    } else {
+                        $staffDb->table('staff')
+                            ->whereNull('User_Id')
+                            ->whereRaw('LOWER(Name) = LOWER(?)', [$plainName])
+                            ->update(['User_Id' => (int) $user['User_Id']]);
+                    }
+                } catch (\Throwable) {
+                }
             }
 
             return response()->json([
@@ -426,16 +493,19 @@ class WelfareRequestRecordController extends Controller
         } catch (\Throwable $e) {
             $defaults = WelfareRequestRecords::defaultSnapshot();
             $key = WelfareRequestRecords::BACKUP_KEY;
+            $emailVal = ! empty($data['email']) ? strtolower(trim((string) $data['email'])) : null;
             $user = LocalBackupStore::findOrCreateBy($key, 'user', 'User_Id', 'Username', $displayUsername, [
                 'Username' => $displayUsername,
                 'Role' => $role,
+                'Email' => $emailVal,
                 'Orphanage_Id' => $orphanageId,
                 'Orphanage_Name' => $orphanageName,
             ], $defaults);
-            if ($orphanageId !== null || $orphanageName !== null) {
+            if ($orphanageId !== null || $orphanageName !== null || $emailVal !== null) {
                 $user = LocalBackupStore::upsert($key, 'user', 'User_Id', [
                     'Username' => $user['Username'] ?? $displayUsername,
                     'Role' => $user['Role'] ?? $role,
+                    'Email' => $emailVal ?? ($user['Email'] ?? null),
                     'Orphanage_Id' => $orphanageId,
                     'Orphanage_Name' => $orphanageName,
                 ], isset($user['User_Id']) ? (int) $user['User_Id'] : null, $defaults);

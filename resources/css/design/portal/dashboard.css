@@ -908,7 +908,7 @@
 
 .staff-ward-card {
     width: fit-content;
-    max-width: 100%;
+    max-width: 273px;
     min-width: 0;
     border: 1px solid #e2e8f0;
     @apply tw:rounded-[12px];
@@ -1555,5 +1555,156 @@
     }
     .wx-week-forecast {
         grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+/* Admin Dashboard: Pending Approvals Queue & Recent Donations Feed */
+.admin-queue-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.admin-queue-stat {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.admin-queue-stat-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.admin-queue-stat-val {
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 2px;
+}
+
+.admin-feed-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.admin-feed-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.admin-feed-item:last-child {
+    border-bottom: none;
+    padding-bottom: 4px;
+}
+
+.admin-feed-main {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.admin-feed-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 3px;
+}
+
+.admin-feed-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.admin-feed-sub {
+    font-size: 11.5px;
+    color: #64748b;
+}
+
+.admin-feed-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.admin-feed-amount {
+    font-size: 13px;
+    font-weight: 800;
+    color: #364f34;
+    white-space: nowrap;
+}
+
+.admin-feed-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.admin-feed-badge.is-urgent {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.admin-feed-badge.is-standard {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.admin-feed-badge.is-monetary {
+    background: #e9f2dd;
+    color: #364f34;
+}
+
+.admin-feed-badge.is-inkind {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.admin-queue-review-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-decoration: none;
+    background: #364f34;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.admin-queue-review-btn:hover {
+    background: #293e28;
+}
+
+.admin-feed-empty {
+    padding: 20px 12px;
+    text-align: center;
+    font-size: 12.5px;
+    color: #64748b;
+    background: #f8fafc;
+    border-radius: 10px;
+}
+
+@media (max-width: 640px) {
+    .admin-queue-summary {
+        grid-template-columns: 1fr;
     }
 }

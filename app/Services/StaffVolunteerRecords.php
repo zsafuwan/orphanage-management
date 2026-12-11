@@ -226,11 +226,53 @@ class StaffVolunteerRecords
             }
 
             LocalBackupStore::write(self::BACKUP_KEY, $result);
+            $result['staff'] = $this->enrichStaffWithResumes($result['staff'] ?? [], $conn);
+            $result['qualification'] = $this->sanitizeQualifications($result['qualification'] ?? []);
 
             return $result;
         } catch (\Throwable $e) {
-            return LocalBackupStore::read(self::BACKUP_KEY, self::defaultSnapshot());
+            $fallback = LocalBackupStore::read(self::BACKUP_KEY, self::defaultSnapshot());
+            $fallback['staff'] = $this->enrichStaffWithResumes($fallback['staff'] ?? [], null);
+            $fallback['qualification'] = $this->sanitizeQualifications($fallback['qualification'] ?? []);
+
+            return $fallback;
         }
+    }
+
+    private function sanitizeQualifications($qualRows): array
+    {
+        $sanitized = [];
+        foreach ($qualRows as $row) {
+            $arr = (array) $row;
+            $hasResume = ! empty($arr['Resume_Path']) || ! empty($arr['Resume_Name']);
+            unset($arr['Resume_Path']);
+            $arr['Is_Resume'] = $hasResume;
+            $sanitized[] = $arr;
+        }
+
+        return $sanitized;
+    }
+
+    private function enrichStaffWithResumes($staffRows, $conn): array
+    {
+        $resumeMap = app(StaffResumes::class)->allMap($conn);
+        $enriched = [];
+
+        foreach ($staffRows as $row) {
+            $arr = (array) $row;
+            unset($arr['Resume_Path']);
+            $sid = (int) ($arr['Staff_Id'] ?? 0);
+            $res = $sid > 0 ? ($resumeMap[$sid] ?? null) : null;
+
+            $arr['Has_Resume'] = $res !== null;
+            $arr['Resume_Name'] = $res['name'] ?? null;
+            $arr['Resume_Uploaded_At'] = $res['uploaded_at'] ?? null;
+            $arr['Resume_Url'] = $res['view_url'] ?? null;
+            $arr['Resume_Download_Url'] = $res['download_url'] ?? null;
+            $enriched[] = $arr;
+        }
+
+        return $enriched;
     }
 
     public function findOrCreateStaff(string $name, ?string $position = null, ?string $phone = null, ?int $orphanageId = null, ?int $userId = null): int

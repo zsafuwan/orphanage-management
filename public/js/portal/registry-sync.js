@@ -70,19 +70,140 @@
         const labels={all:'All Records',sickness:'Active Conditions',scheduled:'Upcoming',attended:'Attended'};
         document.querySelectorAll('[data-sickness-filter]').forEach(button=>{button.textContent=`${labels[button.dataset.sicknessFilter]} (${counts[button.dataset.sicknessFilter]})`;});
         text('.sickness-table-caption','Health & Appointments');
+        const conditionCounts = new Map();
+        children.forEach(child => {
+            const cond = String(child.basicMedical?.condition || '').trim();
+            if (cond && !/^healthy|^no chronic/i.test(cond)) {
+                conditionCounts.set(cond, (conditionCounts.get(cond) || 0) + 1);
+            }
+        });
+        const conditionSummary = sickness > 0
+            ? [...conditionCounts.entries()]
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3)
+                .map(([name, count]) => `${name} (${count})`)
+                .join(', ')
+            : 'All registered children healthy';
         const metrics=document.querySelectorAll('.director-kpi-card');
-        if(metrics[0]) { metrics[0].querySelector('.kpi-value').textContent=sickness+' Children'; metrics[0].querySelector('.kpi-title').textContent='Health Conditions'; metrics[0].querySelector('.kpi-footer-note').textContent='Shared caregiver health registry'; }
-        if(metrics[1]) { metrics[1].querySelector('.kpi-value').textContent=scheduled+' Upcoming'; metrics[1].querySelector('.kpi-title').textContent='Upcoming Visits'; metrics[1].querySelector('.kpi-badge').textContent=children.filter(child=>child.basicMedical?.nextClinicDate).length+' Recorded visits'; metrics[1].querySelector('.kpi-footer-note').textContent=attended+' marked attended'; }
+        if(metrics[0]) {
+            metrics[0].querySelector('.kpi-value').textContent=sickness+(sickness===1?' Child':' Children');
+            metrics[0].querySelector('.kpi-title').textContent='Active Health Conditions';
+            const k1Badge=metrics[0].querySelector('.kpi-badge');
+            if(k1Badge) k1Badge.textContent=children.length+' Enrolled';
+            const k1Note=metrics[0].querySelector('.kpi-footer-note');
+            if(k1Note) k1Note.innerHTML=`<i class="fas fa-notes-medical" style="color: #e11d48;"></i> ${escape(conditionSummary)}`;
+        }
+        if(metrics[1]) {
+            metrics[1].querySelector('.kpi-value').textContent=scheduled+' Upcoming';
+            metrics[1].querySelector('.kpi-title').textContent='Medical Appointments';
+            const k2Badge=metrics[1].querySelector('.kpi-badge');
+            if(k2Badge) k2Badge.textContent=children.filter(child=>child.basicMedical?.nextClinicDate).length+' Recorded';
+            const k2Note=metrics[1].querySelector('.kpi-footer-note');
+            if(k2Note) k2Note.innerHTML=`<i class="fas fa-check-circle" style="color: #10b981;"></i> ${attended} attended`;
+        }
         const filter=document.querySelector('.sickness-tab-btn.active')?.dataset.sicknessFilter||'all';
         window.filterSicknessRows?.(filter);
     }
 
     function refresh() {
         const children=window.HopeHavenChildStore.getAll();
+        const careLoaded=!window.HopeHavenDatabase||Array.isArray(window.HopeHavenDatabase.data?.child);
+        const registeredOrphanages=Array.isArray(window.HopeHavenDatabase?.data?.orphanage)?window.HopeHavenDatabase.data.orphanage:[];
+        const distinctChildOrphanages=new Set(children.map(c=>c.orphanageId||c.dorm).filter(Boolean)).size;
+        const orphanageCount=registeredOrphanages.length||distinctChildOrphanages;
         document.querySelectorAll('[data-child-count]').forEach(node=>{node.textContent=children.length;});
         const welfareMeta=document.querySelector('.subsystem-admin-card.s-welfare .s-meta');
-        if(welfareMeta)welfareMeta.innerHTML=`<i class="fas fa-user-graduate"></i> ${children.length} Active Profiles`;
-        document.querySelectorAll('.kpi-card').forEach(card=>{const label=card.querySelector('.kpi-label')?.textContent.trim(); if(label==='Children in Care') card.querySelector('.kpi-value').textContent=children.length+' Children';});
+        if(welfareMeta&&careLoaded){
+            welfareMeta.innerHTML=orphanageCount>0
+                ? `<i class="fas fa-user-graduate"></i> ${children.length} ${children.length===1?'Child':'Children'} · ${orphanageCount} ${orphanageCount===1?'Orphanage':'Orphanages'}`
+                : `<i class="fas fa-user-graduate"></i> ${children.length} Registered ${children.length===1?'Child':'Children'}`;
+        }
+        document.querySelectorAll('.kpi-card').forEach(card=>{
+            const label=card.querySelector('.kpi-label')?.textContent.trim();
+            if(label==='Children in Care'){
+                if(card.hasAttribute('data-admin-children-kpi')){
+                    if(!careLoaded)return;
+                    card.querySelector('.kpi-value').textContent=`${children.length} ${children.length===1?'Child':'Children'}`;
+                    const pill=card.querySelector('.kpi-pill');
+                    if(pill)pill.innerHTML=`<i class="fas fa-home"></i> ${orphanageCount} ${orphanageCount===1?'Orphanage':'Orphanages'}`;
+                    const compare=card.querySelector('.kpi-compare');
+                    if(compare)compare.innerHTML=`<i class="fas fa-check-circle" style="color: #10b981;"></i> Total registered children across <strong>${orphanageCount}</strong> ${orphanageCount===1?'orphanage':'orphanages'}`;
+                } else {
+                    card.querySelector('.kpi-value').textContent=`${children.length} ${children.length===1?'Child':'Children'}`;
+                    const pill=card.querySelector('.kpi-pill');
+                    if(pill)pill.innerHTML=`<i class="fas fa-home"></i> ${children.length} Enrolled`;
+                }
+            } else if (label==='Medication Tasks' && careLoaded) {
+                const appointments = Array.isArray(window.HopeHavenDatabase?.data?.appointment) ? window.HopeHavenDatabase.data.appointment : [];
+                const medicalRows = Array.isArray(window.HopeHavenDatabase?.data?.medical) ? window.HopeHavenDatabase.data.medical : [];
+                const upcomingClinics = appointments.filter(item => String(item.Appointment_Date || '') >= today()).length;
+                const valEl = card.querySelector('.kpi-value');
+                const pillEl = card.querySelector('.kpi-pill');
+                const cmpEl = card.querySelector('.kpi-compare');
+                if (valEl) valEl.textContent = `${medicalRows.length} ${medicalRows.length === 1 ? 'Record' : 'Records'}`;
+                if (pillEl) pillEl.innerHTML = `<i class="fas fa-calendar-check"></i> ${upcomingClinics} Upcoming`;
+                if (cmpEl) cmpEl.innerHTML = `<i class="fas fa-heartbeat" style="color: #f43f5e;"></i> ${upcomingClinics} scheduled clinic ${upcomingClinics === 1 ? 'visit' : 'visits'}`;
+            }
+        });
+        const dutyBox = document.getElementById('duty_cards_container');
+        if (dutyBox && careLoaded) {
+            const appointments = Array.isArray(window.HopeHavenDatabase?.data?.appointment) ? window.HopeHavenDatabase.data.appointment : [];
+            const followups = Array.isArray(window.HopeHavenDatabase?.data?.followup) ? window.HopeHavenDatabase.data.followup : [];
+            const upcomingAppts = appointments.filter(a => String(a.Appointment_Date || '') >= today());
+            const alertCards = [
+                ...upcomingAppts.map(a => {
+                    const child = children.find(c => Number(c.dbId) === Number(a.Child_Id));
+                    return {
+                        id: 'care_appt_' + a.Appointment_Id,
+                        cat: 'clinical',
+                        icon: 'fa-stethoscope',
+                        title: `Clinic Visit: ${child ? child.name : 'Child #' + a.Child_Id}`,
+                        desc: `${a.Appointment_Purpose || 'Medical checkup'} · ${a.Appointment_Date}`,
+                    };
+                }),
+                ...followups.slice(0, 5).map(f => {
+                    const child = children.find(c => Number(c.dbId) === Number(f.Child_Id));
+                    return {
+                        id: 'care_follow_' + f.Followup_Id,
+                        cat: 'medication',
+                        icon: 'fa-notes-medical',
+                        title: `Care Follow-Up: ${child ? child.name : 'Child #' + f.Child_Id}`,
+                        desc: `${f.Followup_Remarks || 'Welfare follow-up'} · ${f.Followup_Date}`,
+                    };
+                }),
+            ];
+            dutyBox.innerHTML = alertCards.length > 0
+                ? alertCards.map(item => `
+                    <div class="duty-alert-card" id="${escape(item.id)}" data-category="${escape(item.cat)}">
+                        <div class="duty-alert-icon"><i class="fas ${escape(item.icon)}"></i></div>
+                        <div class="duty-alert-body">
+                            <div class="duty-alert-title">${escape(item.title)}</div>
+                            <div class="duty-alert-desc">${escape(item.desc)}</div>
+                        </div>
+                        <button type="button" class="duty-dismiss-btn" onclick="dismissDutyAlert('${escape(item.id)}')" title="Dismiss alert">&times;</button>
+                    </div>
+                `).join('')
+                : '<div style="padding: 18px; text-align: center; color: #64748b; font-size: 13px;">No active duty alerts.</div>';
+            const counts = {
+                all: alertCards.length,
+                clinical: alertCards.filter(a => a.cat === 'clinical').length,
+                medication: alertCards.filter(a => a.cat === 'medication').length,
+                supplies: 0,
+            };
+            const labels = {all: 'All', clinical: 'Health', medication: 'Meds', supplies: 'Supplies'};
+            document.querySelectorAll('[data-alert-filter]').forEach(btn => {
+                const k = btn.dataset.alertFilter;
+                if (labels[k]) btn.textContent = `${labels[k]} (${counts[k] ?? 0})`;
+            });
+            const badgeNum = document.getElementById('duty_badge_num');
+            if (badgeNum) badgeNum.textContent = String(alertCards.length);
+        }
+        const clinicCountEl = document.getElementById('admin_queue_clinic_count');
+        if (clinicCountEl && careLoaded) {
+            const upcomingClinics = (window.HopeHavenDatabase?.data?.appointment || [])
+                .filter(item => String(item.Appointment_Date || '') >= today()).length;
+            clinicCountEl.textContent = String(upcomingClinics);
+        }
         const schooling=children.filter(child=>Number(child.age)>=5).length;
         document.querySelectorAll('[data-schooling-summary]').forEach(node=>{node.textContent=`${schooling} in school-age care · ${children.length-schooling} in early childhood care`;});
         renderMedical(children);
@@ -128,6 +249,8 @@
     document.addEventListener('DOMContentLoaded',()=>{
         refresh();
         refreshWelfareOverview();
+        document.addEventListener('care-data-loaded', refresh);
+        document.addEventListener('sqlsrv-welfare-loaded', refreshWelfareOverview);
         window.HopeHavenSync.subscribe(key,()=>window.HopeHavenSync.refreshView(refresh));
         window.HopeHavenSync.subscribe('hopehaven_welfare_requests_v2',refreshWelfareOverview);
         if(document.querySelector('.med-table')) {

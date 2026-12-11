@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\CareRecords;
 use App\Services\ChildPhotos;
+use App\Services\OrphanageDirectory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -18,6 +19,16 @@ class CareRecordController extends Controller
 
     public function save(Request $request, string $resource, CareRecords $records)
     {
+        if ($resource === 'orphanage') {
+            $data = $request->validate([
+                'Orphanage_Name' => 'required|string|max:150',
+                'Orphanage_Address' => 'nullable|string|max:255',
+            ]);
+            $home = app(OrphanageDirectory::class)->findOrCreate($data['Orphanage_Name'], $data['Orphanage_Address'] ?? null);
+
+            return response()->json(['record' => $home]);
+        }
+
         [$table, $key] = $records->definition($resource);
         $data = $request->validate($records->rules($resource));
         $id = $request->validate(['record_id' => 'nullable|integer|min:1'])['record_id'] ?? null;
@@ -133,32 +144,8 @@ class CareRecordController extends Controller
         try {
             $id = DB::transaction(function () use ($data, $path) {
                 $rawOrphanage = trim((string) $data['Orphanage_Id']);
-                if (ctype_digit($rawOrphanage) && DB::table('Orphanage')->where('Orphanage_Id', (int) $rawOrphanage)->exists()) {
-                    $orphanageId = (int) $rawOrphanage;
-                } else {
-                    $existingHome = DB::table('Orphanage')
-                        ->whereRaw('LOWER("Orphanage_Name") = LOWER(?)', [$rawOrphanage])
-                        ->first();
-                    if ($existingHome) {
-                        $orphanageId = (int) $existingHome->Orphanage_Id;
-                    } else {
-                        $orgId = DB::table('Organization')->orderBy('Organization_Id')->value('Organization_Id');
-                        if (! $orgId) {
-                            $orgId = DB::table('Organization')->insertGetId([
-                                'Organization_Name' => 'HopeHaven Orphanage Foundation',
-                                'Organization_Address' => 'Malaysia',
-                                'Organization_ConNum' => '+60 3-1234 5678',
-                                'Organization_Email' => 'care@hopehaven.org',
-                            ], 'Organization_Id');
-                        }
-                        $orphanageId = (int) DB::table('Orphanage')->insertGetId([
-                            'Orphanage_Name' => mb_substr($rawOrphanage, 0, 150),
-                            'Orphanage_Address' => 'HopeHaven Campus',
-                            'Organization_Id' => $orgId,
-                        ], 'Orphanage_Id');
-                    }
-                }
-                $data['Orphanage_Id'] = $orphanageId;
+                $orphanage = app(OrphanageDirectory::class)->resolveIdOrName($rawOrphanage);
+                $data['Orphanage_Id'] = (int) $orphanage['Orphanage_Id'];
 
                 $diagnosis = trim((string) ($data['Medical_Diagnosis'] ?? ''));
                 $allergies = trim((string) ($data['Known_Allergies'] ?? ''));
@@ -221,5 +208,35 @@ class CareRecordController extends Controller
         $photos->discard($old);
 
         return response()->json(['saved' => true]);
+    }
+
+    public function deleteChild(string $child, ChildPhotos $photos)
+    {
+        $childId = (int) $child;
+        $oldPhoto = DB::transaction(function () use ($childId) {
+            $row = DB::table('Child')->where('Child_Id', $childId)->lockForUpdate()->first();
+            abort_unless($row, 404);
+
+            $educationIds = DB::table('Education_Record')
+                ->where('Child_Id', $childId)
+                ->pluck('Education_Id')
+                ->all();
+
+            if (! empty($educationIds)) {
+                DB::table('Subject_Result')->whereIn('Education_Id', $educationIds)->delete();
+            }
+
+            DB::table('Education_Record')->where('Child_Id', $childId)->delete();
+            DB::table('Medical_Record')->where('Child_Id', $childId)->delete();
+            DB::table('Health_Appointment')->where('Child_Id', $childId)->delete();
+            DB::table('Welfare_FollowUp')->where('Child_Id', $childId)->delete();
+            DB::table('Child')->where('Child_Id', $childId)->delete();
+
+            return $row->Child_Photo_Path;
+        });
+
+        $photos->discard($oldPhoto);
+
+        return response()->json(['deleted' => true, 'Child_Id' => $childId]);
     }
 }

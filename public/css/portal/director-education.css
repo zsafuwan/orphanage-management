@@ -173,7 +173,7 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
-  text-align: left;
+  text-align: center;
 }
 .edu-table th {
   background: #f8fafc;
@@ -191,6 +191,21 @@
   padding: 16px 18px;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
+}
+.care-workspace .portal-content table.edu-table > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+  text-align: center;
+  vertical-align: middle;
+}
+.edu-table .child-profile-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+}
+.edu-table .student-cell, .edu-table .sub-tags-wrap {
+  justify-content: center;
 }
 .edu-table tr:hover td {
   background: #fafbfc;

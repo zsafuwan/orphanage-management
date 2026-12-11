@@ -9,23 +9,24 @@
 @endpush
 
 @section('content')
+@php
+    $directorAccount = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'director');
+@endphp
 <div class="portal-container">
     <!-- Executive Welcome Banner -->
     <div class="director-hero-card portal-dashboard-hero">
         <div class="portal-hero-copy">
         <div>
             <div class="director-hero-badge">
-                <i class="fas fa-crown"></i> Orphanage Management · Q4 2026
+                <i class="fas fa-crown"></i> Orphanage Management · Q{{ now()->quarter }} {{ now()->year }}
             </div>
-            <h1 class="director-hero-title">Welcome, Sister Sarah</h1>
+            <h1 class="director-hero-title">Welcome back, {{ $directorAccount['username'] }}</h1>
         </div>
         <div class="director-hero-actions">
             <button type="button" class="director-btn-light" onclick="directEmergencyNotice()">
                 <i class="fas fa-bullhorn"></i> Broadcast Directive
             </button>
-            <button type="button" class="director-btn-outline" onclick="exportDirectorateReport()">
-                <i class="fas fa-file-download"></i> Download Report (PDF)
-            </button>
+            <x-download-button onclick="exportDirectorateReport()">Download Report (PDF)</x-download-button>
         </div>
         </div>
         @include('portal.partials.workspace-art')
@@ -39,10 +40,10 @@
             <span class="treasury-label-tag">
                 <i class="fas fa-vault"></i> Available Funds
             </span>
-            <div class="treasury-balance-amount">RM 148,350.00</div>
+            <div class="treasury-balance-amount">RM 0.00</div>
             <div class="treasury-sub-desc">
                 <i class="fas fa-shield-check" style="color: #059669;"></i>
-                <span>Maybank Islamic Trustee A/C #5642-1823-9901 · <strong>6.2 Months</strong> Operating Runway</span>
+                <span>Loading verified donation reserves…</span>
             </div>
         </div>
 
@@ -51,20 +52,20 @@
             <div class="fund-pill-box">
                 <div class="fund-pill-title">
                     <i class="fas fa-house-chimney-window" style="color: #4f46e5;"></i>
-                    <span>Operations & Food</span>
+                    <span>Operations, Food &amp; General</span>
                 </div>
-                <div class="fund-pill-amount">RM 65,400.00</div>
-                <div class="fund-pill-note">44.1% of liquid reserves</div>
+                <div class="fund-pill-amount">RM 0.00</div>
+                <div class="fund-pill-note">0.0% of verified donations</div>
             </div>
 
             <!-- Fund 2: Medical Reserve -->
             <div class="fund-pill-box">
                 <div class="fund-pill-title">
                     <i class="fas fa-heart-pulse" style="color: #059669;"></i>
-                    <span>Medical & Clinical</span>
+                    <span>Medical &amp; Clinical</span>
                 </div>
-                <div class="fund-pill-amount" style="color: #059669;">RM 38,200.00</div>
-                <div class="fund-pill-note">Emergency hospital pool</div>
+                <div class="fund-pill-amount" style="color: #059669;">RM 0.00</div>
+                <div class="fund-pill-note">0.0% of verified donations</div>
             </div>
 
             <!-- Fund 3: Education Endowment -->
@@ -73,28 +74,28 @@
                     <i class="fas fa-graduation-cap" style="color: #7c3aed;"></i>
                     <span>Education Fund</span>
                 </div>
-                <div class="fund-pill-amount" style="color: #7c3aed;">RM 44,750.00</div>
-                <div class="fund-pill-note">Tuition & school grants</div>
+                <div class="fund-pill-amount" style="color: #7c3aed;">RM 0.00</div>
+                <div class="fund-pill-note">0.0% of verified donations</div>
             </div>
         </div>
     </div>
 
     <!-- Strategic Directorate KPI Grid -->
     <div class="director-kpi-grid">
-        <!-- KPI 1: Students with Sickness This Month -->
+        <!-- KPI 1: Active Health Conditions -->
         <div class="director-kpi-card">
             <div class="kpi-header">
                 <div class="kpi-icon-box kpi-icon-rose">
                     <i class="fas fa-head-side-cough"></i>
                 </div>
-                <span class="kpi-badge kpi-badge-rose">October Watch</span>
+                <span class="kpi-badge kpi-badge-rose">0 Enrolled</span>
             </div>
             <div>
-                <div class="kpi-value">5 Students</div>
-                <div class="kpi-title">Active Sickness This Month</div>
+                <div class="kpi-value">0 Children</div>
+                <div class="kpi-title">Active Health Conditions</div>
             </div>
             <div class="kpi-footer-note">
-                <i class="fas fa-notes-medical" style="color: #e11d48;"></i> Asthma (2), Fever (1), Skin (2)
+                <i class="fas fa-notes-medical" style="color: #e11d48;"></i> Loading shared child registry…
             </div>
         </div>
 
@@ -104,31 +105,31 @@
                 <div class="kpi-icon-box kpi-icon-amber">
                     <i class="fas fa-calendar-check"></i>
                 </div>
-                <span class="kpi-badge kpi-badge-amber">8 Appointments</span>
+                <span class="kpi-badge kpi-badge-amber">0 Recorded</span>
             </div>
             <div>
-                <div class="kpi-value">2 Upcoming</div>
-                <div class="kpi-title">Medical Appointments (Month)</div>
+                <div class="kpi-value">0 Upcoming</div>
+                <div class="kpi-title">Medical Appointments</div>
             </div>
             <div class="kpi-footer-note">
-                <i class="fas fa-check-circle" style="color: #10b981;"></i> 6 Attended & completed in Oct
+                <i class="fas fa-check-circle" style="color: #10b981;"></i> 0 attended
             </div>
         </div>
 
-        <!-- KPI 3: Month Spending -->
+        <!-- KPI 3: Approved Welfare & Supply Aid -->
         <div class="director-kpi-card">
             <div class="kpi-header">
                 <div class="kpi-icon-box kpi-icon-indigo">
                     <i class="fas fa-chart-pie"></i>
                 </div>
-                <span class="kpi-badge kpi-badge-indigo">82.3% of Budget</span>
+                <span class="kpi-badge kpi-badge-indigo" id="dir_kpi_spend_badge">0 Approved</span>
             </div>
             <div>
-                <div class="kpi-value">RM 24,680</div>
-                <div class="kpi-title">Spending This Month (Oct)</div>
+                <div class="kpi-value" id="dir_kpi_spend_val">RM 0.00</div>
+                <div class="kpi-title">Approved Welfare &amp; Supply Aid</div>
             </div>
-            <div class="kpi-footer-note">
-                <i class="fas fa-arrow-down" style="color: #10b981;"></i> RM 5,320 under RM 30k budget
+            <div class="kpi-footer-note" id="dir_kpi_spend_note">
+                <i class="fas fa-clipboard-check" style="color: #4f46e5;"></i> Loading welfare request ledger…
             </div>
         </div>
 
@@ -138,14 +139,14 @@
                 <div class="kpi-icon-box kpi-icon-emerald">
                     <i class="fas fa-hand-holding-dollar"></i>
                 </div>
-                <span class="kpi-badge kpi-badge-emerald">100% Tax Deductible</span>
+                <span class="kpi-badge kpi-badge-emerald">0 Receipts</span>
             </div>
             <div>
-                <div class="kpi-value">+RM 28,450</div>
-                <div class="kpi-title">Verified Donations (Month)</div>
+                <div class="kpi-value">RM 0.00</div>
+                <div class="kpi-title">Verified Donations (Total)</div>
             </div>
             <div class="kpi-footer-note">
-                <i class="fas fa-file-invoice" style="color: #059669;"></i> 5 Major bank slips logged
+                <i class="fas fa-file-invoice" style="color: #059669;"></i> Loading donation ledger…
             </div>
         </div>
     </div>
@@ -157,30 +158,30 @@
             <div class="director-card-head">
                 <div class="director-card-title">
                     <i class="fas fa-chart-line"></i>
-                    <span>Monthly Spending & Budget</span>
+                    <span>Monthly Donations &amp; Aid Spending</span>
                 </div>
                 <div class="chart-toggle-group">
                     <button type="button" class="chart-toggle-btn active" id="btn_chart_trend" onclick="toggleSpendingChart('trend')">
                         Monthly Trend (6 Mo)
                     </button>
                     <button type="button" class="chart-toggle-btn" id="btn_chart_category" onclick="toggleSpendingChart('category')">
-                        Category Breakdown (Oct)
+                        Category Breakdown
                     </button>
                 </div>
             </div>
             <div class="spending-chart-container">
                 <div class="chart-summary-strip">
                     <div class="chart-stat-item">
-                        <span class="chart-stat-lbl">October Total Expenditure</span>
-                        <span class="chart-stat-val" style="color: #4f46e5;">RM 24,680.00</span>
+                        <span class="chart-stat-lbl" id="dir_chart_stat_1_lbl">Approved Aid Spending</span>
+                        <span class="chart-stat-val" id="dir_chart_stat_1_val" style="color: #4f46e5;">RM 0.00</span>
                     </div>
                     <div class="chart-stat-item">
-                        <span class="chart-stat-lbl">Approved Director Budget</span>
-                        <span class="chart-stat-val" style="color: #d97706;">RM 30,000.00</span>
+                        <span class="chart-stat-lbl" id="dir_chart_stat_2_lbl">Verified Donations</span>
+                        <span class="chart-stat-val" id="dir_chart_stat_2_val" style="color: #d97706;">RM 0.00</span>
                     </div>
                     <div class="chart-stat-item">
-                        <span class="chart-stat-lbl">Monthly Operating Surplus</span>
-                        <span class="chart-stat-val" style="color: #059669;">+RM 5,320.00</span>
+                        <span class="chart-stat-lbl" id="dir_chart_stat_3_lbl">Net Balance</span>
+                        <span class="chart-stat-val" id="dir_chart_stat_3_val" style="color: #059669;">RM 0.00</span>
                     </div>
                 </div>
 
@@ -205,16 +206,16 @@
             </div>
             <div class="chart-toggle-group">
                 <button type="button" class="chart-toggle-btn sickness-tab-btn active" data-sickness-filter="all">
-                    All Month Records (6)
+                    All Records (0)
                 </button>
                 <button type="button" class="chart-toggle-btn sickness-tab-btn" data-sickness-filter="sickness">
-                    Active Sickness (5)
+                    Active Conditions (0)
                 </button>
                 <button type="button" class="chart-toggle-btn sickness-tab-btn" data-sickness-filter="scheduled">
-                    Upcoming Scheduled (2)
+                    Upcoming (0)
                 </button>
                 <button type="button" class="chart-toggle-btn sickness-tab-btn" data-sickness-filter="attended">
-                    Attended / Cleared (4)
+                    Attended (0)
                 </button>
             </div>
         </div>
@@ -232,7 +233,16 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td colspan="5">Loading shared child registry…</td></tr>
+                    <tr>
+                        <td colspan="5">
+                            <div class="hh-table-loader" role="status" aria-live="polite">
+                                <div class="hh-loader-stage" aria-hidden="true">
+                                    <div class="hh-uiverse-loader"></div>
+                                </div>
+                                <span>Loading shared child registry…</span>
+                            </div>
+                        </td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -243,7 +253,7 @@
         <div class="director-card-head">
             <div class="director-card-title">
                 <i class="fas fa-receipt" style="color: #059669;"></i>
-                <span>Donation Receipts & Review (October 2026)</span>
+                <span>Donation Receipts &amp; Verification Ledger</span>
             </div>
         </div>
         <div class="table-responsive" tabindex="0" role="region" aria-label="Donation proofs and director audit">
@@ -260,138 +270,14 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <!-- Donor 1: Tan Sri Dr. Jeffrey Cheah -->
                     <tr>
-                        <td>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <div class="donor-avatar">JC</div>
-                                <div>
-                                    <strong>Tan Sri Dr. Jeffrey Cheah</strong>
-                                    <div style="font-size: 11px; color: #64748b;">Sunway Care Philanthropy</div>
+                        <td colspan="7">
+                            <div class="hh-table-loader" role="status" aria-live="polite">
+                                <div class="hh-loader-stage" aria-hidden="true">
+                                    <div class="hh-uiverse-loader"></div>
                                 </div>
+                                <span>Loading donation receipts…</span>
                             </div>
-                        </td>
-                        <td><strong style="color: #059669; font-size: 14px;">RM 10,000.00</strong></td>
-                        <td>Maybank DuitNow<br><span style="font-size: 11px; font-family: monospace; color: #475569;">#MBB-20261019-9821</span></td>
-                        <td>Emergency Pediatric Medical Care</td>
-                        <td>19 Oct 2026<br><span style="font-size: 11px; color: #64748b;">02:22 PM</span></td>
-                        <td>
-                            <button type="button" class="proof-pill-btn" onclick="openDonationProofModal('Tan Sri Dr. Jeffrey Cheah', 'RM 10,000.00', 'Maybank Islamic Berhad', 'MBB-20261019-9821', '19 Oct 2026, 14:22:18 MYT', 'Emergency Pediatric Medical Care Fund', 'Verified')">
-                                <i class="fas fa-file-pdf"></i> View Receipt
-                            </button>
-                        </td>
-                        <td class="donor-status-cell">
-                            <span class="status-pill" style="background:#ecfdf5; color:#047857; font-size: 11px; font-weight: 700;">
-                                <i class="fas fa-check-circle"></i> Verified
-                            </span>
-                        </td>
-                    </tr>
-
-                    <!-- Donor 2: Yayasan Hasanah -->
-                    <tr>
-                        <td>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <div class="donor-avatar" style="background:#e0e7ff; color:#4338ca;">YH</div>
-                                <div>
-                                    <strong>Yayasan Hasanah Grants</strong>
-                                    <div style="font-size: 11px; color: #64748b;">Khazanah Nasional Trust</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td><strong style="color: #059669; font-size: 14px;">RM 8,000.00</strong></td>
-                        <td>Direct Interbank Wire<br><span style="font-size: 11px; font-family: monospace; color: #475569;">#HASANAH-GRT-26</span></td>
-                        <td>Children Secondary SPM Scholarships</td>
-                        <td>15 Oct 2026<br><span style="font-size: 11px; color: #64748b;">11:45 AM</span></td>
-                        <td>
-                            <button type="button" class="proof-pill-btn" onclick="openDonationProofModal('Yayasan Hasanah Grants', 'RM 8,000.00', 'Bank Islam Malaysia', 'HASANAH-GRT-26', '15 Oct 2026, 11:45:00 MYT', 'Secondary & SPM Exam Grants', 'Verified')">
-                                <i class="fas fa-file-pdf"></i> View Receipt
-                            </button>
-                        </td>
-                        <td class="donor-status-cell">
-                            <span class="status-pill" style="background:#ecfdf5; color:#047857; font-size: 11px; font-weight: 700;">
-                                <i class="fas fa-check-circle"></i> Verified
-                            </span>
-                        </td>
-                    </tr>
-
-                    <!-- Donor 3: Hajah Faridah Binti Mansor -->
-                    <tr>
-                        <td>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <div class="donor-avatar" style="background:#fef3c7; color:#b45309;">FM</div>
-                                <div>
-                                    <strong>Hajah Faridah Binti Mansor</strong>
-                                    <div style="font-size: 11px; color: #64748b;">Private Contributor</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td><strong style="color: #059669; font-size: 14px;">RM 3,500.00</strong></td>
-                        <td>DuitNow QR Transfer<br><span style="font-size: 11px; font-family: monospace; color: #475569;">#DN-881920-KUL</span></td>
-                        <td>Study Hall Exercise Books & Tutoring</td>
-                        <td>14 Oct 2026<br><span style="font-size: 11px; color: #64748b;">09:15 AM</span></td>
-                        <td>
-                            <button type="button" class="proof-pill-btn" onclick="openDonationProofModal('Hajah Faridah Binti Mansor', 'RM 3,500.00', 'CIMB Clicks', 'DN-881920-KUL', '14 Oct 2026, 09:15:30 MYT', 'Study Hall Workbooks & Tutoring', 'Verified')">
-                                <i class="fas fa-file-pdf"></i> View Receipt
-                            </button>
-                        </td>
-                        <td class="donor-status-cell">
-                            <span class="status-pill" style="background:#ecfdf5; color:#047857; font-size: 11px; font-weight: 700;">
-                                <i class="fas fa-check-circle"></i> Verified
-                            </span>
-                        </td>
-                    </tr>
-
-                    <!-- Donor 4: Dr. Raymond Lee & Associates -->
-                    <tr>
-                        <td>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <div class="donor-avatar" style="background:#fce7f3; color:#be185d;">RL</div>
-                                <div>
-                                    <strong>Dr. Raymond Lee & Clinic</strong>
-                                    <div style="font-size: 11px; color: #64748b;">Medical Partner Community Fund</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td><strong style="color: #059669; font-size: 14px;">RM 2,500.00</strong></td>
-                        <td>Cheque Deposit<br><span style="font-size: 11px; font-family: monospace; color: #475569;">#MBB-CHK-00421</span></td>
-                        <td>Infant Formula & Pharmacy Supplies</td>
-                        <td>10 Oct 2026<br><span style="font-size: 11px; color: #64748b;">04:10 PM</span></td>
-                        <td>
-                            <button type="button" class="proof-pill-btn" onclick="openDonationProofModal('Dr. Raymond Lee & Associates', 'RM 2,500.00', 'Maybank Berhad', 'MBB-CHK-00421', '10 Oct 2026, 16:10:00 MYT', 'Infant Formula & Pharmacy Stock', 'Verified')">
-                                <i class="fas fa-file-pdf"></i> View Receipt
-                            </button>
-                        </td>
-                        <td class="donor-status-cell">
-                            <span class="status-pill" style="background:#ecfdf5; color:#047857; font-size: 11px; font-weight: 700;">
-                                <i class="fas fa-check-circle"></i> Verified
-                            </span>
-                        </td>
-                    </tr>
-
-                    <!-- Donor 5: Keluarga Haji Azman (Pending Review) -->
-                    <tr>
-                        <td>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <div class="donor-avatar" style="background:#fff1f2; color:#e11d48;">HA</div>
-                                <div>
-                                    <strong>Keluarga Haji Azman</strong>
-                                    <div style="font-size: 11px; color: #64748b;">Friday Kitchen Sadaqah</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td><strong style="color: #059669; font-size: 14px;">RM 1,200.00</strong></td>
-                        <td>Instant Online FPX<br><span style="font-size: 11px; font-family: monospace; color: #475569;">#CIMB-991203-KUL</span></td>
-                        <td>Communal Friday Lunch & Provisions</td>
-                        <td>Yesterday<br><span style="font-size: 11px; color: #64748b;">06:40 PM</span></td>
-                        <td>
-                            <button type="button" class="proof-pill-btn" onclick="openDonationProofModal('Keluarga Haji Azman', 'RM 1,200.00', 'CIMB Bank', 'CIMB-991203-KUL', '22 Oct 2026, 18:40:12 MYT', 'Communal Friday Lunch & Provisions', 'Pending Review')">
-                                <i class="fas fa-file-pdf"></i> View Receipt
-                            </button>
-                        </td>
-                        <td class="donor-status-cell">
-                            <button type="button" class="btn-verify-ack" onclick="verifyDonation('Keluarga Haji Azman', 'RM 1,200.00', this)">
-                                <i class="fas fa-stamp"></i> Verify & Sign
-                            </button>
                         </td>
                     </tr>
                 </tbody>

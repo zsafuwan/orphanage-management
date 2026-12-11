@@ -1,3 +1,6 @@
+@php
+    $isDirectorDonationModal = request()->routeIs('director.*') || request()->is('director*') || request('view') === 'director' || request('role') === 'director';
+@endphp
 <div id="modal_staff_record_donation" class="portal-modal-backdrop">
     <div class="portal-modal" style="max-width: 540px;">
         <div class="modal-header">
@@ -43,12 +46,12 @@
 
             <div class="form-row">
                 <div class="form-group">
-                    <label class="form-label">Allocated Item / Purpose *</label>
-                    <input type="text" id="staff_don_item_name" class="form-control" value="Child Medical & Dental Care" placeholder="e.g. Rice Sacks, Medical Fund" required>
+                    <label class="form-label">Allocated Item / Purpose{{ $isDirectorDonationModal ? '' : ' *' }}</label>
+                    <input type="text" id="staff_don_item_name" class="form-control" value="{{ $isDirectorDonationModal ? '' : 'Child Medical & Dental Care' }}" placeholder="{{ $isDirectorDonationModal ? 'e.g. Rice Sacks, Medical Fund (optional)' : 'e.g. Rice Sacks, Medical Fund' }}"{{ $isDirectorDonationModal ? '' : ' required' }}>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Item / Unit Quantity *</label>
-                    <input type="number" id="staff_don_item_qty" class="form-control" value="1" min="1" step="1" required>
+                    <label class="form-label">Item / Unit Quantity{{ $isDirectorDonationModal ? '' : ' *' }}</label>
+                    <input type="number" id="staff_don_item_qty" class="form-control" value="{{ $isDirectorDonationModal ? '' : '1' }}" placeholder="{{ $isDirectorDonationModal ? 'Optional (default 1)' : '' }}" min="1" step="1"{{ $isDirectorDonationModal ? '' : ' required' }}>
                 </div>
             </div>
 
@@ -88,21 +91,46 @@
         <div style="border: 2px dashed #cbd5e1; border-radius: 8px; padding: 24px; background: #fafbfc;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px;">
                 <div>
-                    <h4 style="font-size: 16px; font-weight: 800; color: #065f46; margin: 0 0 2px 0;">HopeHaven Orphanage</h4>
+                    @php
+                        $receiptHeaderName = $portalOrphanageName ?? '';
+                        if ($receiptHeaderName === '' && auth()->check()) {
+                            $uid = (int) auth()->id();
+                            $snap = \App\Services\LocalBackupStore::read(
+                                \App\Services\WelfareRequestRecords::BACKUP_KEY,
+                                \App\Services\WelfareRequestRecords::defaultSnapshot()
+                            );
+                            foreach ($snap['user'] ?? [] as $uRow) {
+                                if ((int) ($uRow['User_Id'] ?? 0) === $uid && ! empty($uRow['Orphanage_Name'])) {
+                                    $receiptHeaderName = trim((string) $uRow['Orphanage_Name']);
+                                    break;
+                                }
+                            }
+                            if ($receiptHeaderName === '') {
+                                $rProfile = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'director');
+                                if (! empty($rProfile['affiliation']) && ! in_array($rProfile['affiliation'], ['HopeHaven Orphanage', 'Unassigned Orphanage'], true)) {
+                                    $receiptHeaderName = $rProfile['affiliation'];
+                                }
+                            }
+                        }
+                        if ($receiptHeaderName === '') {
+                            $receiptHeaderName = $portalOrgName ?? 'HopeHaven Orphanage';
+                        }
+                    @endphp
+                    <h4 id="receipt_modal_org_name" style="font-size: 16px; font-weight: 800; color: #065f46; margin: 0 0 2px 0;">{{ $receiptHeaderName }}</h4>
                     <span style="font-size: 11px; color: #64748b;">Registered Non-Profit orphanage &bull; Tax Exemption Reg #MY-99482</span>
                 </div>
                 <div style="text-align: right; font-size: 12px;">
-                    <div id="receipt_modal_date">Date: Oct 20, 2026</div>
+                    <div id="receipt_modal_date">Date: —</div>
                     <span class="badge badge-success">Official Receipt</span>
                 </div>
             </div>
 
             <div style="font-size: 12.5px; display: flex; flex-direction: column; gap: 8px;">
-                <div>Received from: <strong id="receipt_modal_donor">The Meridian Heritage Foundation</strong></div>
-                <div>Amount Recognized: <strong style="font-size: 18px; color: #065f46;" id="receipt_modal_amount">RM 5,000.00</strong></div>
-                <div>Payment Method: <strong id="receipt_modal_method">Direct Bank Wire</strong></div>
-                <div>Allocated Fund: <strong id="receipt_modal_fund">Child Medical & Dental Care</strong></div>
-                <div>Receiver: <strong id="receipt_modal_staff">Nurse Mary (Duty Staff Caregiver)</strong></div>
+                <div>Received from: <strong id="receipt_modal_donor">—</strong></div>
+                <div>Amount Recognized: <strong style="font-size: 18px; color: #065f46;" id="receipt_modal_amount">RM 0.00</strong></div>
+                <div>Payment Method: <strong id="receipt_modal_method">—</strong></div>
+                <div>Allocated Fund: <strong id="receipt_modal_fund">—</strong></div>
+                <div>Receiver: <strong id="receipt_modal_staff">—</strong></div>
             </div>
 
             <div style="margin-top: 18px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b; font-style: italic;">
@@ -112,7 +140,7 @@
 
         <div class="modal-footer">
             <button type="button" class="btn-outline" onclick="closeStaffDonationModal('modal_staff_view_receipt')">Close</button>
-            <button type="button" class="btn-primary" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadReceiptFromStaffModal() : window.print()"><i class="fas fa-file-pdf"></i> Download Official Receipt (PDF)</button>
+            <x-download-button onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadReceiptFromStaffModal() : window.print()">Download Official Receipt (PDF)</x-download-button>
         </div>
     </div>
 </div>

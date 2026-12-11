@@ -5,15 +5,16 @@
     let children = [];
     const today = () => new Date().toLocaleDateString('en-CA');
     const value = id => document.getElementById(id)?.value?.trim() || '';
-    const api = async (url, data) => {
+    const CARE_SYNC_KEY = 'hopehaven_care_sync_ts';
+    const api = async (url, data, method) => {
         const multipart = typeof FormData !== 'undefined' && data instanceof FormData;
         const response = await fetch(url, {
-            method: data ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+            method: method || (data ? 'POST' : 'GET'), credentials: 'same-origin', cache: 'no-store',
             headers: {'Accept': 'application/json', ...(!multipart ? {'Content-Type': 'application/json'} : {}), 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content},
             ...(data ? {body: multipart ? data : JSON.stringify(data)} : {})
         });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(response.status === 422 ? Object.values(result.errors || {}).flat().join(' ') : response.status === 403 ? 'Database access is available on this computer only.' : 'Could not save or load database records. Please try again.');
+        if (!response.ok) throw new Error(response.status === 422 ? Object.values(result.errors || {}).flat().join(' ') : response.status === 403 ? 'Database access is available on this computer only.' : (result.message || 'Could not save or load database records. Please try again.'));
         return result;
     };
     function parseMedicalTreatmentMeta(rawTreatment) {
@@ -54,6 +55,7 @@
     const db = window.HopeHavenDatabase = {
         data: {},
         save: (resource, data) => api('/care-data/' + resource, data),
+        removeChild: id => api('/care-data/child/' + encodeURIComponent(id), null, 'DELETE'),
         async refresh() {
             const data = await api('/care-data');
             db.data = data;
@@ -117,6 +119,10 @@
                 const selected = el.value; el.replaceChildren(new Option('Choose an orphanage', ''));
                 db.data.orphanage?.forEach(row => el.add(new Option(row.Orphanage_Name, String(row.Orphanage_Id))));
                 el.value = selected;
+            } else if (id === 'staff_add_dorm') {
+                const assignedOrph = (document.body?.dataset?.portalOrphanageName || '').trim();
+                if (assignedOrph) el.value = assignedOrph;
+                else if (!el.value) el.value = el.defaultValue || (db.data.orphanage?.[0]?.Orphanage_Name || '');
             }
         });
         const dormFilter = document.querySelector('select.category-filter[data-filter-target=".searchable-item"]');
@@ -250,6 +256,7 @@
             form.reset(); modal.classList.remove('active');
             window.closeModal?.(modal.id); window.closeStaffModal?.(modal.id);
             notify('Record saved.', true);
+            window.HopeHavenSync?.write(CARE_SYNC_KEY, String(Date.now()));
             await db.refresh();
         } catch (error) { notify(error.message); }
         finally { delete form.dataset.saving; if (button) button.disabled = false; }
@@ -284,8 +291,27 @@
         });
         const noteButton=document.querySelector('#modal_add_clinical_note .btn-dossier');
         if(noteButton)noteButton.innerHTML='<i class="fas fa-save"></i> Save follow-up note';
-        // Deletion has no archive column and must not be simulated in browser storage.
-        if (window.ChildWelfareUI) window.ChildWelfareUI.confirmDelete = () => notify('Archiving is unavailable because the existing Child table has no archive/status column.');
+        if (window.ChildWelfareUI) {
+            window.ChildWelfareUI.confirmDelete = async function (childId) {
+                const child = store.getById(childId);
+                if (!child) return;
+                if (!confirm(`Are you sure you want to permanently delete "${child.name}" (ID #${child.id}) and all associated medical, education, appointment, and follow-up records?`)) {
+                    return;
+                }
+                try {
+                    await db.removeChild(child.id);
+                    const dossier = document.getElementById('modal_child_dossier');
+                    if (dossier) dossier.classList.remove('active');
+                    window.closeModal?.('modal_child_dossier');
+                    window.HopeHavenSync?.write(CARE_SYNC_KEY, String(Date.now()));
+                    await db.refresh();
+                    notify(`Child record for ${child.name} deleted.`, true);
+                } catch (error) {
+                    notify(error.message);
+                }
+            };
+        }
+        window.HopeHavenSync?.subscribe(CARE_SYNC_KEY, () => db.refresh().catch(() => {}));
     });
     db.ready = db.refresh();
     db.ready.catch(error => {

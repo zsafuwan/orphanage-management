@@ -8,7 +8,7 @@
 <div class="portal-container inventory-director-page">
     <div class="page-header-card">
         <div><span class="subsystem-pill"><i class="fas fa-boxes-stacked" aria-hidden="true"></i> INVENTORY & SUPPLIES</span><h1 class="page-title">Stock & Staff Requests</h1><p class="page-desc">Review supply requests and current stock.</p></div>
-        <button type="button" class="btn-outline" onclick="exportRequisitionsAudit()"><i class="fas fa-download" aria-hidden="true"></i> Download Requests</button>
+        <x-download-button onclick="exportRequisitionsAudit()">Download Requests</x-download-button>
     </div>
     <div class="inv-stats-row">
         <div class="inv-stat-card"><div class="inv-stat-icon amber"><i class="fas fa-clock" aria-hidden="true"></i></div><div><div class="inv-stat-val" id="stat_pending_count">0</div><div class="inv-stat-lbl">Requests Awaiting Approval</div></div></div>
@@ -29,13 +29,13 @@
             </div>
             <div class="inv-search-wrap"><input type="search" class="inv-search-input" id="inv_search_input" aria-label="Search inventory requests" placeholder="Search item, staff, location or request ID…"></div>
         </div>
-        <div class="table-responsive" tabindex="0" role="region" aria-label="Staff supply requests"><table class="inv-table"><thead><tr><th>Staff Name</th><th>Item / Quantity Requested</th><th>Priority</th><th>Current Stock</th><th>Status / Feedback</th><th>Action</th></tr></thead><tbody id="director_requests_tbody"></tbody></table></div>
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Staff supply requests"><table class="inv-table"><thead><tr><th>Staff Name</th><th>Item / Quantity Requested</th><th>Priority</th><th>Current Stock</th><th>Status / Feedback</th><th>Action</th></tr></thead><tbody id="director_requests_tbody"><tr><td colspan="6"><x-loading-indicator label="Loading staff supply requests…" /></td></tr></tbody></table></div>
         <p id="director_requests_summary" class="inventory-result-count" role="status"></p>
     </section>
     <section id="director-stock" class="director-card inventory-panel">
         <div class="director-card-head"><div><h2 class="director-card-title">Current Stock</h2><p class="inventory-panel-note">The same quantities staff see and update in their inventory page.</p></div></div>
         <div class="inventory-stock-toolbar"><input type="search" class="inv-search-input" id="director_stock_search" aria-label="Search current stock" placeholder="Search item, ID or storage location…"><label class="inventory-low-filter"><input type="checkbox" id="director_low_only"> Low stock only</label></div>
-        <div class="table-responsive" tabindex="0" role="region" aria-label="Current inventory stock"><table class="inv-table"><thead><tr><th>Item / ID</th><th>Category</th><th>Storage Location</th><th>In Stock</th><th>Low Stock Alert At</th><th>Stock Level</th></tr></thead><tbody id="director_stock_tbody"></tbody></table></div>
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Current inventory stock"><table class="inv-table"><thead><tr><th>Item / ID</th><th>Category</th><th>Storage Location</th><th>In Stock</th><th>Low Stock Alert At</th><th>Stock Level</th></tr></thead><tbody id="director_stock_tbody"><tr><td colspan="6"><x-loading-indicator label="Loading current stock…" /></td></tr></tbody></table></div>
         <p id="director_stock_summary" class="inventory-result-count" role="status"></p>
     </section>
 </div>

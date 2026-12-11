@@ -10,6 +10,10 @@
 
 @section('content')
 
+@php
+    $adminAuthorizer = $portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin');
+    $authorizerTag = $adminAuthorizer['full_name'].' ('.$adminAuthorizer['staff_code'].')';
+@endphp
 <!-- Restricted Administrative Context Hero -->
 <section class="admin-provision-hero">
     <div>
@@ -22,13 +26,13 @@
         </p>
     </div>
     <div class="hero-auth-badge">
-        <div class="hero-auth-avatar">SG</div>
+        <div class="hero-auth-avatar">{{ $adminAuthorizer['initials'] }}</div>
         <div class="hero-auth-meta">
             <div class="meta-label">
                 <i class="fas fa-lock"></i> Approving Admin
             </div>
-            <div class="meta-name">Sister Grace</div>
-            <div class="meta-id">ID: ADM-2026-001 · Super Admin</div>
+            <div class="meta-name">{{ $adminAuthorizer['full_name'] }}</div>
+            <div class="meta-id">ID: {{ $adminAuthorizer['staff_code'] }} · {{ $adminAuthorizer['role_label'] }}</div>
         </div>
     </div>
 </section>
@@ -41,7 +45,7 @@
         </div>
         <div class="prov-metric-info">
             <div class="m-label">Registered Directors</div>
-            <div class="m-val" id="stat_total_directors">2 Directors</div>
+            <div class="m-val" id="stat_total_directors">0 Directors</div>
         </div>
     </div>
     <div class="prov-metric-card">
@@ -50,7 +54,7 @@
         </div>
         <div class="prov-metric-info">
             <div class="m-label">Next Director ID</div>
-            <div class="m-val" style="font-family: 'JetBrains Mono', monospace; font-size: 17px;" id="stat_next_director_id">DIR-2026-003</div>
+            <div class="m-val" style="font-family: 'JetBrains Mono', monospace; font-size: 17px;" id="stat_next_director_id">DIR-{{ now()->year }}-001</div>
         </div>
     </div>
     <div class="prov-metric-card">
@@ -59,7 +63,7 @@
         </div>
         <div class="prov-metric-info">
             <div class="m-label">Assigned Orphanages</div>
-            <div class="m-val" id="stat_covered_orphanages">2 Homes</div>
+            <div class="m-val" id="stat_covered_orphanages">0 Homes</div>
         </div>
     </div>
     <div class="prov-metric-card">
@@ -102,17 +106,22 @@
 
                 <!-- 1. Assigned Orphanage -->
                 <div class="form-group">
-                    <label class="form-label" for="director_orphanage_id">
+                    <label class="form-label" for="director_orphanage_name">
                         Assigned Orphanage <span style="color: var(--primary);">*</span>
                     </label>
                     <div class="input-with-icon">
                         <i class="fas fa-house-chimney-user input-icon-left"></i>
-                        <select id="director_orphanage_id" name="orphanage_id" class="form-control" required>
-                            <option value="1">Rumah Anak Yatim Kasih (Melaka)</option>
-                            <option value="2">Rumah Kebajikan Harapan (Kuala Lumpur)</option>
-                        </select>
+                        <input
+                            type="text"
+                            id="director_orphanage_name"
+                            name="orphanage_name"
+                            class="form-control"
+                            placeholder="e.g. Rumah Anak Yatim Kasih (Melaka)"
+                            maxlength="150"
+                            required
+                        >
                     </div>
-                    <div class="field-hint">This Director can register and manage staff working at the selected orphanage</div>
+                    <div class="field-hint">Enter the orphanage name this Director will register and manage staff for</div>
                 </div>
 
                 <div class="form-grid-2">
@@ -148,10 +157,10 @@
                                     id="director_id"
                                     name="director_id"
                                     class="form-control font-mono"
-                                    value="DIR-2026-003"
+                                    value="DIR-{{ now()->year }}-001"
                                     placeholder="DIR-YYYY-XXX"
                                     pattern="DIR-[0-9]{4}-[0-9]{3,4}"
-                                    title="Format must be DIR-YYYY-XXX (e.g. DIR-2026-003)"
+                                    title="Format must be DIR-YYYY-XXX (e.g. DIR-2026-001)"
                                     required
                                 >
                             </div>
@@ -313,8 +322,8 @@
             </div>
             <div class="seal-title">Verified Authorizer Clearance</div>
             <div class="seal-sub">
-                Current Active Session: <strong>Sister Grace</strong><br>
-                Clearance: Level 4 Super Administrator (Charter #HH-SANCT-01)
+                Current Active Session: <strong>{{ $adminAuthorizer['full_name'] }}</strong><br>
+                Clearance: {{ $adminAuthorizer['role_label'] }} ({{ $adminAuthorizer['staff_code'] }})
             </div>
             <div class="seal-timestamp">
                 <i class="fas fa-clock"></i> Session Timestamp: {{ now()->format('Y-m-d H:i') }} UTC+8
@@ -330,7 +339,7 @@
             <h3 class="directory-toolbar-title">
                 <i class="fas fa-crown" style="color: var(--primary);"></i>
                 Registered Orphanage Directors
-                <span class="badge-count" id="director_count_badge">2 Registered</span>
+                <span class="badge-count" id="director_count_badge">0 Registered</span>
             </h3>
             <p style="font-size: 12.5px; color: var(--dark-muted); margin-top: 3px;">
                 Directory of appointed Directors and the orphanage each Director leads.
@@ -365,71 +374,8 @@
                 </tr>
             </thead>
             <tbody id="directors_tbody">
-                <tr data-director-id="DIR-2026-001">
-                    <td>
-                        <span class="badge-admin-id">
-                            <i class="fas fa-id-badge"></i> DIR-2026-001
-                        </span>
-                    </td>
-                    <td>
-                        <div class="admin-profile-cell">
-                            <div class="admin-avatar" style="background: #3f4e63;">SS</div>
-                            <div>
-                                <div class="admin-cell-name">Sister Sarah</div>
-                                <div class="admin-cell-email">Orphanage Director</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef2e5;color:#2f6145;">
-                            <i class="fas fa-home"></i> Rumah Anak Yatim Kasih (Melaka)
-                        </span>
-                    </td>
-                    <td><code>sarah.director@hopehaven.org</code></td>
-                    <td><span style="color: #334155; font-size: 12px; font-weight: 500;">Sister Grace (ADM-001)</span></td>
-                    <td>
-                        <span class="status-indicator active">
-                            <span class="status-dot"></span> Active
-                        </span>
-                    </td>
-                    <td style="text-align: right;">
-                        <button class="table-action-btn" onclick="viewDirectorVoucherModal('DIR-2026-001', 'Sister Sarah', 'Rumah Anak Yatim Kasih (Melaka)', 'sarah.director@hopehaven.org', 'Sister Grace (ADM-001)')">
-                            <i class="fas fa-file-invoice"></i> Voucher
-                        </button>
-                    </td>
-                </tr>
-                <tr data-director-id="DIR-2026-002">
-                    <td>
-                        <span class="badge-admin-id">
-                            <i class="fas fa-id-badge"></i> DIR-2026-002
-                        </span>
-                    </td>
-                    <td>
-                        <div class="admin-profile-cell">
-                            <div class="admin-avatar" style="background: #2f6145;">EH</div>
-                            <div>
-                                <div class="admin-cell-name">Encik Hafiz Rahman</div>
-                                <div class="admin-cell-email">Orphanage Director</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef2e5;color:#2f6145;">
-                            <i class="fas fa-home"></i> Rumah Kebajikan Harapan (Kuala Lumpur)
-                        </span>
-                    </td>
-                    <td><code>hafiz.rahman@hopehaven.org</code></td>
-                    <td><span style="color: #334155; font-size: 12px; font-weight: 500;">Sister Grace (ADM-001)</span></td>
-                    <td>
-                        <span class="status-indicator active">
-                            <span class="status-dot"></span> Active
-                        </span>
-                    </td>
-                    <td style="text-align: right;">
-                        <button class="table-action-btn" onclick="viewDirectorVoucherModal('DIR-2026-002', 'Encik Hafiz Rahman', 'Rumah Kebajikan Harapan (Kuala Lumpur)', 'hafiz.rahman@hopehaven.org', 'Sister Grace (ADM-001)')">
-                            <i class="fas fa-file-invoice"></i> Voucher
-                        </button>
-                    </td>
+                <tr>
+                    <td colspan="7" style="text-align: center; color: #64748b; padding: 24px;">Loading director accounts from SQL Server…</td>
                 </tr>
             </tbody>
         </table>
@@ -498,7 +444,7 @@
                 <div class="voucher-field" style="border-top: 1px dashed #cbd5e1; padding-top: 10px; margin-top: 10px;">
                     <div class="voucher-field-label">Authorizing Administrator &amp; Timestamp</div>
                     <div style="font-size: 12px; color: #475569; margin-top: 2px;">
-                        Authorized by: <strong id="dir_voucher_authorizer">Sister Grace (ADM-2026-001)</strong> · {{ now()->format('M d, Y H:i') }} UTC+8
+                        Authorized by: <strong id="dir_voucher_authorizer">{{ $authorizerTag }}</strong> · {{ now()->format('M d, Y H:i') }} UTC+8
                     </div>
                 </div>
             </div>
@@ -519,7 +465,8 @@
 
 @push('scripts')
 <script>
-    var nextDirectorIdNumber = 3;
+    var nextDirectorIdNumber = 1;
+    var currentDirectorAuthorizer = {!! json_encode($authorizerTag, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
 
     function escDirHtml(str) {
         return String(str ?? '').replace(/[&<>"']/g, function(c) {
@@ -626,7 +573,7 @@
             "Password   : " + pw + "\n" +
             "Role       : Orphanage Director\n" +
             "Portal URL : " + window.location.origin + "/director\n" +
-            "Authorized : Sister Grace (ADM-2026-001)\n" +
+            "Authorized : " + currentDirectorAuthorizer + "\n" +
             "=========================================\n" +
             "Note: Enforced 2FA and password change on first login.";
 
@@ -641,7 +588,7 @@
         $('#dir_voucher_orphanage').text(orphanageName || 'Assigned Orphanage');
         $('#dir_voucher_email').text(email);
         $('#dir_voucher_role').text('Orphanage Director');
-        $('#dir_voucher_authorizer').text(authorizer || 'Sister Grace (ADM-2026-001)');
+        $('#dir_voucher_authorizer').text(authorizer || currentDirectorAuthorizer);
 
         if (pw) {
             $('#dir_voucher_password').text(pw);
@@ -659,20 +606,16 @@
     function handleDirectorProvision(e) {
         e.preventDefault();
 
-        var orphanageSelect = document.getElementById('director_orphanage_id');
-        var orphanageId = orphanageSelect ? orphanageSelect.value : '';
-        var orphanageName = orphanageSelect && orphanageSelect.selectedIndex >= 0
-            ? orphanageSelect.options[orphanageSelect.selectedIndex].text.trim()
-            : '';
+        var orphanageName = ($('#director_orphanage_name').val() || '').trim();
         var fullName = $('#director_full_name').val().trim();
         var email = $('#director_email').val().trim();
         var directorId = $('#director_id').val().trim();
         var password = $('#director_password').val();
         var passwordConfirm = $('#director_password_confirmation').val();
 
-        if (!orphanageId) {
-            showDirToast("Please select an orphanage for this Director.", false);
-            $('#director_orphanage_id').focus();
+        if (!orphanageName) {
+            showDirToast("Please enter an orphanage name for this Director.", false);
+            $('#director_orphanage_name').focus();
             return;
         }
 
@@ -718,10 +661,10 @@
                     '</td>' +
                     '<td><span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef2e5;color:#2f6145;"><i class="fas fa-home"></i> ' + escDirHtml(orphanageName) + '</span></td>' +
                     '<td><code>' + escDirHtml(email) + '</code></td>' +
-                    '<td><span style="color: #334155; font-size: 12px; font-weight: 500;">Sister Grace (ADM-001)</span></td>' +
+                    '<td><span style="color: #334155; font-size: 12px; font-weight: 500;">' + escDirHtml(currentDirectorAuthorizer) + '</span></td>' +
                     '<td><span class="status-indicator active"><span class="status-dot"></span> Active</span></td>' +
                     '<td style="text-align: right;">' +
-                        '<button class="table-action-btn" onclick="viewDirectorVoucherModal(\'' + escDirAttr(directorId) + '\', \'' + escDirAttr(fullName) + '\', \'' + escDirAttr(orphanageName) + '\', \'' + escDirAttr(email) + '\', \'Sister Grace (ADM-001)\', \'' + escDirAttr(password) + '\')">' +
+                        '<button class="table-action-btn" onclick="viewDirectorVoucherModal(\'' + escDirAttr(directorId) + '\', \'' + escDirAttr(fullName) + '\', \'' + escDirAttr(orphanageName) + '\', \'' + escDirAttr(email) + '\', \'' + escDirAttr(currentDirectorAuthorizer) + '\', \'' + escDirAttr(password) + '\')">' +
                             '<i class="fas fa-file-invoice"></i> Voucher' +
                         '</button>' +
                     '</td>' +
@@ -740,10 +683,9 @@
 
             showDirToast("Success! Director " + fullName + " (" + directorId + ") registered for " + orphanageName + ".", true);
 
-            viewDirectorVoucherModal(directorId, fullName, orphanageName, email, 'Sister Grace (ADM-2026-001)', password);
+            viewDirectorVoucherModal(directorId, fullName, orphanageName, email, currentDirectorAuthorizer, password);
 
             $('#director_provision_form')[0].reset();
-            $('#director_orphanage_id').val(orphanageId);
             $('#director_id').val(nextFormatted);
             $('#dir_pw_strength_fill').removeClass('weak medium strong').css('width', '0%');
             $('#dir_pw_strength_text').text('Minimum 8 characters with letters & numbers').css('color', '#64748b');

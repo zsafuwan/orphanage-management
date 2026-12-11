@@ -18,7 +18,8 @@ function initLivePreview() {
     const shiftSelect = document.getElementById('staff_shift_select');
     if (shiftSelect) {
         const updateShift = () => {
-            document.getElementById('preview_shift').innerText = shiftSelect.value ? shiftSelect.options[shiftSelect.selectedIndex].text : 'Shift not selected';
+            const el = document.getElementById('preview_shift');
+            if (el) el.innerText = shiftSelect.value ? shiftSelect.options[shiftSelect.selectedIndex].text : 'Shift not selected';
         };
         shiftSelect.addEventListener('change', updateShift);
         shiftSelect.closest('form')?.addEventListener('reset', () => setTimeout(updateShift, 0));
@@ -28,7 +29,8 @@ function initLivePreview() {
     if (nameInput) {
         nameInput.addEventListener('input', function () {
             const val = this.value.trim() || 'New Caregiver';
-            document.getElementById('preview_name').innerText = val;
+            const nameEl = document.getElementById('preview_name');
+            if (nameEl) nameEl.innerText = val;
 
             // Generate initials
             const words = val.split(/\s+/);
@@ -40,17 +42,21 @@ function initLivePreview() {
             } else {
                 initials = 'NC';
             }
-            document.getElementById('preview_avatar').innerText = initials;
+            const avatarEl = document.getElementById('preview_avatar');
+            if (avatarEl) avatarEl.innerText = initials;
         });
     }
 
     if (roleSelect) {
-        roleSelect.addEventListener('change', function () {
-            const role = this.options[this.selectedIndex].text;
-            document.getElementById('preview_role').innerText = role;
-        });
+        const updateRole = () => {
+            const role = roleSelect.value.trim() || 'Designation not entered';
+            const roleEl = document.getElementById('preview_role');
+            if (roleEl) roleEl.innerText = role;
+        };
+        roleSelect.addEventListener('input', updateRole);
+        roleSelect.closest('form')?.addEventListener('reset', () => setTimeout(updateRole, 0));
+        updateRole();
     }
-
 }
 
 /**
@@ -62,14 +68,14 @@ function submitStaffRegistration(e) {
     const name = document.getElementById('staff_name_input').value.trim();
     const email = document.getElementById('staff_email_input').value.trim();
     const phone = document.getElementById('staff_phone_input').value.trim();
-    const role = document.getElementById('staff_role_select').options[document.getElementById('staff_role_select').selectedIndex].text;
+    const role = (document.getElementById('staff_role_select')?.value || '').trim();
     const shiftSelect = document.getElementById('staff_shift_select');
     const shift = shiftSelect.value ? shiftSelect.options[shiftSelect.selectedIndex].text : '';
     const staffId = document.getElementById('staff_id_input').value.trim() || 'HH-CARE-09';
     const password = document.getElementById('staff_password_input').value.trim() || 'Caregiver@2026';
     const authCheck = document.getElementById('director_authorizer_check');
 
-    if (!name || !email || !phone || !shift) {
+    if (!name || !email || !phone || !role || !shift) {
         alert('Please complete all required staff details.');
         return;
     }
@@ -86,12 +92,18 @@ function submitStaffRegistration(e) {
     document.getElementById('success_staff_id').innerText = staffId;
     document.getElementById('success_staff_password').innerText = password;
 
+    const dirName = (document.body?.dataset?.portalUserName || document.getElementById('director_authorizer_name')?.textContent || 'Director').trim();
+    const dirRole = (document.body?.dataset?.portalUserRole || 'Orphanage Director').trim();
+    const authorizedBy = document.getElementById('success_staff_authorizer')?.textContent?.trim()
+        || (dirRole ? `${dirName} (${dirRole})` : dirName);
+
     window.lastRegisteredStaff = {
         name: name,
         id: staffId,
         role: role,
         shift: shift,
-        password: password
+        password: password,
+        authorizedBy: authorizedBy
     };
 
     // Open Success Modal

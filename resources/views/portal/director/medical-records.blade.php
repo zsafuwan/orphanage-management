@@ -17,9 +17,7 @@
             <p>Review health records and appointments.</p>
         </div>
         <div>
-            <button type="button" class="btn-dossier" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadHealthRegister() : showPortalToast('Orphanage Medical Report (KKM Form 12) downloaded.', 'info')">
-                <i class="fas fa-file-medical"></i> Export Health Register (PDF)
-            </button>
+            <x-download-button onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadHealthRegister() : showPortalToast('Orphanage Medical Report (KKM Form 12) downloaded.', 'info')">Export Health Register (PDF)</x-download-button>
         </div>
     </div>
 
@@ -30,7 +28,7 @@
                 <i class="fas fa-shield-virus"></i>
             </div>
             <div>
-                <div class="med-kpi-val">100%</div>
+                <div class="med-kpi-val">—</div>
                 <div class="med-kpi-lbl">Immunization Compliance</div>
             </div>
         </div>
@@ -40,7 +38,7 @@
                 <i class="fas fa-pills"></i>
             </div>
             <div>
-                <div class="med-kpi-val">5</div>
+                <div class="med-kpi-val">0</div>
                 <div class="med-kpi-lbl">Active Daily Prescriptions</div>
             </div>
         </div>
@@ -50,7 +48,7 @@
                 <i class="fas fa-hand-dots"></i>
             </div>
             <div>
-                <div class="med-kpi-val">4</div>
+                <div class="med-kpi-val">0</div>
                 <div class="med-kpi-lbl">Allergy Watchlist Profiles</div>
             </div>
         </div>
@@ -60,7 +58,7 @@
                 <i class="fas fa-calendar-day"></i>
             </div>
             <div>
-                <div class="med-kpi-val">2</div>
+                <div class="med-kpi-val">0</div>
                 <div class="med-kpi-lbl">Specialist Visits This Week</div>
             </div>
         </div>
@@ -70,16 +68,7 @@
     <div class="med-toolbar">
         <div class="med-filter-tabs">
             <button type="button" class="med-tab-btn active" data-ward="all">
-                All Wards <span class="med-tab-badge">48</span>
-            </button>
-            <button type="button" class="med-tab-btn" data-ward="alpha">
-                Ward Alpha (Nursery) <span class="med-tab-badge">5</span>
-            </button>
-            <button type="button" class="med-tab-btn" data-ward="beta">
-                Ward Beta (Boys) <span class="med-tab-badge">22</span>
-            </button>
-            <button type="button" class="med-tab-btn" data-ward="gamma">
-                Ward Gamma (Girls) <span class="med-tab-badge">21</span>
+                All Wards <span class="med-tab-badge">0</span>
             </button>
         </div>
 
@@ -110,7 +99,16 @@
                 </tr>
             </thead>
             <tbody>
-                    <tr><td colspan="8">Loading shared child registry…</td></tr>
+                    <tr>
+                        <td colspan="8">
+                            <div class="hh-table-loader" role="status" aria-live="polite">
+                                <div class="hh-loader-stage" aria-hidden="true">
+                                    <div class="hh-uiverse-loader"></div>
+                                </div>
+                                <span>Loading shared child registry…</span>
+                            </div>
+                        </td>
+                    </tr>
                 </tbody>
         </table>
     </div>

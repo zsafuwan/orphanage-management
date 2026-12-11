@@ -53,6 +53,7 @@
     };
 
     const db = window.HopeHavenPgsqlInventory = {
+        loaded: false,
         data: {
             inventory: [],
             'item-category': [],
@@ -65,6 +66,7 @@
         async refresh() {
             const snapshot = await api('/inventory-data');
             db.data = Object.assign({}, db.data, snapshot);
+            db.loaded = true;
             syncInventoryStore();
             renderAdminInventoryPage();
             document.dispatchEvent(new CustomEvent('pgsql-inventory-loaded', {detail: db.data}));
@@ -123,7 +125,7 @@
                 qty: `${iss.quantity} units`,
                 category: normalizeCategoryForUi(cat ? cat.category_name : 'Medical'),
                 reason: parsed.reason,
-                dispensedBy: 'Nurse Mary',
+                dispensedBy: document.body?.dataset?.portalUserName || 'Staff',
                 timestamp: iss.issue_date || today()
             };
         });
@@ -134,12 +136,8 @@
         const mappedItems = getMappedItems();
         const mappedDispensations = getMappedDispensations();
 
-        if (mappedItems.length > 0) {
-            window.HopeHavenInventory.saveItems(mappedItems);
-        }
-        if (mappedDispensations.length > 0) {
-            window.HopeHavenInventory.saveDispensations(mappedDispensations);
-        }
+        window.HopeHavenInventory.saveItems(mappedItems);
+        window.HopeHavenInventory.saveDispensations(mappedDispensations);
     }
 
     // Render Admin Inventory Page (/inventory) if on that page
@@ -147,6 +145,8 @@
         const stockTbody = document.querySelector('#tab_stock .portal-table tbody');
         const movementsTbody = document.getElementById('movements_tbody');
         const suppliersGrid = document.querySelector('#tab_suppliers > div');
+        const welfareLinkTab = document.getElementById('tab_welfare_link');
+        const welfareLinkGrid = welfareLinkTab ? welfareLinkTab.querySelector('div[style*="grid-template-columns"]') : null;
         const receiptSelect = document.getElementById('receipt_item_select');
         const issueSelect = document.querySelector('#modal_stock_issue select');
 
@@ -155,116 +155,156 @@
         const issues = db.data['stock-issue'] || [];
         const suppliers = db.data.supplier || [];
         const inv = db.data.inventory || [];
+        const linkedIssues = issues.filter(i => i.request_item_id);
 
         // Update KPI metrics on /inventory
-        if (stockTbody && (mappedItems.length > 0 || suppliers.length > 0)) {
+        if (stockTbody || movementsTbody || suppliersGrid) {
             const kpis = document.querySelectorAll('.metrics-grid .metric-card');
             if (kpis.length >= 4) {
-                if (mappedItems.length > 0) {
-                    const lowCount = mappedItems.filter(i => i.onHand <= i.minThreshold).length;
-                    kpis[0].querySelector('.metric-sub').textContent = `${mappedItems.length} active SKU lines`;
-                    kpis[1].querySelector('.metric-val').textContent = `${lowCount} Items`;
-                }
-                if (issues.length > 0) {
-                    kpis[2].querySelector('.metric-val').textContent = `${issues.length} Distributions`;
-                }
-                if (suppliers.length > 0) {
-                    kpis[3].querySelector('.metric-val').textContent = `${suppliers.length} Vendors`;
-                }
+                const totalUnits = mappedItems.reduce((sum, i) => sum + (Number(i.onHand) || 0), 0);
+                const lowCount = mappedItems.filter(i => i.onHand <= i.minThreshold).length;
+                const k0Val = kpis[0].querySelector('.metric-val');
+                const k0Sub = kpis[0].querySelector('.metric-sub');
+                const k1Val = kpis[1].querySelector('.metric-val');
+                const k2Val = kpis[2].querySelector('.metric-val');
+                const k3Val = kpis[3].querySelector('.metric-val');
+                if (k0Val) k0Val.textContent = `${totalUnits} Units`;
+                if (k0Sub) k0Sub.textContent = `${mappedItems.length} active SKU lines in storeroom`;
+                if (k1Val) k1Val.textContent = `${lowCount} Items`;
+                if (k2Val) k2Val.textContent = `${issues.length} Distributions`;
+                if (k3Val) k3Val.textContent = `${suppliers.length} Vendors`;
+            }
+
+            const welfareTabBtn = document.querySelector('.tab-btn[data-tab="tab_welfare_link"]');
+            if (welfareTabBtn) {
+                welfareTabBtn.innerHTML = `<i class="fas fa-link"></i> Welfare Request Associations (${linkedIssues.length})`;
             }
         }
 
         // Populate Item Dropdowns in #modal_stock_receipt and #modal_stock_issue
-        if (receiptSelect && mappedItems.length > 0) {
-            receiptSelect.innerHTML = mappedItems.map(i =>
-                `<option value="${esc(i.dbId)}" data-name="${esc(i.name)}">${esc(i.name)} (${esc(i.onHand)} in stock)</option>`
-            ).join('');
-        }
-        if (issueSelect && mappedItems.length > 0) {
-            issueSelect.innerHTML = mappedItems.map(i =>
-                `<option value="${esc(i.dbId)}" data-name="${esc(i.name)}">${esc(i.name)} (${esc(i.onHand)} in stock)</option>`
-            ).join('');
-        }
+        const itemOptionsHtml = mappedItems.length > 0
+            ? mappedItems.map(i => `<option value="${esc(i.dbId)}" data-name="${esc(i.name)}">${esc(i.name)} (${esc(i.onHand)} in stock)</option>`).join('')
+            : '<option value="">No inventory items recorded</option>';
+        if (receiptSelect) receiptSelect.innerHTML = itemOptionsHtml;
+        if (issueSelect) issueSelect.innerHTML = itemOptionsHtml;
 
         // Tab 1: Stock Balances Table on /inventory
-        if (stockTbody && mappedItems.length > 0) {
-            stockTbody.innerHTML = mappedItems.map(item => {
-                const isLow = item.onHand <= item.minThreshold;
-                const pct = Math.min(100, Math.max(15, Math.round((item.onHand / Math.max(1, item.minThreshold * 2)) * 100)));
-                return `
-                    <tr class="searchable-item" data-category="${esc(item.rawCategory)}">
-                        <td>
-                            <strong>${esc(item.name)}</strong>
-                            <div style="font-size: 11px; color: #64748b; font-family: monospace;">${esc(item.id)}</div>
-                        </td>
-                        <td><span class="badge badge-secondary">${esc(item.rawCategory)}</span></td>
-                        <td>
-                            <strong style="color: ${isLow ? '#ef4444' : '#0f172a'};">${esc(item.onHand)} units</strong>
-                            <div style="height: 5px; background: #e2e8f0; border-radius: 4px; margin-top: 4px; width: 80px;">
-                                <div style="height: 100%; background: ${isLow ? '#ef4444' : '#10b981'}; width: ${pct}%;"></div>
-                            </div>
-                        </td>
-                        <td>Min: <strong>${esc(item.minThreshold)}</strong></td>
-                        <td><span class="badge ${isLow ? 'badge-danger' : 'badge-success'}">${isLow ? 'Low Stock Alert' : 'Adequate'}</span></td>
-                        <td style="font-size: 12px; color: #64748b;">${esc(item.location)}</td>
-                        <td style="text-align: right;">
-                            <button class="btn-outline btn-sm" onclick="openModal('modal_stock_issue')">Issue</button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+        if (stockTbody) {
+            if (mappedItems.length === 0) {
+                stockTbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 28px; color: #64748b;">No inventory items recorded in PostgreSQL yet.</td></tr>';
+            } else {
+                stockTbody.innerHTML = mappedItems.map(item => {
+                    const isLow = item.onHand <= item.minThreshold;
+                    const pct = Math.min(100, Math.max(15, Math.round((item.onHand / Math.max(1, item.minThreshold * 2)) * 100)));
+                    return `
+                        <tr class="searchable-item" data-category="${esc(item.rawCategory)}">
+                            <td>
+                                <strong>${esc(item.name)}</strong>
+                                <div style="font-size: 11px; color: #64748b; font-family: monospace;">${esc(item.id)}</div>
+                            </td>
+                            <td><span class="badge badge-secondary">${esc(item.rawCategory)}</span></td>
+                            <td>
+                                <strong style="color: ${isLow ? '#ef4444' : '#0f172a'};">${esc(item.onHand)} units</strong>
+                                <div style="height: 5px; background: #e2e8f0; border-radius: 4px; margin-top: 4px; width: 80px;">
+                                    <div style="height: 100%; background: ${isLow ? '#ef4444' : '#10b981'}; width: ${pct}%;"></div>
+                                </div>
+                            </td>
+                            <td>Min: <strong>${esc(item.minThreshold)}</strong></td>
+                            <td><span class="badge ${isLow ? 'badge-danger' : 'badge-success'}">${isLow ? 'Low Stock Alert' : 'Adequate'}</span></td>
+                            <td style="font-size: 12px; color: #64748b;">${esc(item.location)}</td>
+                            <td style="text-align: right;">
+                                <button class="btn-outline btn-sm" onclick="openModal('modal_stock_issue')">Issue</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
         }
 
         // Tab 2: Receipts & Issues Ledger on /inventory
-        if (movementsTbody && (receipts.length > 0 || issues.length > 0)) {
-            const rows = [];
-            receipts.forEach(r => {
-                const item = inv.find(i => Number(i.item_id) === Number(r.item_id));
-                const sup = suppliers.find(s => Number(s.supplier_id) === Number(r.supplier_id));
-                rows.push(`
-                    <tr>
-                        <td><span class="badge badge-success"><i class="fas fa-arrow-down"></i> Receipt</span></td>
-                        <td style="font-family: monospace; font-weight: 600;">REC-${new Date().getFullYear()}-${String(r.receipt_id).padStart(3, '0')}</td>
-                        <td><strong>${esc(item ? item.name : 'Item #' + r.item_id)}</strong></td>
-                        <td style="font-weight: 700; color: #10b981;">+${esc(r.quantity)} units</td>
-                        <td style="font-size: 12px; color: #64748b;">${esc(r.receipt_date)}</td>
-                        <td>${esc(r.received_from || sup?.supplier_name || 'Central Storeroom')}</td>
-                        <td><span class="badge badge-secondary">Stock Receipt</span></td>
-                    </tr>
-                `);
-            });
-            issues.forEach(iss => {
-                const item = inv.find(i => Number(i.item_id) === Number(iss.item_id));
-                rows.push(`
-                    <tr>
-                        <td><span class="badge badge-danger"><i class="fas fa-arrow-up"></i> Issue</span></td>
-                        <td style="font-family: monospace; font-weight: 600;">ISS-${new Date().getFullYear()}-${String(iss.issue_id).padStart(3, '0')}</td>
-                        <td><strong>${esc(item ? item.name : 'Item #' + iss.item_id)}</strong></td>
-                        <td style="font-weight: 700; color: #ef4444;">-${esc(iss.quantity)} units</td>
-                        <td style="font-size: 12px; color: #64748b;">${esc(iss.issue_date)}</td>
-                        <td>${esc(iss.purpose || 'Residential Ward')}</td>
-                        <td><span class="badge badge-info" style="font-family: monospace;">${esc(iss.request_item_id ? 'REQ-' + iss.request_item_id : 'Direct Issue')}</span></td>
-                    </tr>
-                `);
-            });
-            movementsTbody.innerHTML = rows.join('');
+        if (movementsTbody) {
+            if (receipts.length === 0 && issues.length === 0) {
+                movementsTbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 28px; color: #64748b;">No stock receipts or issues recorded yet.</td></tr>';
+            } else {
+                const rows = [];
+                receipts.forEach(r => {
+                    const item = inv.find(i => Number(i.item_id) === Number(r.item_id));
+                    const sup = suppliers.find(s => Number(s.supplier_id) === Number(r.supplier_id));
+                    rows.push(`
+                        <tr>
+                            <td><span class="badge badge-success"><i class="fas fa-arrow-down"></i> Receipt</span></td>
+                            <td style="font-family: monospace; font-weight: 600;">REC-${new Date().getFullYear()}-${String(r.receipt_id).padStart(3, '0')}</td>
+                            <td><strong>${esc(item ? item.name : 'Item #' + r.item_id)}</strong></td>
+                            <td style="font-weight: 700; color: #10b981;">+${esc(r.quantity)} units</td>
+                            <td style="font-size: 12px; color: #64748b;">${esc(r.receipt_date)}</td>
+                            <td>${esc(r.received_from || sup?.supplier_name || 'Central Storeroom')}</td>
+                            <td><span class="badge badge-secondary">Stock Receipt</span></td>
+                        </tr>
+                    `);
+                });
+                issues.forEach(iss => {
+                    const item = inv.find(i => Number(i.item_id) === Number(iss.item_id));
+                    rows.push(`
+                        <tr>
+                            <td><span class="badge badge-danger"><i class="fas fa-arrow-up"></i> Issue</span></td>
+                            <td style="font-family: monospace; font-weight: 600;">ISS-${new Date().getFullYear()}-${String(iss.issue_id).padStart(3, '0')}</td>
+                            <td><strong>${esc(item ? item.name : 'Item #' + iss.item_id)}</strong></td>
+                            <td style="font-weight: 700; color: #ef4444;">-${esc(iss.quantity)} units</td>
+                            <td style="font-size: 12px; color: #64748b;">${esc(iss.issue_date)}</td>
+                            <td>${esc(iss.purpose || 'Residential Ward')}</td>
+                            <td><span class="badge badge-info" style="font-family: monospace;">${esc(iss.request_item_id ? 'REQ-' + iss.request_item_id : 'Direct Issue')}</span></td>
+                        </tr>
+                    `);
+                });
+                movementsTbody.innerHTML = rows.join('');
+            }
+        }
+
+        // Tab 3: Welfare Request Associations on /inventory
+        if (welfareLinkGrid) {
+            if (linkedIssues.length === 0) {
+                welfareLinkGrid.innerHTML = '<div class="portal-card" style="padding: 24px; color: #64748b; text-align: center;">No welfare request stock distributions recorded yet.</div>';
+            } else {
+                welfareLinkGrid.innerHTML = linkedIssues.map(iss => {
+                    const item = inv.find(i => Number(i.item_id) === Number(iss.item_id));
+                    const parsed = parseIssuePurpose(iss.purpose);
+                    return `
+                        <div class="portal-card" style="padding: 22px;">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+                                <span class="badge badge-info" style="font-family: monospace; font-size: 12px;">Linked: REQ-${esc(iss.request_item_id)}</span>
+                                <span style="font-size: 11px; font-family: monospace; color: #64748b;">ISS-${new Date().getFullYear()}-${String(iss.issue_id).padStart(3, '0')}</span>
+                            </div>
+                            <h4 style="font-size: 15px; font-weight: 800; color: var(--dark); margin-bottom: 4px;">${esc(iss.quantity)}x ${esc(item ? item.name : 'Item #' + iss.item_id)}</h4>
+                            <p style="font-size: 12px; color: var(--dark-muted); margin-bottom: 14px;">${esc(parsed.reason)}</p>
+                            <div style="background: #f8fafc; padding: 12px; border-radius: 6px; font-size: 12px;">
+                                <div><span style="color: #64748b;">Recipient:</span> <strong>${esc(parsed.childName)}</strong></div>
+                                <div><span style="color: #64748b;">Issue Date:</span> ${esc(iss.issue_date || today())}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
         }
 
         // Tab 4: Suppliers & Categories on /inventory
-        if (suppliersGrid && suppliers.length > 0) {
-            suppliersGrid.innerHTML = suppliers.map(s => `
-                <div class="portal-card" style="padding: 22px;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                        <h4 style="font-size: 15px; font-weight: 800;">${esc(s.supplier_name)}</h4>
-                        <span class="badge badge-success">Verified</span>
+        if (suppliersGrid) {
+            if (suppliers.length === 0) {
+                suppliersGrid.innerHTML = '<div class="portal-card" style="padding: 24px; color: #64748b; text-align: center;">No suppliers registered yet.</div>';
+            } else {
+                suppliersGrid.innerHTML = suppliers.map(s => `
+                    <div class="portal-card" style="padding: 22px;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <h4 style="font-size: 15px; font-weight: 800;">${esc(s.supplier_name)}</h4>
+                            <span class="badge badge-success">Verified</span>
+                        </div>
+                        <span class="badge badge-secondary" style="margin-top: 6px;">Supplier #${esc(s.supplier_id)}</span>
+                        <div style="font-size: 12px; color: #64748b; margin-top: 14px; display: flex; flex-direction: column; gap: 4px;">
+                            <div>Phone: <strong>${esc(s.contact_number || 'Not recorded')}</strong></div>
+                            <div style="color: #10b981; font-weight: 700; margin-top: 4px;">Verified Supplier</div>
+                        </div>
                     </div>
-                    <span class="badge badge-secondary" style="margin-top: 6px;">Supplier #${esc(s.supplier_id)}</span>
-                    <div style="font-size: 12px; color: #64748b; margin-top: 14px; display: flex; flex-direction: column; gap: 4px;">
-                        <div>Phone: <strong>${esc(s.contact_number || 'Not recorded')}</strong></div>
-                        <div style="color: #10b981; font-weight: 700; margin-top: 4px;">Verified Supplier</div>
-                    </div>
-                </div>
-            `).join('');
+                `).join('');
+            }
         }
     }
 
@@ -588,10 +628,13 @@
                         received_from: `Approved Request ${request.id}`
                     });
                     if (window.HopeHavenSqlsrvWelfare && request.dbId) {
-                        window.HopeHavenSqlsrvWelfare.save('receive', {
-                            request_id: Number(request.dbId),
-                            received_by: 'staff01'
-                        }).catch(() => {});
+                        try {
+                            await window.HopeHavenSqlsrvWelfare.save('receive', {
+                                request_id: Number(request.dbId),
+                                received_by: 'staff01'
+                            });
+                            await window.HopeHavenSqlsrvWelfare.refresh();
+                        } catch (_) {}
                     }
                     window.renderAllStaffInventory?.();
                     notify(`Received ${request.qty} × ${request.item} and updated inventory.`, true);

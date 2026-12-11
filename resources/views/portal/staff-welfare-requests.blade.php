@@ -10,6 +10,9 @@
 @endpush
 
 @section('content')
+@php
+    $staffAccount = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'staff');
+@endphp
 
 <!-- Staff Hero Header -->
 <div class="staff-welfare-hero">
@@ -38,10 +41,10 @@
         <i class="fas fa-shield-alt" style="font-size: 18px; color: #2563eb;"></i>
         <div>
             <strong>Approval Flow:</strong>
-            1. Staff submits request &rarr; 2. <strong style="color: #2f6145;">Director (Sister Sarah)</strong> approves to forward to Admin or rejects &rarr; 3. <strong style="color: #059669;">Admin (Sister Grace)</strong> makes the final decision &rarr; 4. Decision displays here for Staff and Director.
+            1. Staff submits request &rarr; 2. <strong style="color: #2f6145;">Director Authorizer</strong> approves to forward to Admin or rejects &rarr; 3. <strong style="color: #059669;">Admin Authorizer</strong> makes the final decision &rarr; 4. Decision displays here for Staff and Director.
         </div>
     </div>
-    <span class="badge badge-info" style="font-size: 11px;">Viewing as Nurse Mary</span>
+    <span class="badge badge-info" style="font-size: 11px;">Viewing as {{ $staffAccount['full_name'] }}</span>
 </div>
 
 <!-- Metric KPI Cards -->
@@ -65,7 +68,7 @@
             </div>
         </div>
         <div class="metric-val" style="color: #d97706;" id="kpi_staff_pending_director">0 Pending</div>
-        <div class="metric-sub">Awaiting Sister Sarah's review</div>
+        <div class="metric-sub">Awaiting Director review</div>
     </div>
 
     <div class="metric-card">
@@ -139,7 +142,9 @@
 
 <!-- Staff Requests Cards Container -->
 <div id="staff_requests_container" class="support-cards-grid" aria-label="Staff support requests">
-    <!-- Populated dynamically by JavaScript -->
+    <div class="portal-card" style="grid-column: 1 / -1;">
+        <x-loading-indicator label="Loading welfare requests…" />
+    </div>
 </div>
 
 <!-- ==========================================================================
@@ -159,7 +164,7 @@
             <div class="form-group">
                 <label class="form-label" for="req_child_select">Beneficiary Child &amp; Orphanage *</label>
                 <select id="req_child_select" class="form-control" required>
-                    <option value="Maya Cruz|CH-2024-001|Rumah Anak Yatim Kasih">Maya Cruz (Rumah Anak Yatim Kasih)</option>
+                    <option value="">Loading enrolled children…</option>
                 </select>
             </div>
 
@@ -202,15 +207,15 @@
 
                 <div id="requisition_items_container">
                     <div class="req-line-item-row" style="display: grid; grid-template-columns: 3fr 1fr auto; gap: 8px; margin-bottom: 8px;">
-                        <input type="text" class="form-control line-item-name" placeholder="Item description (e.g. Optometry prescription frame)" value="Pediatric Anti-Reflective Frame" required>
-                        <input type="number" step="0.5" class="form-control line-item-cost" placeholder="Cost (RM)" value="65.00" oninput="calculateRequisitionTotal()" required>
+                        <input type="text" class="form-control line-item-name" placeholder="Item description (e.g. Optometry prescription frame)" value="" required>
+                        <input type="number" step="0.5" class="form-control line-item-cost" placeholder="Cost (RM) e.g. 65.00" value="" oninput="calculateRequisitionTotal()" required>
                         <button type="button" style="background: none; border: none; color: #ef4444; font-size: 18px; cursor: pointer;" onclick="$(this).closest('.req-line-item-row').remove(); calculateRequisitionTotal();">&times;</button>
                     </div>
                 </div>
 
                 <div style="display: flex; justify-content: space-between; align-items: center; background: #eff6ff; padding: 10px 14px; border-radius: 8px; border: 1px solid #bfdbfe; margin-top: 10px;">
                     <span style="font-size: 12px; font-weight: 700; color: #1e40af;">Total Estimated Request Budget:</span>
-                    <strong id="req_total_cost_preview" style="font-size: 16px; color: #2563eb;">RM 65.00</strong>
+                    <strong id="req_total_cost_preview" style="font-size: 16px; color: #2563eb;">RM 0.00</strong>
                 </div>
             </div>
 
@@ -255,7 +260,7 @@
         const html = `
             <div class="req-line-item-row" style="display: grid; grid-template-columns: 3fr 1fr auto; gap: 8px; margin-bottom: 8px;">
                 <input type="text" class="form-control line-item-name" placeholder="Item description" required>
-                <input type="number" step="0.5" class="form-control line-item-cost" placeholder="Cost (RM)" value="30.00" oninput="calculateRequisitionTotal()" required>
+                <input type="number" step="0.5" class="form-control line-item-cost" placeholder="Cost (RM)" value="" oninput="calculateRequisitionTotal()" required>
                 <button type="button" style="background: none; border: none; color: #ef4444; font-size: 18px; cursor: pointer;" onclick="$(this).closest('.req-line-item-row').remove(); calculateRequisitionTotal();">&times;</button>
             </div>
         `;
@@ -274,6 +279,13 @@
 
     function renderStaffRequests() {
         if (!window.HopeHavenWelfareStore) return;
+        if (window.HopeHavenSqlsrvWelfare && !window.HopeHavenSqlsrvWelfare.loaded) {
+            const container = document.getElementById('staff_requests_container');
+            if (container) {
+                container.innerHTML = `<div class="portal-card" style="grid-column: 1 / -1;">${window.HopeHavenLoader ? window.HopeHavenLoader.inlineHtml('Loading welfare requests…') : '<div style="padding:32px;text-align:center;color:#64748b;">Loading welfare requests…</div>'}</div>`;
+            }
+            return;
+        }
 
         const all = window.HopeHavenWelfareStore.getAll();
         const search = ($('#staff_req_search').val() || '').toLowerCase().trim();
@@ -332,6 +344,8 @@
                     statusBadge = `<span class="req-status-pill status-pending-admin"><i class="fas fa-hourglass-half" aria-hidden="true"></i> Pending Director Review</span>`;
                 } else if (r.status === 'Pending Admin Approval') {
                     statusBadge = `<span class="req-status-pill status-forwarded-admin"><i class="fas fa-paper-plane" aria-hidden="true"></i> Sent to Admin</span>`;
+                } else if (r.status === 'Approved by Director') {
+                    statusBadge = `<span class="req-status-pill status-approved-admin"><i class="fas fa-check-circle" aria-hidden="true"></i> Approved by Director</span>`;
                 } else if (r.status === 'Approved') {
                     statusBadge = `<span class="req-status-pill status-approved-admin"><i class="fas fa-check-circle" aria-hidden="true"></i> Approved by Admin</span>`;
                 } else if (r.status === 'Rejected by Director') {
@@ -401,12 +415,7 @@
                 opts += `<option value="${escapeHtml(c.name)}|${escapeHtml(code)}|${escapeHtml(dorm)}">${escapeHtml(c.name)} (${escapeHtml(code)} · ${escapeHtml(dorm)})</option>`;
             });
         } else {
-            opts = `
-                <option value="Maya Cruz|CH-2024-001|Rumah Anak Yatim Kasih">Maya Cruz (CH-2024-001 · Rumah Anak Yatim Kasih)</option>
-                <option value="Ahmad Razak|CH-2023-014|Rumah Kebajikan Harapan">Ahmad Razak (CH-2023-014 · Rumah Kebajikan Harapan)</option>
-                <option value="Elijah Liam Ramos|CH-2022-008|Rumah Kebajikan Harapan">Elijah Liam Ramos (CH-2022-008 · Rumah Kebajikan Harapan)</option>
-                <option value="Hannah Grace Morales|CH-2025-032|Rumah Anak Yatim Kasih">Hannah Grace Morales (CH-2025-032 · Rumah Anak Yatim Kasih)</option>
-            `;
+            opts = `<option value="">No enrolled children found</option>`;
         }
         $('#req_child_select').html(opts);
     }
@@ -414,10 +423,15 @@
     function handleStaffSubmitRequestForm(e) {
         e.preventDefault();
 
-        const childParts = ($('#req_child_select').val() || 'Maya Cruz|CH-2024-001|St. Clare Cottage').split('|');
+        const rawChild = $('#req_child_select').val();
+        if (!rawChild) {
+            showPortalToast('Enroll or select a child beneficiary before submitting a support request.', false);
+            return;
+        }
+        const childParts = String(rawChild).split('|');
         const childName = childParts[0];
         const childId = childParts[1] || 'CH-General';
-        const dorm = childParts[2] || 'St. Clare Cottage';
+        const dorm = childParts[2] || 'Orphanage Home';
 
         const title = $('#req_title_input').val().trim();
         const category = $('#req_cat_input').val();
@@ -450,7 +464,7 @@
             cost: totalCost,
             lineItems: lineItems,
             justification: justification,
-            requestedBy: 'Nurse Mary (Active Caregiver)'
+            requestedBy: {!! json_encode($staffAccount['full_name'] . ' (' . $staffAccount['role_label'] . ')', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}
         });
 
         closeStaffWelfareModal('modal_staff_create_request');

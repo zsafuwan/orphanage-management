@@ -13,6 +13,15 @@
             && (item.id === request.itemId || item.name.toLowerCase().trim() === String(request.item || '').toLowerCase().trim()));
     }
     function render() {
+        if (window.HopeHavenPgsqlInventory && !window.HopeHavenPgsqlInventory.loaded) {
+            const reqLoader = window.HopeHavenLoader ? window.HopeHavenLoader.inlineHtml('Loading staff supply requests…') : '<div style="padding:32px;text-align:center;color:#64748b;">Loading staff supply requests…</div>';
+            const stockLoader = window.HopeHavenLoader ? window.HopeHavenLoader.inlineHtml('Loading current stock…') : '<div style="padding:32px;text-align:center;color:#64748b;">Loading current stock…</div>';
+            const reqTbody = document.getElementById('director_requests_tbody');
+            const stockTbody = document.getElementById('director_stock_tbody');
+            if (reqTbody) reqTbody.innerHTML = `<tr><td colspan="6">${reqLoader}</td></tr>`;
+            if (stockTbody) stockTbody.innerHTML = `<tr><td colspan="6">${stockLoader}</td></tr>`;
+            return;
+        }
         const requests = store().getRequisitions();
         const items = store().getItems();
         setText('stat_pending_count', requests.filter(r => r.status === 'Pending').length);
@@ -125,6 +134,7 @@
             else openDirectorRejectModal(action.dataset.requestId);
         });
         render();
+        document.addEventListener('pgsql-inventory-loaded', render);
         window.HopeHavenSync.subscribe([store().keys.items, store().keys.requests], () => window.HopeHavenSync.refreshView(render));
         const requested = new URLSearchParams(window.location.search).get('request');
         if (requested && store().getRequisitions().some(r => r.id === requested && r.status === 'Pending')) openDirectorSignModal(requested);

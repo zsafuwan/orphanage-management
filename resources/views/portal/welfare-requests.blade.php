@@ -32,6 +32,46 @@
     </div>
 </div>
 
+@if(session('welfare_payment_status'))
+    @php
+        $wpStatus = (array) session('welfare_payment_status');
+        $wpPaid = ! empty($wpStatus['paid']);
+    @endphp
+    <div id="welfare_payment_status_banner" style="background: {{ $wpPaid ? '#f0fdf4' : '#fef2f2' }}; border: 1px solid {{ $wpPaid ? '#bbf7d0' : '#fecaca' }}; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; color: {{ $wpPaid ? '#166534' : '#991b1b' }};">
+        <div style="display: flex; gap: 12px; align-items: flex-start;">
+            <i class="fas {{ $wpPaid ? 'fa-check-circle' : 'fa-exclamation-circle' }}" style="font-size: 20px; margin-top: 2px;"></i>
+            <div>
+                <div style="font-weight: 800; font-size: 14px; margin-bottom: 4px;">
+                    {{ $wpPaid ? 'Billplz Payment Confirmed & Welfare Request Approved' : 'Billplz Payment Not Completed' }}
+                </div>
+                @if($wpPaid)
+                    <div style="font-size: 13px; line-height: 1.5;">
+                        <strong>{{ $wpStatus['ticket_id'] ?? ('WR #' . ($wpStatus['request_id'] ?? '')) }}</strong>
+                        @if(! empty($wpStatus['title']))
+                            &bull; {{ $wpStatus['title'] }}
+                        @endif
+                        &bull; Amount Paid: <strong>RM {{ number_format((float) ($wpStatus['amount_rm'] ?? 0), 2) }}</strong>
+                        @if(! empty($wpStatus['receipt_ref']))
+                            &bull; Receipt Ref: <code>{{ $wpStatus['receipt_ref'] }}</code>
+                        @endif
+                        @if(! empty($wpStatus['bill_id']))
+                            &bull; Bill ID: <code>{{ $wpStatus['bill_id'] }}</code>
+                        @endif
+                    </div>
+                @else
+                    <div style="font-size: 13px; line-height: 1.5;">
+                        {{ $wpStatus['error'] ?? 'The Billplz payment was cancelled or left unpaid. The welfare request remains pending Admin approval.' }}
+                        @if(! empty($wpStatus['ticket_id']))
+                            (<strong>{{ $wpStatus['ticket_id'] }}</strong>)
+                        @endif
+                    </div>
+                @endif
+            </div>
+        </div>
+        <button type="button" onclick="document.getElementById('welfare_payment_status_banner').remove()" aria-label="Dismiss payment notice" style="background: transparent; border: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 6px;">&times;</button>
+    </div>
+@endif
+
 
 <!-- Metric KPI Cards -->
 <div class="metrics-grid" style="margin-bottom: 24px;">
@@ -125,7 +165,9 @@
 
 <!-- Admin Requests List Container -->
 <div id="admin_requests_container">
-    <!-- Populated dynamically by JavaScript -->
+    <div class="portal-card">
+        <x-loading-indicator label="Loading welfare requests…" />
+    </div>
 </div>
 
 <!-- ==========================================================================
@@ -163,7 +205,7 @@
 
             <div class="form-group">
                 <label class="form-label">Authorizing Admin</label>
-                <input type="text" id="approve_admin_name" class="form-control" value="Sister Grace (Orphanage Admin)" readonly style="background: #f1f5f9; font-weight: 700;">
+                <input type="text" id="approve_admin_name" class="form-control" value="{{ ($portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin'))['full_name'] }} ({{ ($portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin'))['role_label'] }})" readonly style="background: #f1f5f9; font-weight: 700;">
             </div>
 
             <div class="form-group">
@@ -204,7 +246,7 @@
 
             <div class="form-group">
                 <label class="form-label">Reviewing Admin</label>
-                <input type="text" id="reject_admin_name" class="form-control" value="Sister Grace (Orphanage Admin)" readonly style="background: #f1f5f9; font-weight: 700;">
+                <input type="text" id="reject_admin_name" class="form-control" value="{{ ($portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin'))['full_name'] }} ({{ ($portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin'))['role_label'] }})" readonly style="background: #f1f5f9; font-weight: 700;">
             </div>
 
             <div class="modal-footer">
@@ -240,6 +282,13 @@
 
     function renderAdminRequests() {
         if (!window.HopeHavenWelfareStore) return;
+        if (window.HopeHavenSqlsrvWelfare && !window.HopeHavenSqlsrvWelfare.loaded) {
+            const container = document.getElementById('admin_requests_container');
+            if (container) {
+                container.innerHTML = `<div class="portal-card">${window.HopeHavenLoader ? window.HopeHavenLoader.inlineHtml('Loading welfare requests…') : '<div style="padding:32px;text-align:center;color:#64748b;">Loading welfare requests…</div>'}</div>`;
+            }
+            return;
+        }
 
         // Admin only receives requests after Director approval (Pending Admin Approval, Approved, Rejected by Admin)
         const all = window.HopeHavenWelfareStore.getAll()
@@ -300,10 +349,10 @@
                     borderHighlight = 'border-left: 4px solid #f59e0b;';
                     actionControls = `
                         <div style="display: flex; gap: 8px;">
-                            <button class="btn-primary btn-sm" style="background: #10b981; border-color: #10b981;" onclick="openApproveModal('${escapeHtml(r.id)}')">
+                            <button type="button" class="btn-primary btn-sm" style="background: #10b981; border-color: #10b981;" onclick="initiateWelfarePayment('${escapeHtml(r.id)}', this)">
                                 <i class="fas fa-check"></i> Approve Request
                             </button>
-                            <button class="btn-outline btn-sm" style="color: #ef4444; border-color: #ef4444;" onclick="openRejectModal('${escapeHtml(r.id)}')">
+                            <button type="button" class="btn-outline btn-sm" style="color: #ef4444; border-color: #ef4444;" onclick="openRejectModal('${escapeHtml(r.id)}')">
                                 <i class="fas fa-times"></i> Reject
                             </button>
                         </div>
@@ -432,34 +481,121 @@
         openAdminModal('modal_admin_reject');
     }
 
+    function defaultFundingSourceForCategory(category) {
+        if (category === 'Medical / Surgical') return 'Orphanage Emergency Healthcare Fund';
+        if (category === 'Education & Tuition') return 'Hope Memorial Education Scholarship Fund';
+        return 'General Orphanage Welfare Allocation';
+    }
+
+    function resolveNumericRequestId(ticket) {
+        if (!ticket) return null;
+        if (ticket.dbId) return Number(ticket.dbId);
+        const m = String(ticket.id || '').match(/(?:WR|REQ)-(?:\d{4}-)?0*(\d+)$/i);
+        if (m) return Number(m[1]);
+        if (/^\d+$/.test(String(ticket.id || ''))) return Number(ticket.id);
+        return null;
+    }
+
+    window.initiateWelfarePayment = async function(ticketId, triggerBtn, options = {}) {
+        const ticket = window.HopeHavenWelfareStore && window.HopeHavenWelfareStore.getById(ticketId);
+        if (!ticket) {
+            showPortalToast('Welfare request record could not be found.', false, 'Payment Gateway Error', 'Billplz');
+            return;
+        }
+        if (ticket.status !== 'Pending Admin Approval') {
+            showPortalToast('Director approval is required before Admin can approve and pay this request.', false, 'Approval Blocked', 'Billplz');
+            return;
+        }
+
+        const dbReqId = resolveNumericRequestId(ticket);
+        if (!dbReqId) {
+            showPortalToast('Invalid welfare request database ID.', false, 'Payment Gateway Error', 'Billplz');
+            return;
+        }
+
+        const amount = parseFloat(ticket.cost) || 0;
+        if (amount < 1) {
+            showPortalToast('Minimum online payment amount is RM 1.00.', false, 'Invalid Amount', 'Billplz');
+            return;
+        }
+
+        const fundingSource = options.fundingSource || defaultFundingSourceForCategory(ticket.category);
+        const adminName = options.adminName || (document.getElementById('approve_admin_name')?.value || 'Orphanage Admin');
+        const remarks = options.remarks || 'Approved by Admin and paid via Billplz payment gateway.';
+
+        let origHtml = null;
+        if (triggerBtn) {
+            origHtml = triggerBtn.innerHTML;
+            triggerBtn.disabled = true;
+            triggerBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Redirecting to Billplz...';
+        }
+        if (window.HopeHavenLoader && typeof window.HopeHavenLoader.show === 'function') {
+            window.HopeHavenLoader.show();
+        }
+
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            const response = await fetch('{{ route('billplz.welfare.create') }}', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {})
+                },
+                body: JSON.stringify({
+                    request_id: dbReqId,
+                    ticket_id: ticket.id,
+                    amount: amount,
+                    title: ticket.title,
+                    beneficiary_name: ticket.beneficiaryName,
+                    approved_by: adminName,
+                    funding_source: fundingSource,
+                    remarks: remarks
+                })
+            });
+
+            const res = await response.json().catch(() => ({}));
+            if (!response.ok || !res.bill_url) {
+                const errMsg = response.status === 422
+                    ? (res.message || Object.values(res.errors || {}).flat().join(' ') || 'Unable to create Billplz payment bill.')
+                    : (res.message || 'Unable to connect to Billplz payment gateway.');
+                throw new Error(errMsg);
+            }
+
+            window.location.href = res.bill_url;
+        } catch (err) {
+            if (triggerBtn) {
+                triggerBtn.disabled = false;
+                if (origHtml !== null) triggerBtn.innerHTML = origHtml;
+            }
+            if (window.HopeHavenLoader && typeof window.HopeHavenLoader.hide === 'function') {
+                window.HopeHavenLoader.hide();
+            }
+            showPortalToast(err.message || 'Unable to redirect to Billplz payment gateway.', false, 'Payment Gateway Error', 'Billplz');
+        }
+    };
+
     function handleAdminApproveSubmit(e) {
         e.preventDefault();
         const ticketId = $('#approve_ticket_id').val();
         const fundSource = $('#approve_fund_source').val();
         const remarks = $('#approve_remarks').val().trim();
         const adminName = $('#approve_admin_name').val();
+        const submitBtn = e.target && e.target.querySelector ? e.target.querySelector('[type="submit"]') : null;
 
-        const updated = window.HopeHavenWelfareStore.approveRequest(ticketId, adminName, fundSource, remarks);
-        if (!updated) {
-            showPortalToast('Director approval is required before Admin can approve this request.', false);
-            return;
-        }
-        closeAdminModal('modal_admin_approve');
-        renderAdminRequests();
-
-        showPortalToast(
-            `Welfare Request #${ticketId} approved. Result published to Director and Staff.`,
-            true,
-            'Request Approved',
-            'Admin Approval'
-        );
+        window.initiateWelfarePayment(ticketId, submitBtn, {
+            adminName: adminName,
+            fundingSource: fundSource,
+            remarks: remarks
+        });
     }
 
     function handleAdminRejectSubmit(e) {
         e.preventDefault();
         const ticketId = $('#reject_ticket_id').val();
         const reason = $('#reject_reason').val().trim();
-        const adminName = $('#reject_admin_name').val() || 'Sister Grace (Orphanage Admin)';
+        const adminName = $('#reject_admin_name').val() || 'Orphanage Admin';
 
         const updated = window.HopeHavenWelfareStore.rejectRequest(ticketId, adminName, reason);
         if (!updated) {
@@ -489,6 +625,28 @@
 
     $(document).ready(function() {
         renderAdminRequests();
+
+        @if(session('welfare_payment_status'))
+            @php $wpReady = (array) session('welfare_payment_status'); @endphp
+            @if(! empty($wpReady['paid']))
+                if (window.HopeHavenSync && typeof window.HopeHavenSync.write === 'function') {
+                    window.HopeHavenSync.write('hopehaven_sqlsrv_welfare_sync_ts', String(Date.now()));
+                }
+                filterAdminRequestsByTab('Approved', $('.tab-btn[data-filter="Approved"]'));
+                if (typeof showPortalToast === 'function') {
+                    showPortalToast(
+                        @json(($wpReady['ticket_id'] ?? 'Welfare Request') . ' paid via Billplz (RM ' . number_format((float) ($wpReady['amount_rm'] ?? 0), 2) . ') and approved.'),
+                        true,
+                        'Payment Confirmed',
+                        'Billplz Gateway'
+                    );
+                }
+            @elseif(! empty($wpReady['error']))
+                if (typeof showPortalToast === 'function') {
+                    showPortalToast(@json($wpReady['error']), false, 'Payment Not Completed', 'Billplz Gateway');
+                }
+            @endif
+        @endif
 
         window.HopeHavenSync.subscribe('hopehaven_welfare_requests_v2', function() {
             window.HopeHavenSync.refreshView(renderAdminRequests);

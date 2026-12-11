@@ -10,25 +10,29 @@
 
 @section('content')
 
+@php
+    $adminAuthorizer = $portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin');
+    $authorizerTag = $adminAuthorizer['full_name'].' ('.$adminAuthorizer['staff_code'].')';
+@endphp
 <!-- Restricted Administrative Context Hero -->
 <section class="admin-provision-hero">
     <div>
         <div class="hero-main-title">
             <i class="fas fa-user-shield"></i>
-            <span>Admin Accounts & Permissions</span>
+            <span>Admin Accounts &amp; Permissions</span>
         </div>
         <p class="hero-desc">
             <strong>Account Registration Rules:</strong> To protect children and their information, public sign-up is disabled. An existing admin must review and approve each new admin account.
         </p>
     </div>
     <div class="hero-auth-badge">
-        <div class="hero-auth-avatar">SG</div>
+        <div class="hero-auth-avatar">{{ $adminAuthorizer['initials'] }}</div>
         <div class="hero-auth-meta">
             <div class="meta-label">
                 <i class="fas fa-lock"></i> Approving Admin
             </div>
-            <div class="meta-name">Sister Grace</div>
-            <div class="meta-id">ID: ADM-2026-001 · Super Admin</div>
+            <div class="meta-name">{{ $adminAuthorizer['full_name'] }}</div>
+            <div class="meta-id">ID: {{ $adminAuthorizer['staff_code'] }} · {{ $adminAuthorizer['role_label'] }}</div>
         </div>
     </div>
 </section>
@@ -41,7 +45,7 @@
         </div>
         <div class="prov-metric-info">
             <div class="m-label">Active Administrators</div>
-            <div class="m-val" id="stat_total_admins">4 Admins</div>
+            <div class="m-val" id="stat_total_admins">0 Admins</div>
         </div>
     </div>
     <div class="prov-metric-card">
@@ -50,7 +54,7 @@
         </div>
         <div class="prov-metric-info">
             <div class="m-label">Next Available AdminID</div>
-            <div class="m-val" style="font-family: 'JetBrains Mono', monospace; font-size: 17px;" id="stat_next_id">ADM-2026-005</div>
+            <div class="m-val" style="font-family: 'JetBrains Mono', monospace; font-size: 17px;" id="stat_next_id">ADM-{{ now()->year }}-001</div>
         </div>
     </div>
     <div class="prov-metric-card">
@@ -133,10 +137,10 @@
                                     id="admin_id" 
                                     name="admin_id" 
                                     class="form-control font-mono" 
-                                    value="ADM-2026-005" 
+                                    value="ADM-{{ now()->year }}-001" 
                                     placeholder="ADM-YYYY-XXX" 
                                     pattern="ADM-[0-9]{4}-[0-9]{3,4}"
-                                    title="Format must be ADM-YYYY-XXX (e.g. ADM-2026-005)"
+                                    title="Format must be ADM-YYYY-XXX (e.g. ADM-2026-001)"
                                     required
                                 >
                             </div>
@@ -301,8 +305,8 @@
             </div>
             <div class="seal-title">Verified Authorizer Clearance</div>
             <div class="seal-sub">
-                Current Active Session: <strong>Sister Grace</strong><br>
-                Clearance: Level 4 Super Administrator (Charter #HH-SANCT-01)
+                Current Active Session: <strong>{{ $adminAuthorizer['full_name'] }}</strong><br>
+                Clearance: {{ $adminAuthorizer['role_label'] }} ({{ $adminAuthorizer['staff_code'] }})
             </div>
             <div class="seal-timestamp">
                 <i class="fas fa-clock"></i> Session Timestamp: {{ now()->format('Y-m-d H:i') }} UTC+8
@@ -318,10 +322,10 @@
             <h3 class="directory-toolbar-title">
                 <i class="fas fa-users-cog" style="color: var(--primary);"></i>
                 Active Orphanage Admins
-                <span class="badge-count" id="admin_count_badge">4 Registered</span>
+                <span class="badge-count" id="admin_count_badge">0 Registered</span>
             </h3>
             <p style="font-size: 12.5px; color: var(--dark-muted); margin-top: 3px;">
-                Directory of staff & Volunteers authorized with administrative clearance across the system.
+                Directory of staff &amp; Volunteers authorized with administrative clearance across the system.
             </p>
         </div>
 
@@ -346,151 +350,15 @@
                     <th>Admin ID</th>
                     <th>Administrator</th>
                     <th>Official Email</th>
-                    <th>Role & Scope</th>
+                    <th>Role &amp; Scope</th>
                     <th>Authorizing Admin</th>
                     <th>Status</th>
                     <th class="action-column" style="text-align: right;">Action</th>
                 </tr>
             </thead>
             <tbody id="admins_tbody">
-                <!-- Row 1: Sister Grace (Super Admin) -->
-                <tr data-admin-id="ADM-2026-001" data-name="Sister Grace" data-email="grace@hopehaven.org">
-                    <td>
-                        <span class="badge-admin-id">
-                            <i class="fas fa-id-badge"></i> ADM-2026-001
-                        </span>
-                    </td>
-                    <td>
-                        <div class="admin-profile-cell">
-                            <div class="admin-avatar" style="background: #374d36;">SG</div>
-                            <div>
-                                <div class="admin-cell-name">Sister Grace</div>
-                                <div class="admin-cell-email">Founding Matron</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td><code>grace@hopehaven.org</code></td>
-                    <td>
-                        <span class="badge-role super">
-                            <i class="fas fa-crown"></i> Super Administrator
-                        </span>
-                    </td>
-                    <td><span style="color: #64748b; font-size: 12px;">Board of Trustees</span></td>
-                    <td>
-                        <span class="status-indicator active">
-                            <span class="status-dot"></span> Active
-                        </span>
-                    </td>
-                    <td style="text-align: right;">
-                        <button class="table-action-btn" onclick="viewCredentialsModal('ADM-2026-001', 'Sister Grace', 'grace@hopehaven.org', 'Super Administrator', 'Board of Trustees')">
-                            <i class="fas fa-file-invoice"></i> Voucher
-                        </button>
-                    </td>
-                </tr>
-
-                <!-- Row 2: David Kim (IT & Security) -->
-                <tr data-admin-id="ADM-2026-002" data-name="David Kim" data-email="david.kim@hopehaven.org">
-                    <td>
-                        <span class="badge-admin-id">
-                            <i class="fas fa-id-badge"></i> ADM-2026-002
-                        </span>
-                    </td>
-                    <td>
-                        <div class="admin-profile-cell">
-                            <div class="admin-avatar" style="background: #3f4e63;">DK</div>
-                            <div>
-                                <div class="admin-cell-name">David Kim</div>
-                                <div class="admin-cell-email">Infrastructure Lead</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td><code>david.kim@hopehaven.org</code></td>
-                    <td>
-                        <span class="badge-role it">
-                            <i class="fas fa-shield-alt"></i> Systems & Security
-                        </span>
-                    </td>
-                    <td><span style="color: #334155; font-size: 12px; font-weight: 500;">Sister Grace (ADM-001)</span></td>
-                    <td>
-                        <span class="status-indicator active">
-                            <span class="status-dot"></span> Active
-                        </span>
-                    </td>
-                    <td style="text-align: right;">
-                        <button class="table-action-btn" onclick="viewCredentialsModal('ADM-2026-002', 'David Kim', 'david.kim@hopehaven.org', 'Systems & Security Administrator', 'Sister Grace (ADM-001)')">
-                            <i class="fas fa-file-invoice"></i> Voucher
-                        </button>
-                    </td>
-                </tr>
-
-                <!-- Row 3: Sarah Jenkins (Welfare Operations) -->
-                <tr data-admin-id="ADM-2026-003" data-name="Sarah Jenkins" data-email="s.jenkins@hopehaven.org">
-                    <td>
-                        <span class="badge-admin-id">
-                            <i class="fas fa-id-badge"></i> ADM-2026-003
-                        </span>
-                    </td>
-                    <td>
-                        <div class="admin-profile-cell">
-                            <div class="admin-avatar" style="background: #2f6145;">SJ</div>
-                            <div>
-                                <div class="admin-cell-name">Sarah Jenkins</div>
-                                <div class="admin-cell-email">Welfare Director</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td><code>s.jenkins@hopehaven.org</code></td>
-                    <td>
-                        <span class="badge-role welfare">
-                            <i class="fas fa-child"></i> Welfare Operations
-                        </span>
-                    </td>
-                    <td><span style="color: #334155; font-size: 12px; font-weight: 500;">Sister Grace (ADM-001)</span></td>
-                    <td>
-                        <span class="status-indicator active">
-                            <span class="status-dot"></span> Active
-                        </span>
-                    </td>
-                    <td style="text-align: right;">
-                        <button class="table-action-btn" onclick="viewCredentialsModal('ADM-2026-003', 'Sarah Jenkins', 's.jenkins@hopehaven.org', 'Welfare Operations Admin', 'Sister Grace (ADM-001)')">
-                            <i class="fas fa-file-invoice"></i> Voucher
-                        </button>
-                    </td>
-                </tr>
-
-                <!-- Row 4: Marcus Tan (Treasury & Donations) -->
-                <tr data-admin-id="ADM-2026-004" data-name="Marcus Tan" data-email="m.tan@hopehaven.org">
-                    <td>
-                        <span class="badge-admin-id">
-                            <i class="fas fa-id-badge"></i> ADM-2026-004
-                        </span>
-                    </td>
-                    <td>
-                        <div class="admin-profile-cell">
-                            <div class="admin-avatar" style="background: #5f527a;">MT</div>
-                            <div>
-                                <div class="admin-cell-name">Marcus Tan</div>
-                                <div class="admin-cell-email">Financial Controller</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td><code>m.tan@hopehaven.org</code></td>
-                    <td>
-                        <span class="badge-role finance">
-                            <i class="fas fa-coins"></i> Financial Oversight
-                        </span>
-                    </td>
-                    <td><span style="color: #334155; font-size: 12px; font-weight: 500;">Sister Grace (ADM-001)</span></td>
-                    <td>
-                        <span class="status-indicator active">
-                            <span class="status-dot"></span> Active
-                        </span>
-                    </td>
-                    <td style="text-align: right;">
-                        <button class="table-action-btn" onclick="viewCredentialsModal('ADM-2026-004', 'Marcus Tan', 'm.tan@hopehaven.org', 'Financial Oversight Admin', 'Sister Grace (ADM-001)')">
-                            <i class="fas fa-file-invoice"></i> Voucher
-                        </button>
-                    </td>
+                <tr>
+                    <td colspan="7" style="text-align: center; color: #64748b; padding: 24px;">Loading administrator accounts from SQL Server…</td>
                 </tr>
             </tbody>
         </table>
@@ -515,7 +383,7 @@
                 <div class="voucher-field">
                     <div class="voucher-field-label">Administrator Identification Code (AdminID)</div>
                     <div class="voucher-field-value">
-                        <span class="voucher-admin-id-highlight" id="voucher_modal_admin_id">ADM-2026-005</span>
+                        <span class="voucher-admin-id-highlight" id="voucher_modal_admin_id">ADM-{{ now()->year }}-001</span>
                         <button class="voucher-copy-btn" onclick="copyText('voucher_modal_admin_id', 'Admin ID copied!')">
                             <i class="fas fa-copy"></i> Copy ID
                         </button>
@@ -525,14 +393,14 @@
                 <!-- Full Name Field -->
                 <div class="voucher-field">
                     <div class="voucher-field-label">Full Name</div>
-                    <div class="voucher-field-value" id="voucher_modal_name">David Kim</div>
+                    <div class="voucher-field-value" id="voucher_modal_name">—</div>
                 </div>
 
                 <!-- Email Field -->
                 <div class="voucher-field">
                     <div class="voucher-field-label">Work Email</div>
                     <div class="voucher-field-value">
-                        <span id="voucher_modal_email">d.kim@hopehaven.org</span>
+                        <span id="voucher_modal_email">—</span>
                         <button class="voucher-copy-btn" onclick="copyText('voucher_modal_email', 'Email copied!')">
                             <i class="fas fa-copy"></i> Copy Email
                         </button>
@@ -558,9 +426,9 @@
 
                 <!-- Authorizer Info -->
                 <div class="voucher-field" style="border-top: 1px dashed #cbd5e1; padding-top: 10px; margin-top: 10px;">
-                    <div class="voucher-field-label">Authorizing Administrator & Timestamp</div>
+                    <div class="voucher-field-label">Authorizing Administrator &amp; Timestamp</div>
                     <div style="font-size: 12px; color: #475569; margin-top: 2px;">
-                        Authorized by: <strong id="voucher_modal_authorizer">Sister Grace (ADM-2026-001)</strong> · {{ now()->format('M d, Y H:i') }} UTC+8
+                        Authorized by: <strong id="voucher_modal_authorizer">{{ $authorizerTag }}</strong> · {{ now()->format('M d, Y H:i') }} UTC+8
                     </div>
                 </div>
             </div>
@@ -582,7 +450,8 @@
 @push('scripts')
 <script>
     // State tracking for sequential ID generation
-    var nextIdNumber = 5;
+    var nextIdNumber = 1;
+    var currentAdminAuthorizer = {!! json_encode($authorizerTag, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
     const selectedTierTitle = 'System Administrator';
     const selectedDepartment = 'Systems & IT Infrastructure';
 
@@ -697,7 +566,7 @@
             "Password  : " + pw + "\n" +
             "Scope     : " + role + "\n" +
             "Portal URL: " + window.location.origin + "/dashboard\n" +
-            "Authorized: Sister Grace (ADM-2026-001)\n" +
+            "Authorized: " + currentAdminAuthorizer + "\n" +
             "=========================================\n" +
             "Note: Enforced 2FA and password change on first login.";
 
@@ -712,7 +581,7 @@
         $('#voucher_modal_name').text(name);
         $('#voucher_modal_email').text(email);
         $('#voucher_modal_role').text(role);
-        $('#voucher_modal_authorizer').text(authorizer || 'Sister Grace (ADM-2026-001)');
+        $('#voucher_modal_authorizer').text(authorizer || currentAdminAuthorizer);
 
         if (pw) {
             $('#voucher_pw_container').show();
@@ -786,10 +655,10 @@
                     '</td>' +
                     '<td><code>' + escHtml(email) + '</code></td>' +
                     '<td><span class="badge-role super"><i class="fas fa-user-shield"></i> ' + escHtml(selectedTierTitle) + '</span></td>' +
-                    '<td><span style="color: #334155; font-size: 12px; font-weight: 500;">Sister Grace (ADM-001)</span></td>' +
+                    '<td><span style="color: #334155; font-size: 12px; font-weight: 500;">' + escHtml(currentAdminAuthorizer) + '</span></td>' +
                     '<td><span class="status-indicator active"><span class="status-dot"></span> Active</span></td>' +
                     '<td style="text-align: right;">' +
-                        '<button class="table-action-btn" onclick="viewCredentialsModal(\'' + escAttr(adminId) + '\', \'' + escAttr(fullName) + '\', \'' + escAttr(email) + '\', \'' + escAttr(selectedTierTitle) + '\', \'Sister Grace (ADM-001)\', \'' + escAttr(password) + '\')">' +
+                        '<button class="table-action-btn" onclick="viewCredentialsModal(\'' + escAttr(adminId) + '\', \'' + escAttr(fullName) + '\', \'' + escAttr(email) + '\', \'' + escAttr(selectedTierTitle) + '\', \'' + escAttr(currentAdminAuthorizer) + '\', \'' + escAttr(password) + '\')">' +
                             '<i class="fas fa-file-invoice"></i> Voucher' +
                         '</button>' +
                     '</td>' +
@@ -810,7 +679,7 @@
             showToast("Success! Administrator " + fullName + " (" + adminId + ") created.", true);
 
             // Open Voucher Modal with real password
-            viewCredentialsModal(adminId, fullName, email, selectedTierTitle, 'Sister Grace (ADM-2026-001)', password);
+            viewCredentialsModal(adminId, fullName, email, selectedTierTitle, currentAdminAuthorizer, password);
 
             // Reset form for next entry & auto-set next ID
             $('#admin_provision_form')[0].reset();

@@ -10,6 +10,9 @@
 @endpush
 
 @section('content')
+@php
+    $staffAccount = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'staff');
+@endphp
 
 <!-- Staff Hero Header -->
 <div class="staff-donations-hero">
@@ -39,7 +42,7 @@
         <i class="fas fa-user-check" style="color: #10b981; font-size: 18px;"></i>
         <div>
             <span style="font-size: 12px; font-weight: 700; color: var(--dark); text-transform: uppercase;">Staff Treasury Desk:</span>
-            <span style="font-size: 12px; color: var(--dark-muted); margin-left: 4px;">Duty Custodian: <strong style="color: #10b981;">Nurse Mary</strong> · Morning Shift Operations</span>
+            <span style="font-size: 12px; color: var(--dark-muted); margin-left: 4px;">Duty Custodian: <strong style="color: #10b981;">{{ $staffAccount['full_name'] }}</strong> · {{ $staffAccount['shift_label'] }}</span>
         </div>
     </div>
     <div style="font-size: 12px; color: #64748b;">
@@ -64,7 +67,7 @@
                 <i class="fas fa-vault"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #065f46; font-size: 26px; font-weight: 800;" id="kpi_total_money_owned">RM 48,650.00</div>
+        <div class="metric-val" style="color: #065f46; font-size: 26px; font-weight: 800;" id="kpi_total_money_owned">RM 0.00</div>
         <div class="metric-sub" style="color: #15803d; font-weight: 600;">
             <i class="fas fa-check-circle"></i> On-hand treasury across ward & child funds
         </div>
@@ -78,7 +81,7 @@
                 <i class="fas fa-users"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #1d4ed8; font-size: 26px; font-weight: 800;" id="kpi_total_donors_count">86 Patrons</div>
+        <div class="metric-val" style="color: #1d4ed8; font-size: 26px; font-weight: 800;" id="kpi_total_donors_count">0 Patrons</div>
         <div class="metric-sub">Foundations, families & community supporters</div>
     </div>
 
@@ -90,7 +93,7 @@
                 <i class="fas fa-receipt"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #d97706; font-size: 26px;" id="kpi_total_donations_count">128 Gifts</div>
+        <div class="metric-val" style="color: #d97706; font-size: 26px;" id="kpi_total_donations_count">0 Gifts</div>
         <div class="metric-sub">Monetary wires, cash & in-kind lots</div>
     </div>
 
@@ -102,8 +105,8 @@
                 <i class="fas fa-calendar-check"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #7c3aed; font-size: 26px;">+RM 12,450.00</div>
-        <div class="metric-sub">98.4% allocated to child welfare</div>
+        <div class="metric-val" style="color: #7c3aed; font-size: 26px;">RM 0.00</div>
+        <div class="metric-sub">0% allocated to child welfare</div>
     </div>
 </div>
 
@@ -119,49 +122,49 @@
         <div class="fund-allocation-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <strong style="font-size: 13.5px; color: #0f172a;">Child Medical & Dental Care</strong>
-                <span class="badge badge-success">RM 18,450.00</span>
+                <span class="badge badge-success">RM 0.00</span>
             </div>
             <div style="font-size: 11.5px; color: #64748b;">Emergency surgery, prescription drugs, asthma kits</div>
             <div class="fund-progress-bar">
-                <div class="fund-progress-fill" style="width: 38%; background: #10b981;"></div>
+                <div class="fund-progress-fill" style="width: 0%; background: #10b981;"></div>
             </div>
-            <div style="font-size: 11px; color: #10b981; margin-top: 6px; font-weight: 700;">38% of total owned funds</div>
+            <div style="font-size: 11px; color: #10b981; margin-top: 6px; font-weight: 700;">0% of total owned funds</div>
         </div>
 
         <div class="fund-allocation-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <strong style="font-size: 13.5px; color: #0f172a;">Higher Education & Tuition</strong>
-                <span class="badge badge-info">RM 14,200.00</span>
+                <span class="badge badge-info">RM 0.00</span>
             </div>
             <div style="font-size: 11.5px; color: #64748b;">School books, exam fees, STEM computer labs</div>
             <div class="fund-progress-bar">
-                <div class="fund-progress-fill" style="width: 29%; background: #3b82f6;"></div>
+                <div class="fund-progress-fill" style="width: 0%; background: #3b82f6;"></div>
             </div>
-            <div style="font-size: 11px; color: #3b82f6; margin-top: 6px; font-weight: 700;">29% of total owned funds</div>
+            <div style="font-size: 11px; color: #3b82f6; margin-top: 6px; font-weight: 700;">0% of total owned funds</div>
         </div>
 
         <div class="fund-allocation-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <strong style="font-size: 13.5px; color: #0f172a;">Nutritional Food & Milk Nursery</strong>
-                <span class="badge badge-warning">RM 10,800.00</span>
+                <span class="badge badge-warning">RM 0.00</span>
             </div>
             <div style="font-size: 11.5px; color: #64748b;">Fresh vegetables, milk formula, dietary pantry</div>
             <div class="fund-progress-bar">
-                <div class="fund-progress-fill" style="width: 22%; background: #f59e0b;"></div>
+                <div class="fund-progress-fill" style="width: 0%; background: #f59e0b;"></div>
             </div>
-            <div style="font-size: 11px; color: #f59e0b; margin-top: 6px; font-weight: 700;">22% of total owned funds</div>
+            <div style="font-size: 11px; color: #f59e0b; margin-top: 6px; font-weight: 700;">0% of total owned funds</div>
         </div>
 
         <div class="fund-allocation-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <strong style="font-size: 13.5px; color: #0f172a;">Dorm Clothing & Bedding</strong>
-                <span class="badge badge-secondary">RM 5,200.00</span>
+                <span class="badge badge-secondary">RM 0.00</span>
             </div>
             <div style="font-size: 11.5px; color: #64748b;">Winter thermal quilts, shoes, school uniforms</div>
             <div class="fund-progress-bar">
-                <div class="fund-progress-fill" style="width: 11%; background: #8b5cf6;"></div>
+                <div class="fund-progress-fill" style="width: 0%; background: #8b5cf6;"></div>
             </div>
-            <div style="font-size: 11px; color: #8b5cf6; margin-top: 6px; font-weight: 700;">11% of total owned funds</div>
+            <div style="font-size: 11px; color: #8b5cf6; margin-top: 6px; font-weight: 700;">0% of total owned funds</div>
         </div>
     </div>
 </div>
@@ -169,10 +172,10 @@
 <!-- Tabs Navigation -->
 <div class="tabs-container" style="margin-bottom: 20px;">
     <button class="tab-btn active" data-tab="tab_donations_list">
-        <i class="fas fa-list-alt"></i> List of Donations Received (<span id="tab_donations_count">8</span>)
+        <i class="fas fa-list-alt"></i> List of Donations Received (<span id="tab_donations_count">0</span>)
     </button>
     <button class="tab-btn" data-tab="tab_donors_roster">
-        <i class="fas fa-users"></i> Donors (<span id="tab_donors_count">6</span>)
+        <i class="fas fa-users"></i> Donors (<span id="tab_donors_count">0</span>)
     </button>
     <button class="tab-btn" data-tab="tab_cash_log">
         <i class="fas fa-money-bill-wave"></i> Front Desk Cash Inflow Log
@@ -236,7 +239,11 @@
                     </tr>
                 </thead>
                 <tbody id="staff_donations_table_tbody">
-                    <!-- Populated dynamically by JavaScript -->
+                    <tr>
+                        <td colspan="7">
+                            <x-loading-indicator label="Loading recorded contributions…" />
+                        </td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -255,7 +262,7 @@
                     Patrons and organizations who regularly contribute to child welfare.
                 </p>
             </div>
-            <span class="badge badge-success" style="font-size: 12px;" id="roster_badge_count">6 Registered Patrons</span>
+            <span class="badge badge-success" style="font-size: 12px;" id="roster_badge_count">0 Registered Patrons</span>
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px;" id="staff_donors_grid">

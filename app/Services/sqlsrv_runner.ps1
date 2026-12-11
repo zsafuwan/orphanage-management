@@ -8,18 +8,38 @@ try {
     $raw = [System.IO.File]::ReadAllText($PayloadFile, [System.Text.Encoding]::UTF8)
     $payload = ConvertFrom-Json $raw
 
-    $connStrWithTimeout = if ($payload.connStr -match "Connection Timeout=") { $payload.connStr } else { $payload.connStr + "Connection Timeout=2;" }
+    $connStrWithTimeout = if ($payload.connStr -match "Connection Timeout=") { $payload.connStr } else { $payload.connStr + "Connection Timeout=10;" }
     $conn = New-Object System.Data.SqlClient.SqlConnection($connStrWithTimeout)
     try {
         $conn.Open()
     } catch {
-        # Fallback to localhost if this machine IS the SQL Server host and its LAN IP changed
-        if ($connStrWithTimeout -notmatch "Server=127\.0\.0\.1") {
-            $localConnStr = $connStrWithTimeout -replace "Server=[^;]+;", "Server=127.0.0.1,1433;"
-            $conn = New-Object System.Data.SqlClient.SqlConnection($localConnStr)
+        $primaryError = $_
+        $opened = $false
+
+        # One quick retry against the configured server for transient ZeroTier/LAN hiccups
+        try {
+            Start-Sleep -Milliseconds 500
+            $conn.Dispose()
+            $conn = New-Object System.Data.SqlClient.SqlConnection($connStrWithTimeout)
             $conn.Open()
-        } else {
-            throw
+            $opened = $true
+        } catch {
+            $primaryError = $_
+        }
+
+        # Fallback to localhost only if this machine IS the SQL Server host and its LAN IP changed
+        if (-not $opened -and $connStrWithTimeout -notmatch "Server=127\.0\.0\.1") {
+            try {
+                $localConnStr = ($connStrWithTimeout -replace "Server=[^;]+;", "Server=127.0.0.1,1433;") -replace "Connection Timeout=\d+;", "Connection Timeout=2;"
+                $conn.Dispose()
+                $conn = New-Object System.Data.SqlClient.SqlConnection($localConnStr)
+                $conn.Open()
+                $opened = $true
+            } catch {
+                throw $primaryError
+            }
+        } elseif (-not $opened) {
+            throw $primaryError
         }
     }
 

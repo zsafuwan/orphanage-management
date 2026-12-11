@@ -40,5 +40,6 @@ yarn-error.log
 /AGENTS.md
 /CLAUDE.md
 /boost.json
+/database/backups/hourly
 /opencode.json
 /opencode.jsonc

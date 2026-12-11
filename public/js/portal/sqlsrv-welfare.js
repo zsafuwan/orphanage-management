@@ -41,7 +41,20 @@
         } catch (_) {}
     };
 
+    const currentPortalUserLabel = () => {
+        const name = document.body?.dataset?.portalUserName || '';
+        const role = document.body?.dataset?.portalUserRole || '';
+        return name ? (role ? `${name} (${role})` : name) : 'Portal User';
+    };
+
+    const currentPortalAuthorizer = () => {
+        const name = document.body?.dataset?.portalUserName || 'Portal Admin';
+        const code = document.body?.dataset?.portalUserCode || '';
+        return code ? `${name} (${code})` : name;
+    };
+
     const db = window.HopeHavenSqlsrvWelfare = {
+        loaded: false,
         data: {
             'approval-history': [],
             'inventory': [],
@@ -55,11 +68,11 @@
         async refresh() {
             const snapshot = await api('/welfare-data');
             db.data = Object.assign({}, db.data, snapshot);
+            db.loaded = true;
             syncWelfareStore();
             syncInventoryRequisitions();
             renderTopbarNotifications();
             renderRegisterUsers();
-            renderDirectorProfile();
             populateReqChildSelect();
             renderDashboardWelfare();
             applyWelfareOverrides();
@@ -101,6 +114,7 @@
         let directorRemarks = null;
         let adminBy = null;
         let adminRemarks = null;
+        let paymentRef = null;
 
         notifs.forEach(n => {
             const msg = String(n.Message || '');
@@ -130,12 +144,14 @@
                     if (p.startsWith('Remarks:')) {
                         remarks = p.replace('Remarks:', '').trim();
                         adminRemarks = remarks;
+                        const refMatch = remarks.match(/Ref:\s*(BPZ-[A-Z0-9-]+)/i);
+                        if (refMatch) paymentRef = refMatch[1].toUpperCase();
                     }
                 });
             }
         });
 
-        return {title, child, cat, urgency, note, fund, remarks, directorBy, directorRemarks, adminBy, adminRemarks};
+        return {title, child, cat, urgency, note, fund, remarks, directorBy, directorRemarks, adminBy, adminRemarks, paymentRef};
     }
 
     function extractDbRequestId(ticketId) {
@@ -148,8 +164,13 @@
     function syncWelfareStore() {
         if (!window.HopeHavenWelfareStore) return;
         const requests = db.data['welfare-request'] || [];
-        if (requests.length === 0) return;
-
+        if (requests.length === 0) {
+            window.HopeHavenWelfareStore.saveAll([]);
+            if (typeof window.renderDirectorWelfareRequests === 'function') window.renderDirectorWelfareRequests();
+            if (typeof window.renderAdminRequests === 'function') window.renderAdminRequests();
+            if (typeof window.renderStaffRequests === 'function') window.renderStaffRequests();
+            return;
+        }
         const reqItems = db.data['request-item'] || [];
         const inv = db.data.inventory || [];
         const homes = db.data.orphanage || [];
@@ -198,6 +219,8 @@
             let uiStatus = 'Pending Director Approval';
             if (/^pending\s*admin$/i.test(rawStatus)) {
                 uiStatus = 'Pending Admin Approval';
+            } else if (/^director\s*approv/i.test(rawStatus)) {
+                uiStatus = 'Approved by Director';
             } else if (/^director\s*reject/i.test(rawStatus)) {
                 uiStatus = 'Rejected by Director';
             } else if (/^admin\s*reject|^reject|^declin|^return/i.test(rawStatus)) {
@@ -209,15 +232,17 @@
             }
 
             let directorDecision = null;
-            if (uiStatus === 'Rejected by Director' || uiStatus === 'Pending Admin Approval' || uiStatus === 'Approved' || uiStatus === 'Rejected by Admin') {
+            if (uiStatus === 'Rejected by Director' || uiStatus === 'Approved by Director' || uiStatus === 'Pending Admin Approval' || uiStatus === 'Approved' || uiStatus === 'Rejected by Admin') {
                 const dirRejected = uiStatus === 'Rejected by Director';
                 directorDecision = {
                     decision: dirRejected ? 'Rejected' : 'Approved',
-                    reviewedBy: meta.directorBy || (directorUser ? `${directorUser.Username} (${directorUser.Role})` : 'Sister Sarah (Orphanage Director)'),
+                    reviewedBy: meta.directorBy || (directorUser ? `${directorUser.Username} (${directorUser.Role})` : 'Orphanage Director'),
                     decisionDate: directorApproval?.Decision_Date || req.Request_Date || '2026-10-19',
                     remarks: meta.directorRemarks || (dirRejected
                         ? `Rejected during Director review (Request #${reqId}).`
-                        : `Approved by Director and sent to Admin (Request #${reqId}).`)
+                        : (uiStatus === 'Approved by Director'
+                            ? `Approved by Director for inventory supply fulfillment (Request #${reqId}).`
+                            : `Approved by Director and sent to Admin (Request #${reqId}).`))
                 };
             }
 
@@ -226,14 +251,14 @@
                 const isApproved = uiStatus === 'Approved';
                 adminDecision = {
                     decision: isApproved ? 'Approved' : 'Rejected',
-                    approvedBy: meta.adminBy || (adminUser ? `${adminUser.Username} (${adminUser.Role})` : 'Sister Grace (Orphanage Admin)'),
+                    approvedBy: meta.adminBy || (adminUser ? `${adminUser.Username} (${adminUser.Role})` : 'Orphanage Admin'),
                     decisionDate: adminApproval?.Decision_Date || req.Request_Date || '2026-10-19',
                     fundingSource: meta.fund || (isApproved ? 'General Orphanage Welfare Allocation' : 'N/A'),
                     remarks: meta.adminRemarks || meta.remarks || (isApproved
                         ? `Approved by Admin (Request #${reqId}).`
                         : `Rejected by Admin (Request #${reqId}).`),
                     disbursementRef: isApproved
-                        ? (adminApproval ? `APR-SQL-${String(adminApproval.Approval_Id).padStart(3, '0')}` : `DISB-SQL-${String(reqId).padStart(3, '0')}`)
+                        ? (meta.paymentRef || (adminApproval ? `APR-SQL-${String(adminApproval.Approval_Id).padStart(3, '0')}` : `DISB-SQL-${String(reqId).padStart(3, '0')}`))
                         : null
                 };
             }
@@ -241,6 +266,7 @@
             return {
                 id: 'WR-2026-' + String(reqId).padStart(3, '0'),
                 dbId: reqId,
+                orphanageId: Number(req.Orphanage_Id || 1),
                 title: meta.title || `Welfare Supply Request: ${rawNames}`,
                 category: inferCategory(rawNames, meta.cat),
                 beneficiaryName: meta.child || (home ? home.Name : 'Rumah Anak Yatim Kasih'),
@@ -267,7 +293,11 @@
     function syncInventoryRequisitions() {
         if (!window.HopeHavenInventory) return;
         const requests = db.data['welfare-request'] || [];
-        if (requests.length === 0) return;
+        if (requests.length === 0) {
+            window.HopeHavenInventory.saveRequisitions([]);
+            if (typeof window.renderAllStaffInventory === 'function') window.renderAllStaffInventory();
+            return;
+        }
 
         const reqItems = db.data['request-item'] || [];
         const inv = db.data.inventory || [];
@@ -287,14 +317,14 @@
 
             const itemName = invItem ? invItem.Name : (meta.title || `Supply Item #${reqId}`);
             const qty = ri ? (Number(ri.Quantity_Requested) || 1) : 5;
-            const rawStatus = String(req.Status || 'Pending');
+            const rawStatus = String(req.Status || 'Pending').trim();
             let status = 'Pending';
-            if (/receiv/i.test(rawStatus) || (ri && Number(ri.Quantity_Fulfilled) >= qty && /approv/i.test(rawStatus))) {
-                status = /receiv/i.test(rawStatus) ? 'Received' : 'Approved';
-            } else if (/approv/i.test(rawStatus)) {
-                status = 'Approved';
+            if (/receiv/i.test(rawStatus)) {
+                status = 'Received';
             } else if (/reject|declin|return/i.test(rawStatus)) {
                 status = 'Rejected';
+            } else if (/^pending\s*admin$/i.test(rawStatus) || /approv|dispat/i.test(rawStatus)) {
+                status = 'Approved';
             }
 
             return {
@@ -311,8 +341,8 @@
                 requestedBy: user ? `${user.Username} (${user.Role})` : 'staff01',
                 status: status,
                 statusLabel: status === 'Approved' ? 'Approved' : (status === 'Rejected' ? 'Returned' : (status === 'Received' ? 'Received by Staff' : 'Awaiting Approval')),
-                directorRemarks: meta.remarks || (approval ? `${approval.Decision} on ${String(approval.Decision_Date).slice(0, 16)}` : ''),
-                reviewedBy: approver ? approver.Username : (status === 'Pending' ? '' : 'admin01'),
+                directorRemarks: meta.directorRemarks || meta.remarks || (approval ? `${approval.Decision} on ${String(approval.Decision_Date).slice(0, 16)}` : ''),
+                reviewedBy: approver ? approver.Username : (status === 'Pending' ? '' : (meta.directorBy || 'Orphanage Director')),
                 time: String(req.Request_Date || '').slice(0, 16)
             };
         });
@@ -328,7 +358,20 @@
         const notifs = db.data.notification || [];
         const users = db.data.user || [];
 
-        if (!listEl || notifs.length === 0) return;
+        if (!listEl) return;
+
+        if (notifs.length === 0) {
+            if (bellCountEl) {
+                bellCountEl.textContent = '0';
+                bellCountEl.style.display = 'none';
+            }
+            if (unreadBadgeEl) {
+                unreadBadgeEl.textContent = '0 New';
+                unreadBadgeEl.style.background = '#f1f5f9';
+            }
+            listEl.innerHTML = '<div style="padding: 20px 16px; text-align: center; color: #64748b; font-size: 12.5px;">No notifications yet.</div>';
+            return;
+        }
 
         const unreadCount = notifs.filter(n => String(n.Status || '').toLowerCase() !== 'read').length;
         if (bellCountEl) {
@@ -381,25 +424,13 @@
         const users = db.data.user || [];
         const homes = db.data.orphanage || [];
 
-        const dirOrphSelect = document.getElementById('director_orphanage_id');
-        if (dirOrphSelect && homes.length > 0) {
-            const currentVal = dirOrphSelect.value;
-            dirOrphSelect.innerHTML = homes.map(h =>
-                `<option value="${esc(h.Orphanage_Id)}">${esc(h.Name)}${h.Address ? ' (' + esc(h.Address) + ')' : ''}</option>`
-            ).join('');
-            if ([...dirOrphSelect.options].some(o => o.value === currentVal)) {
-                dirOrphSelect.value = currentVal;
-            }
-        }
-
-        if (users.length === 0) return;
-
         const gradients = ['#374d36', '#3f4e63', '#5f527a', '#6b5d47'];
+        const year = new Date().getFullYear();
 
         // 1. /register (System Admin Directory Table)
         const adminsTbody = document.getElementById('admins_tbody');
         if (adminsTbody) {
-            const adminUsers = users.filter(u => String(u.Role || '').toLowerCase() === 'admin');
+            const adminUsers = users.filter(u => ['admin', 'administrator'].includes(String(u.Role || '').trim().toLowerCase()));
             if (adminUsers.length > 0) {
                 adminsTbody.innerHTML = adminUsers.map((u, idx) => {
                     const rawName = String(u.Username || 'admin');
@@ -408,7 +439,7 @@
                     const username = rawName.replace(/\s*\(ADM-[0-9]{4}-[0-9]{3,4}\)\s*$/i, '').trim() || rawName;
                     const role = String(u.Role || 'Admin');
                     const initials = username.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'AD';
-                    const email = username.includes('@') ? username : `${username.toLowerCase().replace(/[^a-z0-9.]/g, '')}@hopehaven.org`;
+                    const email = u.Email || (username.includes('@') ? username : `${username.toLowerCase().replace(/[^a-z0-9.]/g, '')}@hopehaven.org`);
                     const grad = gradients[idx % gradients.length];
 
                     return `
@@ -447,43 +478,54 @@
                         </tr>
                     `;
                 }).join('');
-
-                const totalRows = adminsTbody.querySelectorAll('tr').length;
-                const statTotal = document.getElementById('stat_total_admins');
-                const badgeCount = document.getElementById('admin_count_badge');
-                if (statTotal) statTotal.textContent = `${totalRows} Admins`;
-                if (badgeCount) badgeCount.textContent = `${totalRows} Registered`;
-
-                const maxNum = adminUsers.reduce((max, u) => {
-                    const m = String(u.Username || '').match(/ADM-\d{4}-(\d+)/i);
-                    const n = m ? parseInt(m[1], 10) : Number(u.User_Id || 0);
-                    return Math.max(max, isNaN(n) ? 0 : n);
-                }, adminUsers.length);
-                const nextNum = Math.max(adminUsers.length + 1, maxNum + 1);
-                window.nextIdNumber = nextNum;
-                const nextEl = document.getElementById('stat_next_id');
-                if (nextEl) nextEl.textContent = `ADM-${new Date().getFullYear()}-${String(nextNum).padStart(3, '0')}`;
+            } else {
+                adminsTbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No administrator accounts registered in SQL Server yet.</td></tr>';
             }
+
+            const totalRows = adminUsers.length;
+            const statTotal = document.getElementById('stat_total_admins');
+            const badgeCount = document.getElementById('admin_count_badge');
+            if (statTotal) statTotal.textContent = `${totalRows} Admins`;
+            if (badgeCount) badgeCount.textContent = `${totalRows} Registered`;
+
+            const maxNum = adminUsers.reduce((max, u) => {
+                const m = String(u.Username || '').match(/ADM-\d{4}-(\d+)/i);
+                const n = m ? parseInt(m[1], 10) : 0;
+                return Math.max(max, isNaN(n) ? 0 : n);
+            }, 0);
+            const nextNum = Math.max(adminUsers.length + 1, maxNum + 1);
+            window.nextIdNumber = nextNum;
+            const nextCode = `ADM-${year}-${String(nextNum).padStart(3, '0')}`;
+            const nextEl = document.getElementById('stat_next_id');
+            if (nextEl) nextEl.textContent = nextCode;
+            const adminIdInput = document.getElementById('admin_id');
+            if (adminIdInput) adminIdInput.value = nextCode;
         }
 
         // 2. /register-director (Orphanage Director Directory Table)
         const directorsTbody = document.getElementById('directors_tbody');
         if (directorsTbody) {
-            const directorUsers = users.filter(u => String(u.Role || '').toLowerCase() === 'director');
+            const directorUsers = users.filter(u => String(u.Role || '').trim().toLowerCase() === 'director');
+            const coveredHomeIds = new Set();
+            const authorizerLabel = currentPortalAuthorizer();
+
             if (directorUsers.length > 0) {
-                const coveredHomeIds = new Set();
                 const rowsHtml = directorUsers.map((u, idx) => {
                     const rawName = String(u.Username || 'Director');
                     const idMatch = rawName.match(/\((DIR-[0-9]{4}-[0-9]{3,4})\)/i);
                     const dirCode = idMatch ? idMatch[1].toUpperCase() : `USR-SQL-${String(u.User_Id).padStart(3, '0')}`;
                     const cleanName = rawName.replace(/\s*\(DIR-[0-9]{4}-[0-9]{3,4}\)\s*$/i, '').trim() || rawName;
                     const home = u.Orphanage_Id ? homes.find(h => Number(h.Orphanage_Id) === Number(u.Orphanage_Id)) : null;
-                    if (u.Orphanage_Id) coveredHomeIds.add(Number(u.Orphanage_Id));
+                    if (u.Orphanage_Id) {
+                        coveredHomeIds.add('id:' + Number(u.Orphanage_Id));
+                    } else if (u.Orphanage_Name) {
+                        coveredHomeIds.add('name:' + String(u.Orphanage_Name).trim().toLowerCase());
+                    }
                     const orphanageLabel = home
                         ? `${home.Name}${home.Address ? ' (' + home.Address + ')' : ''}`
                         : (u.Orphanage_Name || 'Assigned Orphanage');
                     const initials = cleanName.split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'DR';
-                    const email = cleanName.includes('@') ? cleanName : `${cleanName.toLowerCase().replace(/[^a-z0-9]/g, '.').replace(/\.+/g, '.').replace(/^\.|\.$/g, '')}@hopehaven.org`;
+                    const email = u.Email || (cleanName.includes('@') ? cleanName : `${cleanName.toLowerCase().replace(/[^a-z0-9]/g, '.').replace(/\.+/g, '.').replace(/^\.|\.$/g, '')}@hopehaven.org`);
                     const grad = gradients[idx % gradients.length];
 
                     return `
@@ -508,14 +550,14 @@
                                 </span>
                             </td>
                             <td><code>${esc(email)}</code></td>
-                            <td><span style="color: #334155; font-size: 12px; font-weight: 500;">Sister Grace (ADM-001)</span></td>
+                            <td><span style="color: #334155; font-size: 12px; font-weight: 500;">${esc(authorizerLabel)}</span></td>
                             <td>
                                 <span class="status-indicator active">
                                     <span class="status-dot"></span> Active
                                 </span>
                             </td>
                             <td style="text-align: right;">
-                                <button class="table-action-btn" onclick="viewDirectorVoucherModal('${escJs(dirCode)}', '${escJs(cleanName)}', '${escJs(orphanageLabel)}', '${escJs(email)}', 'Sister Grace (ADM-001)')">
+                                <button class="table-action-btn" onclick="viewDirectorVoucherModal('${escJs(dirCode)}', '${escJs(cleanName)}', '${escJs(orphanageLabel)}', '${escJs(email)}', '${escJs(authorizerLabel)}')">
                                     <i class="fas fa-file-invoice"></i> Voucher
                                 </button>
                             </td>
@@ -524,24 +566,29 @@
                 }).join('');
 
                 directorsTbody.innerHTML = rowsHtml;
-
-                const statTotalDirs = document.getElementById('stat_total_directors');
-                const badgeDirCount = document.getElementById('director_count_badge');
-                const statCovered = document.getElementById('stat_covered_orphanages');
-                if (statTotalDirs) statTotalDirs.textContent = `${directorUsers.length} Directors`;
-                if (badgeDirCount) badgeDirCount.textContent = `${directorUsers.length} Registered`;
-                if (statCovered && coveredHomeIds.size > 0) statCovered.textContent = `${coveredHomeIds.size} Homes`;
-
-                const maxDirNum = directorUsers.reduce((max, u) => {
-                    const m = String(u.Username || '').match(/DIR-\d{4}-(\d+)/i);
-                    const n = m ? parseInt(m[1], 10) : 0;
-                    return Math.max(max, isNaN(n) ? 0 : n);
-                }, directorUsers.length);
-                const nextDirNum = Math.max(directorUsers.length + 1, maxDirNum + 1);
-                window.nextDirectorIdNumber = nextDirNum;
-                const nextDirEl = document.getElementById('stat_next_director_id');
-                if (nextDirEl) nextDirEl.textContent = `DIR-${new Date().getFullYear()}-${String(nextDirNum).padStart(3, '0')}`;
+            } else {
+                directorsTbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No director accounts registered in SQL Server yet.</td></tr>';
             }
+
+            const statTotalDirs = document.getElementById('stat_total_directors');
+            const badgeDirCount = document.getElementById('director_count_badge');
+            const statCovered = document.getElementById('stat_covered_orphanages');
+            if (statTotalDirs) statTotalDirs.textContent = `${directorUsers.length} Directors`;
+            if (badgeDirCount) badgeDirCount.textContent = `${directorUsers.length} Registered`;
+            if (statCovered) statCovered.textContent = `${coveredHomeIds.size} Homes`;
+
+            const maxDirNum = directorUsers.reduce((max, u) => {
+                const m = String(u.Username || '').match(/DIR-\d{4}-(\d+)/i);
+                const n = m ? parseInt(m[1], 10) : 0;
+                return Math.max(max, isNaN(n) ? 0 : n);
+            }, 0);
+            const nextDirNum = Math.max(directorUsers.length + 1, maxDirNum + 1);
+            window.nextDirectorIdNumber = nextDirNum;
+            const nextDirCode = `DIR-${year}-${String(nextDirNum).padStart(3, '0')}`;
+            const nextDirEl = document.getElementById('stat_next_director_id');
+            if (nextDirEl) nextDirEl.textContent = nextDirCode;
+            const dirIdInput = document.getElementById('director_id');
+            if (dirIdInput) dirIdInput.value = nextDirCode;
         }
     }
 
@@ -616,24 +663,82 @@
     function renderDashboardWelfare() {
         const requests = (window.HopeHavenWelfareStore?.getAll?.() || [])
             .filter(r => ['Pending Admin Approval', 'Approved', 'Rejected by Admin'].includes(r.status));
-        if (requests.length === 0) return;
+        const pendingList = requests.filter(r => r.status === 'Pending Admin Approval');
+        const pendingCount = pendingList.length;
+        const pendingAmount = pendingList.reduce((sum, r) => sum + (Number(r.cost) || 0), 0);
 
-        // Update /dashboard Welfare Requests KPI card & Recent Support Provided table (Admin only sees Director-approved requests)
-        const pendingCount = requests.filter(r => r.status === 'Pending Admin Approval').length;
-        const kpiPurple = document.querySelector('.kpi-card.c-purple');
-        if (kpiPurple) {
-            const pill = kpiPurple.querySelector('.kpi-pill');
-            const val = kpiPurple.querySelector('.kpi-value');
-            if (pill) pill.innerHTML = `<i class="fas fa-clock"></i> ${pendingCount} Review`;
-            if (val) val.textContent = `${requests.length} Tickets`;
+        // Admin Dashboard: Pending Approvals & Action Queue card
+        const pendingCountEl = document.getElementById('admin_queue_pending_count');
+        const pendingAmtEl = document.getElementById('admin_queue_pending_amount');
+        const pendingListEl = document.getElementById('admin_pending_approvals_list');
+        if (db.loaded) {
+            if (pendingCountEl) pendingCountEl.textContent = String(pendingCount);
+            if (pendingAmtEl) {
+                pendingAmtEl.textContent = 'RM ' + pendingAmount.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
+            if (pendingListEl) {
+                if (pendingList.length === 0) {
+                    pendingListEl.innerHTML = '<div class="admin-feed-empty">All caught up — no welfare requests awaiting admin approval.</div>';
+                } else {
+                    pendingListEl.innerHTML = pendingList.slice(0, 5).map(r => {
+                        const urgency = String(r.urgency || 'Standard');
+                        const badgeClass = /high|urgent|critical|emergency/i.test(urgency) ? 'is-urgent' : 'is-standard';
+                        const costText = 'RM ' + Number(r.cost || 0).toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        });
+                        return `
+                            <div class="admin-feed-item">
+                                <div class="admin-feed-main">
+                                    <div class="admin-feed-title-row">
+                                        <span class="admin-feed-title">${esc(r.title)}</span>
+                                        <span class="admin-feed-badge ${badgeClass}">${esc(urgency)}</span>
+                                    </div>
+                                    <div class="admin-feed-sub">${esc(r.id)} · ${esc(r.dorm || r.beneficiaryName)} · ${esc(r.requestedDate)}</div>
+                                </div>
+                                <div class="admin-feed-right">
+                                    <span class="admin-feed-amount">${esc(costText)}</span>
+                                    <a href="/welfare-requests" class="admin-queue-review-btn">Review</a>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
         }
-        const quickLinkMeta = document.querySelector('.subsystem-admin-card.s-requests .s-meta');
-        if (quickLinkMeta) {
-            quickLinkMeta.innerHTML = `<i class="fas fa-clipboard-check"></i> ${pendingCount} Pending Review`;
+
+        const isAdminPage = document.body?.dataset?.portalRole === 'admin';
+        if (isAdminPage) {
+            const kpiPurple = document.querySelector('.kpi-card.c-purple');
+            if (kpiPurple && db.loaded) {
+                const pill = kpiPurple.querySelector('.kpi-pill');
+                const val = kpiPurple.querySelector('.kpi-value');
+                const cmp = kpiPurple.querySelector('.kpi-compare');
+                if (pill) pill.innerHTML = `<i class="fas fa-clock"></i> ${pendingCount} Review`;
+                if (val) val.textContent = `${requests.length} Tickets`;
+                if (cmp) {
+                    cmp.textContent = requests.length === 0
+                        ? 'No welfare requests recorded yet'
+                        : `${pendingCount} awaiting admin review · ${requests.filter(r => r.status === 'Approved').length} approved`;
+                }
+            }
+            const quickLinkMeta = document.querySelector('.subsystem-admin-card.s-requests .s-meta');
+            if (quickLinkMeta && db.loaded) {
+                quickLinkMeta.innerHTML = `<i class="fas fa-clipboard-check"></i> ${pendingCount} Pending Review`;
+            }
         }
 
         const recentSupportTbody = document.querySelector('.adminator-table tbody');
         if (recentSupportTbody) {
+            if (requests.length === 0) {
+                if (db.loaded) {
+                    recentSupportTbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748b;padding:18px;">No support requests recorded yet.</td></tr>';
+                }
+                return;
+            }
             recentSupportTbody.innerHTML = requests.slice(0, 5).map(r => {
                 const tagClass = r.status === 'Approved' ? 'tag-new' : (r.status === 'Rejected by Admin' ? 'tag-unavail' : 'tag-used');
                 const tagLabel = r.status === 'Pending Admin Approval' ? 'Awaiting Admin' : r.status;
@@ -703,7 +808,7 @@
                     urgency: urgency,
                     cost: totalCost,
                     justification: justification,
-                    requested_by: 'staff01',
+                    requested_by: document.body?.dataset?.portalUserName || 'Staff',
                     line_items: lineItems
                 });
 
@@ -730,7 +835,7 @@
 
             const ticketId = document.getElementById('dir_approve_ticket_id')?.value || '';
             const remarks = document.getElementById('dir_approve_remarks')?.value?.trim() || 'Approved by Director and forwarded to Admin.';
-            const directorName = document.getElementById('dir_approve_name')?.value || 'Sister Sarah (Orphanage Director)';
+            const directorName = document.getElementById('dir_approve_name')?.value || currentPortalUserLabel();
             const dbReqId = extractDbRequestId(ticketId);
 
             if (!dbReqId) {
@@ -772,7 +877,7 @@
 
             const ticketId = document.getElementById('dir_reject_ticket_id')?.value || '';
             const reason = document.getElementById('dir_reject_reason')?.value?.trim() || 'Rejected during Director review.';
-            const directorName = document.getElementById('dir_reject_name')?.value || 'Sister Sarah (Orphanage Director)';
+            const directorName = document.getElementById('dir_reject_name')?.value || currentPortalUserLabel();
             const dbReqId = extractDbRequestId(ticketId);
 
             if (!dbReqId) {
@@ -806,46 +911,25 @@
             return;
         }
 
-        // 2. Admin Approve Welfare Request (#modal_admin_approve on /welfare-requests)
+        // 2. Admin Approve Welfare Request (#modal_admin_approve on /welfare-requests) -> redirect to Billplz payment gateway
         if (form.closest('#modal_admin_approve')) {
             event.preventDefault();
             event.stopImmediatePropagation();
-            if (form.dataset.saving) return;
 
             const ticketId = document.getElementById('approve_ticket_id')?.value || '';
             const fundSource = document.getElementById('approve_fund_source')?.value || 'General Orphanage Welfare Allocation';
-            const remarks = document.getElementById('approve_remarks')?.value?.trim() || 'Approved for beneficiary welfare.';
-            const adminName = document.getElementById('approve_admin_name')?.value || 'Sister Grace (Orphanage Admin)';
-            const dbReqId = extractDbRequestId(ticketId);
-
-            if (!dbReqId) {
-                notify('Invalid Welfare Request ID.', false);
-                return;
-            }
-
-            form.dataset.saving = 'true';
+            const remarks = document.getElementById('approve_remarks')?.value?.trim() || 'Approved by Admin and paid via Billplz payment gateway.';
+            const adminName = document.getElementById('approve_admin_name')?.value || currentPortalUserLabel();
             const btn = form.querySelector('[type="submit"]');
-            if (btn) btn.disabled = true;
 
-            try {
-                await db.save('decision', {
-                    request_id: dbReqId,
-                    stage: 'admin',
-                    decision: 'Approved',
-                    approved_by: adminName,
-                    funding_source: fundSource,
+            if (typeof window.initiateWelfarePayment === 'function') {
+                window.initiateWelfarePayment(ticketId, btn, {
+                    adminName: adminName,
+                    fundingSource: fundSource,
                     remarks: remarks
                 });
-
-                window.closeAdminModal?.('modal_admin_approve');
-                notify(`Welfare Request #${ticketId} approved. Decision published to Director and Staff.`, true);
-                broadcastSync();
-                await db.refresh();
-            } catch (err) {
-                notify(err.message, false);
-            } finally {
-                delete form.dataset.saving;
-                if (btn) btn.disabled = false;
+            } else {
+                notify('Payment gateway handler is not available on this page.', false);
             }
             return;
         }
@@ -858,7 +942,7 @@
 
             const ticketId = document.getElementById('reject_ticket_id')?.value || '';
             const reason = document.getElementById('reject_reason')?.value?.trim() || 'Rejected after Admin review.';
-            const adminName = document.getElementById('reject_admin_name')?.value || 'Sister Grace (Orphanage Admin)';
+            const adminName = document.getElementById('reject_admin_name')?.value || currentPortalUserLabel();
             const dbReqId = extractDbRequestId(ticketId);
 
             if (!dbReqId) {
@@ -911,7 +995,7 @@
                     urgency: priority === 'Critical' ? 'Emergency' : (priority === 'Urgent' ? 'High' : 'Standard'),
                     cost: qty * 15,
                     justification: notes,
-                    requested_by: 'staff01',
+                    requested_by: document.body?.dataset?.portalUserName || 'Staff',
                     line_items: [{item: itemName, qty: qty, cost: qty * 15}]
                 }).then(() => {
                     broadcastSync();
@@ -934,6 +1018,7 @@
                     username: fullName,
                     role: 'Admin',
                     email: email,
+                    password: pw,
                     admin_id: adminId
                 }).then(() => {
                     broadcastSync();
@@ -945,22 +1030,26 @@
 
         // 5b. Director Provision Form (#director_provision_form on /register-director) -> saves Director + Orphanage to dbo.[User]
         if (form.id === 'director_provision_form') {
-            const orphanageSelect = document.getElementById('director_orphanage_id');
-            const orphanageId = orphanageSelect?.value ? Number(orphanageSelect.value) : null;
-            const orphanageName = orphanageSelect && orphanageSelect.selectedIndex >= 0
-                ? orphanageSelect.options[orphanageSelect.selectedIndex].text.trim()
-                : null;
+            const orphanageName = document.getElementById('director_orphanage_name')?.value?.trim() || '';
+            const normalizedHomeInput = orphanageName.toLowerCase();
+            const matchedHome = (db.data.orphanage || []).find(h => {
+                const base = String(h.Name || '').trim().toLowerCase();
+                const full = h.Address ? `${base} (${String(h.Address).trim().toLowerCase()})` : base;
+                return base === normalizedHomeInput || full === normalizedHomeInput;
+            });
+            const orphanageId = matchedHome ? Number(matchedHome.Orphanage_Id) : null;
             const fullName = document.getElementById('director_full_name')?.value?.trim() || '';
             const email = document.getElementById('director_email')?.value?.trim() || '';
             const directorId = document.getElementById('director_id')?.value?.trim() || '';
             const pw = document.getElementById('director_password')?.value || '';
             const pwConfirm = document.getElementById('director_password_confirmation')?.value || '';
 
-            if (fullName && orphanageId && pw && pw === pwConfirm) {
+            if (fullName && orphanageName && pw && pw === pwConfirm) {
                 db.save('user', {
                     username: fullName,
                     role: 'Director',
                     email: email,
+                    password: pw,
                     admin_id: directorId,
                     orphanage_id: orphanageId,
                     orphanage_name: orphanageName
@@ -1031,7 +1120,7 @@
                     urgency: priority,
                     cost: 50,
                     justification: `Category: ${cat} | Requested item: ${desc}`,
-                    requested_by: 'staff01',
+                    requested_by: document.body?.dataset?.portalUserName || 'Staff',
                     line_items: [{item: desc.slice(0, 150), qty: 1, cost: 50}]
                 });
                 event.target.reset();
@@ -1081,9 +1170,9 @@
                     try {
                         await db.save('decision', {
                             request_id: dbReqId,
-                            stage: 'director',
+                            stage: 'director_inventory',
                             decision: 'Approved',
-                            approved_by: 'Sister Sarah (Orphanage Director)',
+                            approved_by: currentPortalUserLabel(),
                             funding_source: 'Central Storeroom Inventory Allocation',
                             remarks: remarks
                         });
@@ -1106,9 +1195,9 @@
                     try {
                         await db.save('decision', {
                             request_id: dbReqId,
-                            stage: 'director',
+                            stage: 'director_inventory',
                             decision: 'Rejected',
-                            approved_by: 'Sister Sarah (Orphanage Director)',
+                            approved_by: currentPortalUserLabel(),
                             funding_source: 'N/A',
                             remarks: reason
                         });

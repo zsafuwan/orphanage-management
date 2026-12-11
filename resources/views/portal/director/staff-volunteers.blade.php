@@ -19,9 +19,7 @@
             <a href="{{ route('director.register-staff') }}" class="btn-director-approve" style="text-decoration: none; padding: 8px 16px;">
                 <i class="fas fa-user-plus"></i> Register New Staff
             </a>
-            <button type="button" class="btn-director-review" onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadStaffComplianceLedger() : showPortalToast('Sanctuary Staff Vetting Register (JKM Audit) exported.', 'info')">
-                <i class="fas fa-file-shield"></i> Export Staff Compliance Ledger
-            </button>
+            <x-download-button onclick="window.HopeHavenPdf ? window.HopeHavenPdf.downloadStaffComplianceLedger() : showPortalToast('Sanctuary Staff Vetting Register (JKM Audit) exported.', 'info')">Export Staff Compliance Ledger</x-download-button>
         </div>
     </div>
 
@@ -33,8 +31,7 @@
         <div class="scope-bar-control">
             <label for="active_director_context_select">Active Director</label>
             <select id="active_director_context_select" class="portal-select">
-                <option value="5">Sister Sarah · Rumah Anak Yatim Kasih (Melaka)</option>
-                <option value="6">Encik Hafiz Rahman · Rumah Kebajikan Harapan (Kuala Lumpur)</option>
+                <option value="">Loading director context…</option>
             </select>
         </div>
     </div>
@@ -46,7 +43,7 @@
                 <i class="fas fa-user-nurse"></i>
             </div>
             <div>
-                <div class="dir-staff-kpi-val">8 Caregivers</div>
+                <div class="dir-staff-kpi-val">0 Caregivers</div>
                 <div class="dir-staff-kpi-lbl">Orphanage Staff on Payroll</div>
             </div>
         </div>
@@ -56,7 +53,7 @@
                 <i class="fas fa-hand-holding-heart"></i>
             </div>
             <div>
-                <div class="dir-staff-kpi-val">14 Active</div>
+                <div class="dir-staff-kpi-val">0 Active</div>
                 <div class="dir-staff-kpi-lbl">Vetted Volunteer Corps</div>
             </div>
         </div>
@@ -66,8 +63,8 @@
                 <i class="fas fa-shield-check"></i>
             </div>
             <div>
-                <div class="dir-staff-kpi-val">100% Cleared</div>
-                <div class="dir-staff-kpi-lbl">PDRM Police Background Checks</div>
+                <div class="dir-staff-kpi-val">0% Cleared</div>
+                <div class="dir-staff-kpi-lbl">CV / Credentials Submitted</div>
             </div>
         </div>
 
@@ -76,7 +73,7 @@
                 <i class="fas fa-calendar-check"></i>
             </div>
             <div>
-                <div class="dir-staff-kpi-val">6 On Duty</div>
+                <div class="dir-staff-kpi-val">0 On Duty</div>
                 <div class="dir-staff-kpi-lbl">Active Shift Operations Today</div>
             </div>
         </div>
@@ -90,7 +87,7 @@
                 <span>Orphanage Permanent Staff & Caregiver Safeguarding</span>
             </div>
             <span class="badge" style="background:#ecfdf5; color:#047857; font-weight:700; padding:4px 10px; border-radius:20px;">
-                <i class="fas fa-check"></i> All 8 Vetted & Certified
+                <i class="fas fa-check"></i> 0 Staff Verified
             </span>
         </div>
         <table class="dir-staff-table">
@@ -98,98 +95,16 @@
                 <tr>
                     <th>Staff Caregiver</th>
                     <th>Orphanage &amp; Role</th>
-                    <th>Child Safeguarding &amp; Police Check</th>
-                    <th>Medical & CPR Cert</th>
+                    <th>Safeguarding Status</th>
+                    <th>CV / Resume &amp; Credentials</th>
                     <th>Shift Status</th>
                     <th style="text-align: right;">Director Oversight</th>
                 </tr>
             </thead>
             <tbody>
-                <!-- Staff 1: Nurse Mary -->
                 <tr>
-                    <td>
-                        <div class="user-cell">
-                            <div class="user-cell-avatar">NM</div>
-                            <div>
-                                <div class="user-cell-name">Nurse Mary Anne Joseph</div>
-                                <div class="user-cell-dept">Staff ID: HH-CARE-01</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>Lead Clinical Caregiver<br><span style="font-size: 11px; color: #64748b;">Ward Alpha (Nursery & Sickbay)</span></td>
-                    <td><span class="vetted-badge"><i class="fas fa-shield-check"></i> PDRM Vetted (2026)</span></td>
-                    <td>Pediatric CPR Certified<br><span style="font-size: 11px; color: #10b981; font-weight: 700;">Valid to Dec 2027</span></td>
-                    <td><span class="status-pill" style="background:#ecfdf5; color:#047857; font-size:11px; font-weight:700;">On Duty · Day Shift</span></td>
-                    <td style="text-align: right;">
-                        <button type="button" class="btn-director-review" onclick="openStaffDossier('Nurse Mary Anne Joseph', 'Lead Clinical Caregiver · Ward Alpha', 'NM')">
-                            <i class="fas fa-file-shield"></i> PDF
-                        </button>
-                    </td>
-                </tr>
-
-                <!-- Staff 2: Caregiver Lisa -->
-                <tr>
-                    <td>
-                        <div class="user-cell">
-                            <div class="user-cell-avatar" style="background:#fef3c7; color:#b45309;">CL</div>
-                            <div>
-                                <div class="user-cell-name">Caregiver Lisa Wong</div>
-                                <div class="user-cell-dept">Staff ID: HH-CARE-04</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>Infant Care Specialist<br><span style="font-size: 11px; color: #64748b;">Ward Alpha (Nursery Wing)</span></td>
-                    <td><span class="vetted-badge"><i class="fas fa-shield-check"></i> PDRM Vetted (2026)</span></td>
-                    <td>Early Childhood First Aid<br><span style="font-size: 11px; color: #10b981; font-weight: 700;">Valid to Aug 2027</span></td>
-                    <td><span class="status-pill" style="background:#ecfdf5; color:#047857; font-size:11px; font-weight:700;">On Duty · Day Shift</span></td>
-                    <td style="text-align: right;">
-                        <button type="button" class="btn-director-review" onclick="openStaffDossier('Caregiver Lisa Wong', 'Infant Care Specialist · Nursery Wing', 'CL')">
-                            <i class="fas fa-file-shield"></i> PDF
-                        </button>
-                    </td>
-                </tr>
-
-                <!-- Staff 3: Ustaz Hakim -->
-                <tr>
-                    <td>
-                        <div class="user-cell">
-                            <div class="user-cell-avatar" style="background:#e0f2fe; color:#0369a1;">UH</div>
-                            <div>
-                                <div class="user-cell-name">Ustaz Hakim Bin Salleh</div>
-                                <div class="user-cell-dept">Staff ID: HH-EDU-02</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>Education & Pastoral Head<br><span style="font-size: 11px; color: #64748b;">Study Hall & Ward Beta</span></td>
-                    <td><span class="vetted-badge"><i class="fas fa-shield-check"></i> PDRM Vetted (2026)</span></td>
-                    <td>Mental Health First Aid<br><span style="font-size: 11px; color: #10b981; font-weight: 700;">Valid to Jan 2028</span></td>
-                    <td><span class="status-pill" style="background:#ecfdf5; color:#047857; font-size:11px; font-weight:700;">On Duty · Study Hall</span></td>
-                    <td style="text-align: right;">
-                        <button type="button" class="btn-director-review" onclick="openStaffDossier('Ustaz Hakim Bin Salleh', 'Education & Pastoral Head · Study Hall', 'UH')">
-                            <i class="fas fa-file-shield"></i> PDF
-                        </button>
-                    </td>
-                </tr>
-
-                <!-- Staff 4: Chef Razak -->
-                <tr>
-                    <td>
-                        <div class="user-cell">
-                            <div class="user-cell-avatar" style="background:#fce7f3; color:#be185d;">CR</div>
-                            <div>
-                                <div class="user-cell-name">Chef Razak Bin Kassim</div>
-                                <div class="user-cell-dept">Staff ID: HH-KIT-01</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>Head of Nutrition & Kitchen<br><span style="font-size: 11px; color: #64748b;">Orphanage Dining Hall</span></td>
-                    <td><span class="vetted-badge"><i class="fas fa-shield-check"></i> PDRM Vetted (2026)</span></td>
-                    <td>Typhoid & Food Hygiene Cert<br><span style="font-size: 11px; color: #10b981; font-weight: 700;">Grade A Certified</span></td>
-                    <td><span class="status-pill" style="background:#ecfdf5; color:#047857; font-size:11px; font-weight:700;">On Duty · Kitchen</span></td>
-                    <td style="text-align: right;">
-                        <button type="button" class="btn-director-review" onclick="openStaffDossier('Chef Razak Bin Kassim', 'Head of Nutrition & Kitchen', 'CR')">
-                            <i class="fas fa-file-shield"></i> PDF
-                        </button>
+                    <td colspan="6" style="text-align:center; padding: 28px; color: #94a3b8; font-size: 13px;">
+                        No staff records found for this orphanage yet.
                     </td>
                 </tr>
             </tbody>
@@ -203,7 +118,7 @@
                 <i class="fas fa-hand-holding-heart" style="color: #059669;"></i>
                 <span>Community Volunteers & Hours Verification</span>
             </div>
-            <span style="font-size: 12px; color: #64748b;">14 Active Volunteers in Q4 2026</span>
+            <span style="font-size: 12px; color: #64748b;">0 Active Volunteers</span>
         </div>
         <table class="dir-staff-table">
             <thead>
@@ -211,36 +126,15 @@
                     <th>Volunteer Name</th>
                     <th>Profession / Specialization</th>
                     <th>Assigned Duties</th>
-                    <th>Logged Hours (Oct)</th>
+                    <th>Logged Hours</th>
                     <th>Director Review</th>
                 </tr>
             </thead>
             <tbody>
-                <!-- Volunteer 1: Dr. Raymond Lee -->
                 <tr>
-                    <td><strong>Dr. Raymond Lee</strong><br><span style="font-size: 11px; color: #64748b;">Pediatric Specialist</span></td>
-                    <td>Medical & Health Rounds</td>
-                    <td>Weekly Clinical Consultations (Sickbay)</td>
-                    <td><strong style="color: #4f46e5;">18 Hours</strong></td>
-                    <td><span class="status-pill" style="background:#ecfdf5; color:#047857; font-size:11px; font-weight:700;"><i class="fas fa-check-circle"></i> Hours Approved</span></td>
-                </tr>
-
-                <!-- Volunteer 2: Brother David -->
-                <tr>
-                    <td><strong>Brother David Tan</strong><br><span style="font-size: 11px; color: #64748b;">Secondary Math Teacher</span></td>
-                    <td>Academic Tutoring</td>
-                    <td>Saturday Math & Science Clinic (Darjah 4-6)</td>
-                    <td><strong style="color: #4f46e5;">12 Hours</strong></td>
-                    <td><span class="status-pill" style="background:#ecfdf5; color:#047857; font-size:11px; font-weight:700;"><i class="fas fa-check-circle"></i> Hours Approved</span></td>
-                </tr>
-
-                <!-- Volunteer 3: Sarah Farhana -->
-                <tr>
-                    <td><strong>Sarah Farhana</strong><br><span style="font-size: 11px; color: #64748b;">Dental Officer</span></td>
-                    <td>Health Escort</td>
-                    <td>Hospital Transport & Dental Escort</td>
-                    <td><strong style="color: #d97706;">6 Hours</strong></td>
-                    <td><span class="status-pill" style="background:#fef3c7; color:#b45309; font-size:11px; font-weight:700;"><i class="fas fa-clock"></i> Pending Sign-off</span></td>
+                    <td colspan="5" style="text-align:center; padding: 28px; color: #94a3b8; font-size: 13px;">
+                        No active volunteers found in database yet.
+                    </td>
                 </tr>
             </tbody>
         </table>

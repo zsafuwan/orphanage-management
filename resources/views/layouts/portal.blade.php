@@ -36,12 +36,97 @@
     <link rel="stylesheet" href="{{ asset('css/hopehaven-studio.css') }}?v={{ substr(hash_file('sha256', public_path('css/hopehaven-studio.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/portal-refinement.css') }}?v={{ substr(hash_file('sha256', public_path('css/portal-refinement.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/floating-cards.css') }}?v={{ substr(hash_file('sha256', public_path('css/floating-cards.css')), 0, 12) }}">
+    <link rel="stylesheet" href="{{ asset('css/upload-button.css') }}?v={{ file_exists(public_path('css/upload-button.css')) ? substr(hash_file('sha256', public_path('css/upload-button.css')), 0, 12) : '1' }}">
+    <link rel="stylesheet" href="{{ asset('css/download-button.css') }}?v={{ file_exists(public_path('css/download-button.css')) ? substr(hash_file('sha256', public_path('css/download-button.css')), 0, 12) : '1' }}">
+    @include('partials.global-loader-head')
 </head>
 @php
     $isDirector = request()->routeIs('director.*') || request()->is('director*') || request('view') === 'director' || request('role') === 'director';
     $isStaff = !$isDirector && (request()->routeIs('dashboard.staff') || request()->routeIs('staff.*') || request()->routeIs('*.staff') || request('view') === 'staff' || request('role') === 'staff');
+    $portalAccount = $portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), $isDirector ? 'director' : ($isStaff ? 'staff' : 'admin'));
+    $allowedPortalView = $portalAccount['is_authenticated'] ? $portalAccount['default_view'] : null;
+    $portalOrgName = 'HopeHaven Orphanage';
+    $portalOrgAddress = '';
+    $portalOrgPhone = '';
+    $portalOrgEmail = '';
+    try {
+        $orgRow = \Illuminate\Support\Facades\DB::connection('pgsql')->table('Organization')->orderBy('Organization_Id')->first();
+        if ($orgRow) {
+            if (! empty($orgRow->Organization_Name)) {
+                $portalOrgName = trim((string) $orgRow->Organization_Name);
+            }
+            if (! empty($orgRow->Organization_Address)) {
+                $portalOrgAddress = trim((string) $orgRow->Organization_Address);
+            }
+            if (! empty($orgRow->Organization_ConNum)) {
+                $portalOrgPhone = trim((string) $orgRow->Organization_ConNum);
+            }
+            if (! empty($orgRow->Organization_Email)) {
+                $portalOrgEmail = trim((string) $orgRow->Organization_Email);
+            }
+        }
+    } catch (\Throwable) {
+    }
+    $portalOrphanageName = '';
+    $portalOrphanageAddress = '';
+    $portalOrphanageId = '';
+    if (! empty($portalAccount['is_authenticated']) && ($isDirector || $isStaff || in_array($portalAccount['default_view'] ?? '', ['director', 'staff'], true))) {
+        try {
+            $uid = (int) ($portalAccount['user_id'] ?? 0);
+            $orphId = null;
+            $snap = \App\Services\LocalBackupStore::read(
+                \App\Services\WelfareRequestRecords::BACKUP_KEY,
+                \App\Services\WelfareRequestRecords::defaultSnapshot()
+            );
+            foreach ($snap['user'] ?? [] as $uRow) {
+                if ((int) ($uRow['User_Id'] ?? 0) === $uid) {
+                    if (! empty($uRow['Orphanage_Id'])) {
+                        $orphId = (int) $uRow['Orphanage_Id'];
+                    }
+                    if (! empty($uRow['Orphanage_Name'])) {
+                        $portalOrphanageName = trim((string) $uRow['Orphanage_Name']);
+                    }
+                    break;
+                }
+            }
+            if (! $orphId && ($portalAccount['default_view'] ?? '') === 'staff') {
+                $mysqlSnap = \App\Services\LocalBackupStore::read(
+                    \App\Services\StaffVolunteerRecords::BACKUP_KEY,
+                    \App\Services\StaffVolunteerRecords::defaultSnapshot()
+                );
+                foreach ($mysqlSnap['staff'] ?? [] as $sRow) {
+                    if ((int) ($sRow['User_Id'] ?? 0) === $uid && ! empty($sRow['Orphanage_Id'])) {
+                        $orphId = (int) $sRow['Orphanage_Id'];
+                        break;
+                    }
+                }
+            }
+            if ($orphId) {
+                $portalOrphanageId = (string) $orphId;
+                foreach ($snap['orphanage'] ?? [] as $hRow) {
+                    if ((int) ($hRow['Orphanage_Id'] ?? 0) === $orphId) {
+                        if (! empty($hRow['Name'])) {
+                            $portalOrphanageName = trim((string) $hRow['Name']);
+                        }
+                        if (! empty($hRow['Address'])) {
+                            $portalOrphanageAddress = trim((string) $hRow['Address']);
+                        }
+                        break;
+                    }
+                }
+            }
+            if ($portalOrphanageName === '' && ! empty($portalAccount['affiliation']) && ! in_array($portalAccount['affiliation'], ['HopeHaven Orphanage', 'Unassigned Orphanage'], true)) {
+                $portalOrphanageName = trim((string) $portalAccount['affiliation']);
+            }
+            if ($portalOrphanageAddress === '' && ! empty($portalAccount['address']) && $portalAccount['address'] !== 'Not set') {
+                $portalOrphanageAddress = trim((string) $portalAccount['address']);
+            }
+        } catch (\Throwable) {
+        }
+    }
 @endphp
-<body class="care-workspace {{ $isStaff || request()->routeIs('staff-volunteers', 'director.staff-volunteers', 'director.register-staff') ? 'care-staff' : '' }}" data-page="{{ request()->path() }}" data-sync="browser-local" data-portal-role="{{ $isDirector ? 'director' : ($isStaff ? 'staff' : 'admin') }}">
+<body class="care-workspace {{ $isStaff || request()->routeIs('staff-volunteers', 'director.staff-volunteers', 'director.register-staff') ? 'care-staff' : '' }}" data-page="{{ request()->path() }}" data-sync="browser-local" data-portal-role="{{ $isDirector ? 'director' : ($isStaff ? 'staff' : 'admin') }}" data-portal-user-id="{{ $portalAccount['user_id'] ?? '' }}" data-portal-user-name="{{ $portalAccount['full_name'] }}" data-portal-user-username="{{ $portalAccount['username'] }}" data-portal-user-code="{{ $portalAccount['staff_code'] }}" data-portal-user-role="{{ $portalAccount['role_label'] }}" data-portal-user-email="{{ $portalAccount['email'] ?? '' }}" data-portal-user-phone="{{ ($portalAccount['phone'] ?? 'Not set') !== 'Not set' ? $portalAccount['phone'] : '' }}" data-portal-org-name="{{ $portalOrgName }}" data-portal-org-address="{{ $portalOrgAddress }}" data-portal-org-phone="{{ $portalOrgPhone }}" data-portal-org-email="{{ $portalOrgEmail }}" data-portal-orphanage-id="{{ $portalOrphanageId }}" data-portal-orphanage-name="{{ $portalOrphanageName }}" data-portal-orphanage-address="{{ $portalOrphanageAddress }}">
+    @include('partials.global-loader')
     <div class="portal-wrapper tw:flex tw:min-h-screen">
         <!-- Sidebar Navigation -->
         <aside class="portal-sidebar" id="care-navigation" aria-label="Main navigation">
@@ -152,7 +237,7 @@
                         </a>
                         
                         @if(!$isStaff)
-                        <a href="{{ route('register') }}" class="nav-item {{ request()->routeIs('register') ? 'active' : '' }}">
+                        <a href="{{ route('register.admin') }}" class="nav-item {{ request()->routeIs('register.admin') ? 'active' : '' }}">
                             <i class="fas fa-user-shield"></i>
                             <span>Register Admin</span>
                         </a>
@@ -166,41 +251,24 @@
             </div>
 
             <div class="sidebar-footer">
-                <div class="care-sidebar-note">
-                    <span class="care-note-icon"><i class="fas fa-seedling" aria-hidden="true"></i></span>
-                    <a href="{{ route('home') }}">Our orphanage <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
-                </div>
-                @if($isDirector)
-                    <a href="{{ route('director.profile') }}" class="user-profile-badge" style="text-decoration: none; color: inherit; display: flex; width: 100%; transition: opacity 0.2s;" title="View Profile">
-                        <div class="user-avatar" style="background: #3f4e63;">
-                            SS
-                        </div>
-                        <div>
-                            <div class="user-meta-name">Sister Sarah</div>
-                            <div class="user-meta-role">Orphanage Director</div>
-                        </div>
-                    </a>
-                @elseif($isStaff)
-                    <a href="{{ route('staff.profile') }}" class="user-profile-badge" style="text-decoration: none; color: inherit; display: flex; width: 100%; transition: opacity 0.2s;" title="View Profile & Duty Status">
-                        <div class="user-avatar" style="background: #2f6145;">
-                            NM
-                        </div>
-                        <div>
-                            <div class="user-meta-name">Nurse Mary</div>
-                            <div class="user-meta-role">Senior Caregiver · On Duty</div>
-                        </div>
-                    </a>
-                @else
-                    <a href="{{ route('profile') }}" class="user-profile-badge" style="text-decoration: none; color: inherit; display: flex; width: 100%; transition: opacity 0.2s;" title="View Profile & Credentials">
-                        <div class="user-avatar">
-                            SG
-                        </div>
-                        <div>
-                            <div class="user-meta-name">Sister Grace</div>
-                            <div class="user-meta-role">Orphanage Admin</div>
-                        </div>
-                    </a>
-                @endif
+                <a href="{{ $isDirector ? route('director.profile') : ($isStaff ? route('staff.profile') : route('profile')) }}" class="user-profile-badge" style="text-decoration: none; color: inherit; display: flex; width: 100%; transition: opacity 0.2s;" title="View Profile & Credentials">
+                    <div class="user-avatar" style="{{ $isDirector ? 'background: #3f4e63;' : ($isStaff ? 'background: #2f6145;' : '') }}">
+                        {{ $portalAccount['initials'] }}
+                    </div>
+                    <div>
+                        <div class="user-meta-name">{{ $portalAccount['full_name'] }}</div>
+                        <div class="user-meta-role">{{ $portalAccount['role_label'] }}</div>
+                    </div>
+                </a>
+                @auth
+                    <form method="POST" action="{{ route('logout') }}" style="margin-top: 10px; width: 100%;">
+                        @csrf
+                        <button type="submit" class="nav-item" style="width: 100%; background: transparent; border: 1px solid #d5dec8; cursor: pointer; justify-content: center;">
+                            <i class="fas fa-right-from-bracket" aria-hidden="true"></i>
+                            <span>Log out</span>
+                        </button>
+                    </form>
+                @endauth
             </div>
         </aside>
 
@@ -233,22 +301,28 @@
                     <span class="care-sync-status" title="Updates appear automatically across open tabs in this browser"><span aria-hidden="true"></span> Live updates</span>
                     <!-- Dashboard Role Switcher Pill -->
                     <div class="dashboard-view-switcher" style="margin-right: 6px;">
-                        <a href="{{ route('director.dashboard') }}" class="{{ $isDirector ? 'active director-mode' : '' }}" title="Director Portal">
-                            <i class="fas fa-crown"></i> Director View
-                        </a>
-                        <a href="{{ route('dashboard') }}" class="{{ !$isDirector && !$isStaff ? 'active admin-mode' : '' }}" title="Admin Dashboard">
-                            <i class="fas fa-shield-alt"></i> Admin View
-                        </a>
-                        <a href="{{ route('dashboard.staff') }}" class="{{ $isStaff ? 'active staff-mode' : '' }}" title="Caregiver & Daily Operations Dashboard">
-                            <i class="fas fa-user-clock"></i> Staff View
-                        </a>
+                        @if($allowedPortalView === null || $allowedPortalView === 'director')
+                            <a href="{{ route('director.dashboard') }}" class="{{ $allowedPortalView === 'director' || $isDirector ? 'active director-mode' : '' }}" title="Director Portal">
+                                <i class="fas fa-crown"></i> Director View
+                            </a>
+                        @endif
+                        @if($allowedPortalView === null || $allowedPortalView === 'admin')
+                            <a href="{{ route('dashboard') }}" class="{{ $allowedPortalView === 'admin' || (!$isDirector && !$isStaff) ? 'active admin-mode' : '' }}" title="Admin Dashboard">
+                                <i class="fas fa-shield-alt"></i> Admin View
+                            </a>
+                        @endif
+                        @if($allowedPortalView === null || $allowedPortalView === 'staff')
+                            <a href="{{ route('dashboard.staff') }}" class="{{ $allowedPortalView === 'staff' || $isStaff ? 'active staff-mode' : '' }}" title="Caregiver & Daily Operations Dashboard">
+                                <i class="fas fa-user-clock"></i> Staff View
+                            </a>
+                        @endif
                     </div>
 
                     <!-- Notification Bell & Dropdown -->
                     <div class="topbar-notifications-wrap">
                         <button class="topbar-bell-btn" id="topbar_bell_toggle" onclick="toggleNotificationsDropdown(event)" title="Duty & Orphanage Notifications">
                             <i class="far fa-bell"></i>
-                            <span class="bell-badge" id="topbar_bell_count">3</span>
+                            <span class="bell-badge" id="topbar_bell_count" style="display: none;">0</span>
                         </button>
 
                         <div class="notifications-dropdown" id="notifications_dropdown">
@@ -256,63 +330,17 @@
                                 <div class="notif-head-title">
                                     <i class="fas fa-bell" style="color: var(--primary);"></i>
                                     <span>Duty Notifications</span>
-                                    <span class="badge" style="background: #e2e8f0; font-size: 11px; padding: 2px 7px;" id="dropdown_unread_badge">3 New</span>
+                                    <span class="badge" style="background: #f1f5f9; font-size: 11px; padding: 2px 7px;" id="dropdown_unread_badge">0 New</span>
                                 </div>
                                 <button class="notif-head-btn" onclick="markAllNotificationsRead(event)">Mark Read</button>
                             </div>
 
                             <div class="notif-dropdown-list" id="dropdown_notif_list">
-                                <!-- Item 1: Clinical Dental Check -->
-                                <div class="notif-item unread" onclick="handleNotificationClick('Aminah Dental Appointment', '10:30 AM with Volunteer Sarah at Klinik Titiwangsa')">
-                                    <div class="notif-item-icon red">
-                                        <i class="fas fa-tooth"></i>
-                                    </div>
-                                    <div class="notif-item-text">
-                                        <div class="notif-item-title">Dental Clinic Visit (Aminah)</div>
-                                        <div class="notif-item-desc">Scheduled at 10:30 AM with Volunteer Sarah. Transport confirmed.</div>
-                                        <div class="notif-item-time">12 mins ago · Health Routine</div>
-                                    </div>
-                                </div>
-
-                                <!-- Item 2: Medication Alert -->
-                                <div class="notif-item unread" onclick="handleNotificationClick('Ahmad Inhaler Review', 'Scheduled at 14:00 before sports activity')">
-                                    <div class="notif-item-icon amber">
-                                        <i class="fas fa-lungs"></i>
-                                    </div>
-                                    <div class="notif-item-text">
-                                        <div class="notif-item-title">Asthma Inhaler Check (Ahmad)</div>
-                                        <div class="notif-item-desc">Afternoon peak-flow inspection required at 14:00.</div>
-                                        <div class="notif-item-time">35 mins ago · Medication</div>
-                                    </div>
-                                </div>
-
-                                <!-- Item 3: Handover Note -->
-                                <div class="notif-item unread" onclick="handleNotificationClick('Night Shift Handover', 'Brother Thomas logged peaceful night report')">
-                                    <div class="notif-item-icon green">
-                                        <i class="fas fa-exchange-alt"></i>
-                                    </div>
-                                    <div class="notif-item-text">
-                                        <div class="notif-item-title">Night Shift Handover Published</div>
-                                        <div class="notif-item-desc">Brother Thomas: "All 4 wards slept well. Oatmeal breakfast prepped."</div>
-                                        <div class="notif-item-time">1 hr ago · Duty Log</div>
-                                    </div>
-                                </div>
-
-                                <!-- Item 4: Storeroom Approval -->
-                                <div class="notif-item" onclick="handleNotificationClick('Storeroom Dispatch', 'Ward Alpha supplies ready for collection at Bay 2')">
-                                    <div class="notif-item-icon purple">
-                                        <i class="fas fa-box-open"></i>
-                                    </div>
-                                    <div class="notif-item-text">
-                                        <div class="notif-item-title">Supply Request Approved</div>
-                                        <div class="notif-item-desc">Sister Grace approved Nursery Wipes & Formula milk package.</div>
-                                        <div class="notif-item-time">2 hrs ago · Storeroom</div>
-                                    </div>
-                                </div>
+                                <div style="padding: 20px 16px; text-align: center; color: #64748b; font-size: 12.5px;">No notifications yet.</div>
                             </div>
 
                             <div class="notif-dropdown-footer">
-                                <a href="{{ route('dashboard.staff') }}" class="notif-footer-link">
+                                <a href="{{ $isDirector ? route('director.staff-volunteers') : ($isStaff ? route('dashboard.staff') : route('staff-volunteers')) }}" class="notif-footer-link">
                                     View Staff Duty Schedule &rarr;
                                 </a>
                             </div>
@@ -321,21 +349,21 @@
 
                     @if($isDirector)
                         <a href="{{ route('director.profile') }}" class="topbar-user-link {{ request()->routeIs('director.profile*') ? 'active' : '' }}" title="Director Profile">
-                            <span class="topbar-avatar" style="background: #3f4e63;">SS</span>
-                            <span class="topbar-username">Sister Sarah</span>
-                            <span class="topbar-role-badge" style="background: #edf0f4; color: #3f4e63; border-color: #d6dde6;">Director</span>
+                            <span class="topbar-avatar" style="background: #3f4e63;">{{ $portalAccount['initials'] }}</span>
+                            <span class="topbar-username">{{ $portalAccount['username'] }}</span>
+                            <span class="topbar-role-badge" style="background: #edf0f4; color: #3f4e63; border-color: #d6dde6;">{{ $portalAccount['short_role'] }}</span>
                         </a>
                     @elseif($isStaff)
                         <a href="{{ route('staff.profile') }}" class="topbar-user-link {{ request()->routeIs('profile*') || request()->routeIs('staff.profile*') ? 'active' : '' }}" title="My Staff Profile & Duty Status">
-                            <span class="topbar-avatar" style="background: #2f6145;">NM</span>
-                            <span class="topbar-username">Nurse Mary</span>
-                            <span class="topbar-role-badge" style="background: #eaf2ec; color: #2f6145; border-color: #cee0d3;">Staff</span>
+                            <span class="topbar-avatar" style="background: #2f6145;">{{ $portalAccount['initials'] }}</span>
+                            <span class="topbar-username">{{ $portalAccount['username'] }}</span>
+                            <span class="topbar-role-badge" style="background: #eaf2ec; color: #2f6145; border-color: #cee0d3;">{{ $portalAccount['short_role'] }}</span>
                         </a>
                     @else
                         <a href="{{ route('profile') }}" class="topbar-user-link {{ request()->routeIs('profile*') || request()->routeIs('staff.profile*') ? 'active' : '' }}" title="My Profile & Security">
-                            <span class="topbar-avatar">SG</span>
-                            <span class="topbar-username">Sister Grace</span>
-                            <span class="topbar-role-badge">Admin</span>
+                            <span class="topbar-avatar">{{ $portalAccount['initials'] }}</span>
+                            <span class="topbar-username">{{ $portalAccount['username'] }}</span>
+                            <span class="topbar-role-badge">{{ $portalAccount['short_role'] }}</span>
                         </a>
                     @endif
                 </div>

@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->validateCsrfTokens(except: [
             'payments/billplz/callback',
+            'payments/billplz/welfare/callback',
         ]);
 
         $middleware->web(append: [

@@ -21,15 +21,15 @@
             <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-md); padding: 18px; margin-bottom: 18px;">
                 <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 13px;">
                     <span style="color: #64748b;">Staff Access ID:</span>
-                    <strong id="success_staff_id" style="font-family: monospace; color: #4f46e5; font-size: 14px;">HH-CARE-09</strong>
+                    <strong id="success_staff_id" style="font-family: monospace; color: #4f46e5; font-size: 14px;">HH-CARE-01</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 13px;">
                     <span style="color: #64748b;">Authorizing Director:</span>
-                    <strong>Sister Sarah (Director)</strong>
+                    <strong id="success_staff_authorizer">{{ $directorAccount['full_name'] ?? 'Director' }} ({{ $directorAccount['role_label'] ?? 'Director' }})</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; padding-top: 10px; border-top: 1px dashed #cbd5e1; font-size: 13px;">
                     <span style="color: #64748b;">Temporary Password:</span>
-                    <strong id="success_staff_password" style="font-family: monospace; color: #059669;">Caregiver@2026</strong>
+                    <strong id="success_staff_password" style="font-family: monospace; color: #059669;">—</strong>
                 </div>
             </div>
 
@@ -40,9 +40,7 @@
         </div>
         <div class="director-modal-foot">
             <button type="button" class="btn-tab" style="background:#f1f5f9; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;" onclick="closeDirectorModal('modal_staff_onboarding_success')">Close</button>
-            <button type="button" class="btn-director-review" onclick="printStaffCredentialSlip()">
-                <i class="fas fa-print"></i> Print Credential Slip
-            </button>
+            <x-download-button size="sm" onclick="printStaffCredentialSlip()">Print Credential Slip</x-download-button>
             <button type="button" class="btn-sign" onclick="copyStaffCredentials()">
                 <i class="fas fa-copy"></i> Copy Credentials
             </button>

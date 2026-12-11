@@ -1,68 +1,51 @@
 @extends('layouts.portal')
 
 @section('title', 'My Profile & Account Details')
-@section('breadcrumb', 'Staff & Volunteers Profile')
+@section('breadcrumb', 'Account Profile')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/portal/profile.css') }}?v={{ substr(hash_file('sha256', public_path('css/portal/profile.css')), 0, 12) }}">
 @endpush
 
-@section('content')
-<!-- Subsystem Header -->
-<div class="page-header-card">
-    <div>
-        <div class="subsystem-pill" style="background: #8b5cf6;">
-            <i class="fas fa-id-card"></i> Staff & Volunteers Identity & Credentials
-        </div>
-        <h1 class="page-title">My Profile & Login Details</h1>
-        <p class="page-desc">
-            View and update your personal details including full name, username, affiliation, email, phone number, organization address, and password.
-        </p>
-    </div>
-    <div class="header-action-group">
-        <a href="{{ route('staff.profile') }}" class="btn-outline" style="border-color: #10b981; color: #059669; font-weight: 600;" title="Switch to Staff Caregiver Profile">
-            <i class="fas fa-user-nurse"></i> Staff Profile View
-        </a>
-        <button class="btn-outline" id="btn_toggle_inline_edit" onclick="toggleInlineEdit()">
-            <i class="fas fa-edit"></i> <span id="inline_edit_btn_text">Inline Edit Mode</span>
-        </button>
-        <button class="btn-outline" onclick="openModal('modal_change_password')">
-            <i class="fas fa-key"></i> Change Password
-        </button>
-    </div>
-</div>
+@php
+    $profile = $profile ?? app(\App\Services\PortalProfileService::class)->buildFull(auth()->user(), 'admin');
+    $inputEmail = in_array($profile['email'], ['Not set', 'Not signed in'], true) ? '' : $profile['email'];
+    $inputPhone = $profile['phone'] === 'Not set' ? '' : $profile['phone'];
+    $inputAddress = $profile['address'] === 'Not set' ? '' : $profile['address'];
+@endphp
 
+@section('content')
 <!-- Profile Hero Identity Card -->
 <div class="profile-hero-card">
     <div class="profile-hero-content">
         <div class="profile-hero-left">
             <div class="profile-avatar-wrapper">
                 <div class="profile-avatar-circle" id="hero_avatar_display">
-                    SG
+                    {{ $profile['initials'] }}
                 </div>
-                <div class="avatar-status-dot" title="Active on-duty staff"></div>
+                <div class="avatar-status-dot" title="{{ $profile['is_authenticated'] ? 'Signed-in account' : 'Guest session' }}"></div>
             </div>
 
             <div class="profile-hero-details">
                 <h1 id="hero_fullname_display">
-                    Sister Grace Montgomery
-                    <span class="tag-badge verified-badge" title="Verified Orphanage Staff">
-                        <i class="fas fa-check-circle"></i> Verified
+                    {{ $profile['full_name'] }}
+                    <span class="tag-badge verified-badge" title="Account Verification Status">
+                        <i class="fas fa-check-circle"></i> {{ $profile['is_authenticated'] ? 'Verified' : 'Guest' }}
                     </span>
                 </h1>
 
                 <div class="profile-tag-group">
                     <span class="tag-badge role-badge" id="hero_role_badge">
-                        <i class="fas fa-shield-alt"></i>Administrator
+                        <i class="fas fa-shield-alt"></i> {{ $profile['role_label'] }}
                     </span>
                     <span class="tag-badge username-badge" id="hero_username_badge" onclick="copyText($('#display_username').text(), 'Username copied to clipboard!')" style="cursor: pointer;" title="Click to copy username">
-                        <i class="fas fa-at"></i> <span id="hero_username_text">sister.grace</span> <i class="fas fa-copy" style="font-size: 10px; margin-left: 2px;"></i>
+                        <i class="fas fa-at"></i> <span id="hero_username_text">{{ $profile['username'] }}</span> <i class="fas fa-copy" style="font-size: 10px; margin-left: 2px;"></i>
                     </span>
                 </div>
 
                 <div class="profile-affiliation-sub" id="hero_affiliation_display">
                     <i class="fas fa-building" style="color: var(--primary);"></i>
-                    <span id="hero_affiliation_text">HopeHaven Orphanage – Child Welfare & Social Services Foundation</span>
+                    <span id="hero_affiliation_text">{{ $profile['affiliation'] }}</span>
                 </div>
             </div>
         </div>
@@ -72,7 +55,7 @@
                 <i class="fas fa-envelope"></i> Copy Email
             </button>
             <button class="btn-outline" onclick="openModal('modal_qr_id')">
-                <i class="fas fa-qrcode"></i> Digital Staff ID
+                <i class="fas fa-qrcode"></i> Digital ID Pass
             </button>
         </div>
     </div>
@@ -82,22 +65,21 @@
         <div class="hero-stat-item">
             <span class="hero-stat-label">System Role</span>
             <span class="hero-stat-val" id="kpi_role">
-                <i class="fas fa-user-shield" style="color: #8b5cf6;"></i> Administrator
+                <i class="fas fa-user-shield" style="color: #8b5cf6;"></i> {{ $profile['role_label'] }}
             </span>
         </div>
         <div class="hero-stat-item">
             <span class="hero-stat-label">Access Level</span>
             <span class="hero-stat-val" style="color: #10b981;">
-                <i class="fas fa-certificate"></i> Tier 1 (Master)
+                <i class="fas fa-certificate"></i> {{ $profile['access_level'] }}
             </span>
         </div>
         <div class="hero-stat-item">
-            <span class="hero-stat-label">Safeguarding Badge</span>
+            <span class="hero-stat-label">Account ID</span>
             <span class="hero-stat-val" style="color: var(--teal);">
-                <i class="fas fa-id-badge"></i> Certified (Active)
+                <i class="fas fa-id-badge"></i> {{ $profile['staff_code'] }}
             </span>
         </div>
-
     </div>
 </div>
 
@@ -111,7 +93,7 @@
             <div class="profile-card">
                 <div class="profile-card-header">
                     <div class="profile-card-title">
-                        <i class="fas fa-user-circle"></i> Core Identity & Organizational Affiliation
+                        <i class="fas fa-user-circle"></i> Core Identity &amp; Organizational Affiliation
                     </div>
                 </div>
 
@@ -123,7 +105,7 @@
                                 <i class="fas fa-signature"></i> Full Name
                             </label>
                             <div class="view-mode-item field-value-box">
-                                <span class="field-value-text" id="display_fullname">Sister Grace Montgomery</span>
+                                <span class="field-value-text" id="display_fullname">{{ $profile['full_name'] }}</span>
                                 <div class="field-actions-cluster">
                                     <button type="button" class="field-action-btn edit-btn" onclick="openEditProfileModal('fullname')" title="Edit Full Name">
                                         <i class="fas fa-pen"></i>
@@ -133,7 +115,7 @@
                                     </button>
                                 </div>
                             </div>
-                            <input type="text" id="inline_input_fullname" class="edit-mode-item editable-input" style="display: none;" value="Sister Grace Montgomery" required>
+                            <input type="text" id="inline_input_fullname" class="edit-mode-item editable-input" style="display: none;" value="{{ $profile['full_name'] }}" required>
                         </div>
 
                         <!-- 2. USERNAME (Editable) -->
@@ -142,7 +124,7 @@
                                 <i class="fas fa-at"></i> Username
                             </label>
                             <div class="view-mode-item field-value-box mono">
-                                <span class="field-value-text" id="display_username">sister.grace</span>
+                                <span class="field-value-text" id="display_username">{{ $profile['username'] }}</span>
                                 <div class="field-actions-cluster">
                                     <button type="button" class="field-action-btn edit-btn" onclick="openEditProfileModal('username')" title="Edit Username">
                                         <i class="fas fa-pen"></i>
@@ -154,7 +136,7 @@
                             </div>
                             <div class="edit-mode-item input-prefix-group" style="display: none;">
                                 <span class="input-prefix-addon">@</span>
-                                <input type="text" id="inline_input_username" class="editable-input" value="sister.grace" required>
+                                <input type="text" id="inline_input_username" class="editable-input" value="{{ $profile['username'] }}">
                             </div>
                         </div>
 
@@ -164,19 +146,19 @@
                                 <i class="fas fa-user-tag"></i> Role
                             </label>
                             <div class="field-value-box">
-                                <span class="field-value-text" id="display_role">Administrator</span>
-                                <span class="tag-badge role-badge" style="font-size: 10px; padding: 2px 7px;">RBAC Tier 1</span>
+                                <span class="field-value-text" id="display_role">{{ $profile['role_label'] }}</span>
+                                <span class="tag-badge role-badge" style="font-size: 10px; padding: 2px 7px;">{{ $profile['rbac_tier'] }}</span>
                             </div>
                         </div>
 
                         <!-- 4. PERSONNEL CODE (Employee ID) -->
                         <div class="detail-field-item">
                             <label class="field-label">
-                                <i class="fas fa-barcode"></i> Staff ID
+                                <i class="fas fa-barcode"></i> Account / Staff ID
                             </label>
                             <div class="field-value-box mono">
-                                <span class="field-value-text">HH-ADM-2021-042</span>
-                                <span class="tag-badge" style="background: rgba(16, 185, 129, 0.1); color: #10b981; font-size: 10px;">Valid</span>
+                                <span class="field-value-text" id="display_staff_code">{{ $profile['staff_code'] }}</span>
+                                <span class="tag-badge" style="background: rgba(16, 185, 129, 0.1); color: #10b981; font-size: 10px;">Active</span>
                             </div>
                         </div>
 
@@ -186,7 +168,7 @@
                                 <i class="fas fa-hospital-alt"></i> Organization
                             </label>
                             <div class="view-mode-item field-value-box">
-                                <span class="field-value-text" id="display_affiliation">HopeHaven Orphanage – Child Welfare & Social Services Foundation</span>
+                                <span class="field-value-text" id="display_affiliation">{{ $profile['affiliation'] }}</span>
                                 <div class="field-actions-cluster">
                                     <button type="button" class="field-action-btn edit-btn" onclick="openEditProfileModal('affiliation')" title="Edit Affiliation">
                                         <i class="fas fa-pen"></i>
@@ -196,7 +178,7 @@
                                     </button>
                                 </div>
                             </div>
-                            <input type="text" id="inline_input_affiliation" class="edit-mode-item editable-input" style="display: none;" value="HopeHaven Orphanage – Child Welfare & Social Services Foundation" required>
+                            <input type="text" id="inline_input_affiliation" class="edit-mode-item editable-input" style="display: none;" value="{{ $profile['affiliation'] }}">
                         </div>
                     </div>
                 </div>
@@ -206,7 +188,7 @@
             <div class="profile-card">
                 <div class="profile-card-header">
                     <div class="profile-card-title">
-                        <i class="fas fa-map-marker-alt"></i> Contact Communications & Physical Address
+                        <i class="fas fa-map-marker-alt"></i> Contact Communications &amp; Physical Address
                     </div>
                 </div>
 
@@ -215,10 +197,10 @@
                         <!-- 6. EMAIL ADDRESS (Editable) -->
                         <div class="detail-field-item">
                             <label class="field-label" for="inline_input_email">
-                                <i class="fas fa-envelope"></i>Email 
+                                <i class="fas fa-envelope"></i> Email
                             </label>
                             <div class="view-mode-item field-value-box">
-                                <span class="field-value-text" id="display_email">grace.montgomery@hopehaven.org</span>
+                                <span class="field-value-text" id="display_email">{{ $profile['email'] }}</span>
                                 <div class="field-actions-cluster">
                                     <button type="button" class="field-action-btn edit-btn" onclick="openEditProfileModal('email')" title="Edit Email">
                                         <i class="fas fa-pen"></i>
@@ -228,7 +210,7 @@
                                     </button>
                                 </div>
                             </div>
-                            <input type="email" id="inline_input_email" class="edit-mode-item editable-input" style="display: none;" value="grace.montgomery@hopehaven.org" required>
+                            <input type="email" id="inline_input_email" class="edit-mode-item editable-input" style="display: none;" value="{{ $inputEmail }}" required>
                         </div>
 
                         <!-- 7. NO. PHONE (Editable) -->
@@ -237,7 +219,7 @@
                                 <i class="fas fa-phone"></i> No. Phone (Telephone)
                             </label>
                             <div class="view-mode-item field-value-box mono">
-                                <span class="field-value-text" id="display_phone">+60 11-1111111</span>
+                                <span class="field-value-text" id="display_phone">{{ $profile['phone'] }}</span>
                                 <div class="field-actions-cluster">
                                     <button type="button" class="field-action-btn edit-btn" onclick="openEditProfileModal('phone')" title="Edit Phone Number">
                                         <i class="fas fa-pen"></i>
@@ -247,7 +229,7 @@
                                     </button>
                                 </div>
                             </div>
-                            <input type="tel" id="inline_input_phone" class="edit-mode-item editable-input" style="display: none;" value="+1 (555) 234-8890" required>
+                            <input type="tel" id="inline_input_phone" class="edit-mode-item editable-input" style="display: none;" value="{{ $inputPhone }}" placeholder="+60 ...">
                         </div>
 
                         <!-- 8. PHYSICAL ADDRESS (Editable) -->
@@ -256,7 +238,7 @@
                                 <i class="fas fa-home"></i> Organization Address
                             </label>
                             <div class="view-mode-item field-value-box">
-                                <span class="field-value-text" id="display_address">Plot 42 Hope Haven Orphanage Blvd, Staff Residence Suite 3B, St. Jude Valley, CA 94103, United States</span>
+                                <span class="field-value-text" id="display_address">{{ $profile['address'] }}</span>
                                 <div class="field-actions-cluster">
                                     <button type="button" class="field-action-btn edit-btn" onclick="openEditProfileModal('address')" title="Edit Address">
                                         <i class="fas fa-pen"></i>
@@ -266,7 +248,7 @@
                                     </button>
                                 </div>
                             </div>
-                            <textarea id="inline_input_address" class="edit-mode-item editable-input" rows="2" style="display: none;" required>Plot 42 Hope Haven Orphanage Blvd, Staff Residence Suite 3B, St. Jude Valley, CA 94103, United States</textarea>
+                            <textarea id="inline_input_address" class="edit-mode-item editable-input" rows="2" style="display: none;" placeholder="Enter organization or office address">{{ $inputAddress }}</textarea>
                         </div>
                     </div>
 
@@ -275,22 +257,22 @@
                         <button type="button" class="btn-outline" onclick="toggleInlineEdit(false)">
                             Cancel
                         </button>
-                        <button type="submit" class="btn-primary">
+                        <button type="submit" class="btn-primary" id="btn_inline_save_profile">
                             <i class="fas fa-save"></i> Save All Changes
                         </button>
                     </div>
 
-                    <!-- Address GPS / Location Card Preview -->
+                    <!-- Affiliation / Location Preview -->
                     <div class="address-map-card">
                         <div class="address-map-icon">
                             <i class="fas fa-compass"></i>
                         </div>
                         <div class="address-map-text">
-                            <h4>HopeHaven Central Complex – West Orphanage Quarters</h4>
-                            <p>Geographic Zone: District 4-A • Coordinates: 37.7749° N, 122.4194° W • On-site Emergency Response Team Hub</p>
+                            <h4 id="display_affiliation_map">{{ $profile['affiliation'] }}</h4>
+                            <p id="display_address_map">{{ $profile['address'] !== 'Not set' ? $profile['address'] : 'Add your organization address above to keep contact records up to date.' }}</p>
                         </div>
-                        <button type="button" class="btn-pill-small" onclick="showPortalToast('Orphanage map location copied to clipboard!', true)">
-                            <i class="fas fa-location-arrow"></i> Locate
+                        <button type="button" class="btn-pill-small" onclick="copyText($('#display_address').text(), 'Organization address copied to clipboard!')">
+                            <i class="fas fa-copy"></i> Copy Address
                         </button>
                     </div>
                 </div>
@@ -300,15 +282,14 @@
             <div class="profile-card">
                 <div class="profile-card-header">
                     <div class="profile-card-title">
-                        <i class="fas fa-lock"></i> Authentication & Password Credentials
+                        <i class="fas fa-lock"></i> Authentication &amp; Password Credentials
                     </div>
                     <span class="tag-badge" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
-                        <i class="fas fa-shield-alt"></i> 256-bit Secured
+                        <i class="fas fa-shield-alt"></i> Bcrypt Secured
                     </span>
                 </div>
 
                 <div class="profile-card-body">
-                    <!-- PASSWORD SPECIAL DISPLAY CONTAINER -->
                     <label class="field-label">
                         <i class="fas fa-key"></i> Current Account Password
                     </label>
@@ -317,13 +298,10 @@
                         <div class="password-row-main">
                             <div>
                                 <span class="password-hidden-dots" id="password_display_text">••••••••••••••••</span>
-                                <span id="password_clear_text" style="display: none; font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; color: var(--primary);">HopeHaven#Admin2026!</span>
+                                <span style="font-size: 12px; color: #64748b; margin-left: 8px;">Protected (Bcrypt Encrypted)</span>
                             </div>
 
                             <div class="password-actions-group">
-                                <button type="button" class="btn-pill-small" id="btn_toggle_password_mask" onclick="togglePasswordVisibility()">
-                                    <i class="fas fa-eye" id="toggle_password_icon"></i> <span id="toggle_password_text">Show</span>
-                                </button>
                                 <button type="button" class="btn-pill-small btn-primary-pill" onclick="openModal('modal_change_password')">
                                     <i class="fas fa-edit"></i> Change Password
                                 </button>
@@ -332,7 +310,7 @@
 
                         <div class="password-meta-info">
                             <div class="strength-indicator">
-                                <i class="fas fa-shield-virus"></i> Security Rating: Strong
+                                <i class="fas fa-shield-virus"></i> Account Security: Bcrypt Hash
                                 <div class="strength-dots-bar">
                                     <div class="strength-dot"></div>
                                     <div class="strength-dot"></div>
@@ -341,18 +319,17 @@
                                 </div>
                             </div>
                             <div style="font-size: 11.5px; color: #94a3b8;">
-                                <i class="fas fa-history"></i> Last rotated 24 days ago (Auto-expiry: 90 days)
+                                <i class="fas fa-database"></i> Stored in SQL Server <code style="font-size: 11px;">dbo.[User]</code> (#{{ $profile['user_id'] ?? '—' }})
                             </div>
                         </div>
                     </div>
 
-                    <!-- Secondary Security Protections -->
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px;">
                         <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px 14px;">
                             <div style="display: flex; align-items: center; justify-content: space-between;">
                                 <div>
-                                    <div style="font-size: 12.5px; font-weight: 700; color: var(--dark);">Two-Factor Authentication</div>
-                                    <div style="font-size: 11px; color: var(--dark-muted);">Hardware YubiKey + OTP Authenticator</div>
+                                    <div style="font-size: 12.5px; font-weight: 700; color: var(--dark);">Login Email</div>
+                                    <div style="font-size: 11px; color: var(--dark-muted);" id="security_login_email">{{ $profile['email'] }}</div>
                                 </div>
                                 <span class="tag-badge verified-badge" style="font-size: 10px;">Active</span>
                             </div>
@@ -361,10 +338,10 @@
                         <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px 14px;">
                             <div style="display: flex; align-items: center; justify-content: space-between;">
                                 <div>
-                                    <div style="font-size: 12.5px; font-weight: 700; color: var(--dark);">Session Approval</div>
-                                    <div style="font-size: 11px; color: var(--dark-muted);">Auto-lock after 15 min idle</div>
+                                    <div style="font-size: 12.5px; font-weight: 700; color: var(--dark);">Assigned Role</div>
+                                    <div style="font-size: 11px; color: var(--dark-muted);">{{ $profile['role_raw'] }} · {{ $profile['access_level'] }}</div>
                                 </div>
-                                <span class="tag-badge" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6; font-size: 10px;">Enforced</span>
+                                <span class="tag-badge" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6; font-size: 10px;">Verified</span>
                             </div>
                         </div>
                     </div>
@@ -372,43 +349,26 @@
             </div>
         </div>
 
-            <!-- Card 5: Recent Audit & Activity Timeline -->
-            <div class="profile-card">
-                <div class="profile-card-header">
-                    <div class="profile-card-title">
-                        <i class="fas fa-history"></i> Recent Security & Account Audits
-                    </div>
-                    <button type="button" class="btn-pill-small" onclick="showPortalToast('Security Audit Log refreshed.', true)">
-                        <i class="fas fa-sync-alt"></i> Refresh
-                    </button>
+        <!-- Right Column: Recent Activity Timeline -->
+        <div class="profile-card">
+            <div class="profile-card-header">
+                <div class="profile-card-title">
+                    <i class="fas fa-history"></i> Recent Security &amp; Account Audits
                 </div>
+                <button type="button" class="btn-pill-small" onclick="window.location.reload()">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
 
-                <div class="profile-card-body">
-                    <div class="activity-timeline">
+            <div class="profile-card-body">
+                <div class="activity-timeline">
+                    @foreach ($profile['recent_activity'] as $item)
                         <div class="timeline-item">
-                            <div class="timeline-dot"></div>
-                            <div class="timeline-title">Authenticated from Orphanage Management Terminal</div>
-                            <div class="timeline-time">Today, 20:01 • IP: 192.168.1.14 (Orphanage Admin Desk)</div>
+                            <div class="timeline-dot" style="border-color: {{ $item['color'] ?? '#10b981' }};"></div>
+                            <div class="timeline-title">{{ $item['title'] }}</div>
+                            <div class="timeline-time">{{ $item['meta'] }}</div>
                         </div>
-
-                        <div class="timeline-item">
-                            <div class="timeline-dot" style="border-color: #10b981;"></div>
-                            <div class="timeline-title">Child Safeguarding Level 1 Certificate Re-Verified</div>
-                            <div class="timeline-time">Yesterday, 14:30 • Verified by Child Welfare Board</div>
-                        </div>
-
-                        <div class="timeline-item">
-                            <div class="timeline-dot" style="border-color: #8b5cf6;"></div>
-                            <div class="timeline-title">Account Security Key Rotation Completed</div>
-                            <div class="timeline-time">24 days ago • Hardware YubiKey paired successfully</div>
-                        </div>
-
-                        <div class="timeline-item">
-                            <div class="timeline-dot" style="border-color: #f59e0b;"></div>
-                            <div class="timeline-title">Profile Residential Address Updated</div>
-                            <div class="timeline-time">October 2026 • Suite 3B Quarters confirmed</div>
-                        </div>
-                    </div>
+                    @endforeach
                 </div>
             </div>
         </div>
@@ -423,9 +383,9 @@
         <div class="modal-header">
             <div>
                 <h3 class="modal-title">Edit Profile Information</h3>
-                <p class="modal-sub">Update your staff & Volunteers identification, organizational affiliation and contact coordinates.</p>
+                <p class="modal-sub">Update your account identity, affiliation, and contact details.</p>
             </div>
-            <button class="modal-close-btn" onclick="closeModal('modal_edit_profile')">&times;</button>
+            <button type="button" class="modal-close-btn" onclick="closeModal('modal_edit_profile')">&times;</button>
         </div>
 
         <form id="modal_edit_profile_form" onsubmit="handleSaveModalProfile(event)">
@@ -435,17 +395,17 @@
                     <label class="form-label" for="modal_input_fullname">
                         <i class="fas fa-signature"></i> Full Name *
                     </label>
-                    <input type="text" id="modal_input_fullname" class="form-control" placeholder="e.g. Sister Grace Montgomery" required>
+                    <input type="text" id="modal_input_fullname" class="form-control" placeholder="Enter your full name" required>
                 </div>
 
                 <!-- Username -->
                 <div class="form-group">
                     <label class="form-label" for="modal_input_username">
-                        <i class="fas fa-at"></i> Username *
+                        <i class="fas fa-at"></i> Username
                     </label>
                     <div class="input-prefix-group">
                         <span class="input-prefix-addon">@</span>
-                        <input type="text" id="modal_input_username" class="form-control" placeholder="sister.grace" required>
+                        <input type="text" id="modal_input_username" class="form-control" placeholder="username.handle">
                     </div>
                 </div>
             </div>
@@ -453,35 +413,35 @@
             <!-- Affiliation -->
             <div class="form-group">
                 <label class="form-label" for="modal_input_affiliation">
-                    <i class="fas fa-hospital-alt"></i> Organizational Affiliation *
+                    <i class="fas fa-hospital-alt"></i> Organizational Affiliation
                 </label>
-                <input type="text" id="modal_input_affiliation" class="form-control" placeholder="HopeHaven Orphanage – Child Welfare Foundation" required>
+                <input type="text" id="modal_input_affiliation" class="form-control" placeholder="HopeHaven Orphanage">
             </div>
 
             <div class="form-row">
                 <!-- Email -->
                 <div class="form-group">
                     <label class="form-label" for="modal_input_email">
-                        <i class="fas fa-envelope"></i> Official Email *
+                        <i class="fas fa-envelope"></i> Account Email *
                     </label>
-                    <input type="email" id="modal_input_email" class="form-control" placeholder="name@hopehaven.org" required>
+                    <input type="email" id="modal_input_email" class="form-control" placeholder="name@example.com" required>
                 </div>
 
                 <!-- No. Phone -->
                 <div class="form-group">
                     <label class="form-label" for="modal_input_phone">
-                        <i class="fas fa-phone"></i> No. Phone (Telephone) *
+                        <i class="fas fa-phone"></i> No. Phone (Telephone)
                     </label>
-                    <input type="tel" id="modal_input_phone" class="form-control" placeholder="+1 (555) 234-8890" required>
+                    <input type="tel" id="modal_input_phone" class="form-control" placeholder="+60 ...">
                 </div>
             </div>
 
             <!-- Address -->
             <div class="form-group">
                 <label class="form-label" for="modal_input_address">
-                    <i class="fas fa-home"></i> Orphanage Residential Address *
+                    <i class="fas fa-home"></i> Organization Address
                 </label>
-                <textarea id="modal_input_address" class="form-control" rows="3" placeholder="Plot 42 Hope Haven Orphanage Blvd, Staff Residence Suite 3B..." required></textarea>
+                <textarea id="modal_input_address" class="form-control" rows="3" placeholder="Enter organization or office address"></textarea>
             </div>
 
             <div class="modal-footer">
@@ -502,9 +462,9 @@
         <div class="modal-header">
             <div>
                 <h3 class="modal-title">Update Security Password</h3>
-                <p class="modal-sub">Ensure your account remains safeguarded with a strong password.</p>
+                <p class="modal-sub">Update the login password for {{ $profile['email'] }}.</p>
             </div>
-            <button class="modal-close-btn" onclick="closeModal('modal_change_password')">&times;</button>
+            <button type="button" class="modal-close-btn" onclick="closeModal('modal_change_password')">&times;</button>
         </div>
 
         <form id="change_password_form" onsubmit="handleChangePassword(event)">
@@ -551,9 +511,8 @@
             <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 20px;">
                 <div style="font-size: 11.5px; font-weight: 700; color: var(--dark); margin-bottom: 4px;">Security Policy Requirements:</div>
                 <ul style="font-size: 11px; color: var(--dark-muted); padding-left: 18px; margin: 0; line-height: 1.6;">
-                    <li>Minimum 8 alphanumeric characters</li>
-                    <li>At least 1 special symbol (e.g. #, $, @, !)</li>
-                    <li>Cannot match past 3 previous passwords</li>
+                    <li>Minimum 8 characters</li>
+                    <li>Password is hashed with Bcrypt before saving to SQL Server</li>
                 </ul>
             </div>
 
@@ -568,27 +527,27 @@
 </div>
 
 <!-- ========================================================================= -->
-<!-- MODAL 3: DIGITAL STAFF ID -->
+<!-- MODAL 3: DIGITAL ID PASS -->
 <!-- ========================================================================= -->
 <div id="modal_qr_id" class="portal-modal-backdrop">
     <div class="portal-modal" style="max-width: 400px; text-align: center;">
         <div class="modal-header" style="justify-content: center; position: relative;">
             <h3 class="modal-title">Official Orphanage Digital Pass</h3>
-            <button class="modal-close-btn" onclick="closeModal('modal_qr_id')" style="position: absolute; right: 0; top: 0;">&times;</button>
+            <button type="button" class="modal-close-btn" onclick="closeModal('modal_qr_id')" style="position: absolute; right: 0; top: 0;">&times;</button>
         </div>
 
         <div style="padding: 20px 0;">
             <div style="width: 140px; height: 140px; margin: 0 auto 16px auto; background: #ffffff; border: 2px solid var(--border-color); border-radius: 12px; padding: 10px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
                 <i class="fas fa-qrcode" style="font-size: 110px; color: var(--dark);"></i>
             </div>
-            <h4 style="font-size: 16px; font-weight: 800; color: var(--dark); margin-bottom: 4px;" id="modal_pass_name">Sister Grace Montgomery</h4>
-            <div style="font-size: 12px; font-weight: 700; color: #8b5cf6; margin-bottom: 8px;" id="modal_pass_role">Orphanage Admin</div>
-            <div style="font-size: 11.5px; font-family: 'JetBrains Mono', monospace; color: var(--dark-muted);">ID: HH-ADM-2021-042 • Access Level 1</div>
+            <h4 style="font-size: 16px; font-weight: 800; color: var(--dark); margin-bottom: 4px;" id="modal_pass_name">{{ $profile['full_name'] }}</h4>
+            <div style="font-size: 12px; font-weight: 700; color: #8b5cf6; margin-bottom: 8px;" id="modal_pass_role">{{ $profile['role_label'] }}</div>
+            <div style="font-size: 11.5px; font-family: 'JetBrains Mono', monospace; color: var(--dark-muted);" id="modal_pass_code">ID: {{ $profile['staff_code'] }} • {{ $profile['access_level'] }}</div>
         </div>
 
         <div class="modal-footer" style="justify-content: center;">
-            <button type="button" class="btn-primary" onclick="closeModal('modal_qr_id'); showPortalToast('Orphanage Pass saved to Apple Wallet / Google Pay format!', true);">
-                <i class="fas fa-download"></i> Save to Wallet
+            <button type="button" class="btn-primary" onclick="closeModal('modal_qr_id'); showPortalToast('Digital Pass ready.', true);">
+                <i class="fas fa-check"></i> Done
             </button>
         </div>
     </div>
@@ -597,45 +556,106 @@
 
 @push('scripts')
 <script>
-    // Master data object for the 6 editable attributes
-    var profileData = {
-        fullname: "Sister Grace Montgomery",
-        username: "sister.grace",
-        affiliation: "HopeHaven Orphanage – Child Welfare & Social Services Foundation",
-        email: "grace.montgomery@hopehaven.org",
-        phone: "+1 (555) 234-8890",
-        address: "Plot 42 Hope Haven Orphanage Blvd, Staff Residence Suite 3B, St. Jude Valley, CA 94103, United States"
-    };
+    var profileConfig = {!! json_encode([
+        'isAuthenticated' => $profile['is_authenticated'],
+        'updateUrl' => route('portal.profile.update'),
+        'passwordUrl' => route('portal.profile.password'),
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
 
-    // 1. Open the dedicated edit profile modal and populate with latest values
+    var profileData = {!! json_encode([
+        'fullname' => $profile['full_name'],
+        'username' => $profile['username'],
+        'affiliation' => $profile['affiliation'],
+        'email' => $profile['email'],
+        'phone' => $profile['phone'],
+        'address' => $profile['address'],
+        'roleLabel' => $profile['role_label'],
+        'staffCode' => $profile['staff_code'],
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
+
+    function extractProfileError(data, fallback) {
+        if (data && data.errors) {
+            var firstKey = Object.keys(data.errors)[0];
+            if (firstKey && Array.isArray(data.errors[firstKey]) && data.errors[firstKey][0]) {
+                return data.errors[firstKey][0];
+            }
+        }
+        return (data && data.message) ? data.message : fallback;
+    }
+
     function openEditProfileModal(focusField) {
-        $('#modal_input_fullname').val(profileData.fullname);
-        $('#modal_input_username').val(profileData.username);
-        $('#modal_input_affiliation').val(profileData.affiliation);
-        $('#modal_input_email').val(profileData.email);
-        $('#modal_input_phone').val(profileData.phone);
-        $('#modal_input_address').val(profileData.address);
+        if (!profileConfig.isAuthenticated) {
+            showPortalToast('Please sign in first to edit your profile.', false);
+            return;
+        }
+
+        $('#modal_input_fullname').val(profileData.fullname || '');
+        $('#modal_input_username').val(profileData.username || '');
+        $('#modal_input_affiliation').val(profileData.affiliation || '');
+        $('#modal_input_email').val(profileData.email && profileData.email !== 'Not set' && profileData.email !== 'Not signed in' ? profileData.email : '');
+        $('#modal_input_phone').val(profileData.phone && profileData.phone !== 'Not set' ? profileData.phone : '');
+        $('#modal_input_address').val(profileData.address && profileData.address !== 'Not set' ? profileData.address : '');
 
         openModal('modal_edit_profile');
 
         setTimeout(function() {
-            if (focusField === 'username') {
-                $('#modal_input_username').focus();
-            } else if (focusField === 'affiliation') {
-                $('#modal_input_affiliation').focus();
-            } else if (focusField === 'email') {
-                $('#modal_input_email').focus();
-            } else if (focusField === 'phone') {
-                $('#modal_input_phone').focus();
-            } else if (focusField === 'address') {
-                $('#modal_input_address').focus();
-            } else {
-                $('#modal_input_fullname').focus();
-            }
+            if (focusField === 'username') $('#modal_input_username').focus();
+            else if (focusField === 'affiliation') $('#modal_input_affiliation').focus();
+            else if (focusField === 'email') $('#modal_input_email').focus();
+            else if (focusField === 'phone') $('#modal_input_phone').focus();
+            else if (focusField === 'address') $('#modal_input_address').focus();
+            else $('#modal_input_fullname').focus();
         }, 250);
     }
 
-    // 2. Handle saving from the Edit Profile Modal
+    async function persistProfileChanges(payload, triggerBtn, onSuccess) {
+        if (!profileConfig.isAuthenticated) {
+            showPortalToast('Please sign in first to edit your profile.', false);
+            return;
+        }
+
+        var btn = $(triggerBtn);
+        var origHtml = btn.html();
+        var csrf = $('meta[name="csrf-token"]').attr('content') || '';
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Saving...');
+
+        try {
+            var res = await fetch(profileConfig.updateUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: JSON.stringify(payload),
+            });
+            var data = await res.json().catch(function() { return {}; });
+            if (!res.ok || !data.saved) {
+                showPortalToast(extractProfileError(data, 'Could not update profile details.'), false);
+                return;
+            }
+
+            var updated = data.profile || {};
+            updateProfileDOM(
+                updated.full_name || payload.fullname,
+                updated.username || payload.username,
+                updated.affiliation || payload.affiliation || 'HopeHaven Orphanage',
+                updated.email || payload.email,
+                updated.phone || payload.phone || 'Not set',
+                updated.address || payload.address || 'Not set'
+            );
+
+            if (typeof onSuccess === 'function') {
+                onSuccess();
+            }
+            showPortalToast('Profile details updated and saved.', true);
+        } catch (err) {
+            showPortalToast('Network error while saving profile.', false);
+        } finally {
+            btn.prop('disabled', false).html(origHtml);
+        }
+    }
+
     function handleSaveModalProfile(e) {
         e.preventDefault();
 
@@ -646,19 +666,23 @@
         var newPhone = $('#modal_input_phone').val().trim();
         var newAddress = $('#modal_input_address').val().trim();
 
-        if (!newFullname || !newUsername || !newAffiliation || !newEmail || !newPhone || !newAddress) {
-            showPortalToast('Please complete all 6 required fields.', false);
+        if (!newFullname || !newEmail) {
+            showPortalToast('Full Name and Account Email are required.', false);
             return;
         }
 
-        // Apply changes
-        updateProfileDOM(newFullname, newUsername, newAffiliation, newEmail, newPhone, newAddress);
-
-        closeModal('modal_edit_profile');
-        showPortalToast('Profile details updated successfully!', true);
+        persistProfileChanges({
+            fullname: newFullname,
+            username: newUsername,
+            affiliation: newAffiliation,
+            email: newEmail,
+            phone: newPhone,
+            address: newAddress,
+        }, '#btn_modal_save_profile', function() {
+            closeModal('modal_edit_profile');
+        });
     }
 
-    // 3. Toggle inline edit mode
     var isInlineEditActive = false;
 
     function toggleInlineEdit(forceState) {
@@ -669,13 +693,18 @@
         }
 
         if (isInlineEditActive) {
-            // Synchronize inline inputs with current values
-            $('#inline_input_fullname').val(profileData.fullname);
-            $('#inline_input_username').val(profileData.username);
-            $('#inline_input_affiliation').val(profileData.affiliation);
-            $('#inline_input_email').val(profileData.email);
-            $('#inline_input_phone').val(profileData.phone);
-            $('#inline_input_address').val(profileData.address);
+            if (!profileConfig.isAuthenticated) {
+                isInlineEditActive = false;
+                showPortalToast('Please sign in first to edit your profile.', false);
+                return;
+            }
+
+            $('#inline_input_fullname').val(profileData.fullname || '');
+            $('#inline_input_username').val(profileData.username || '');
+            $('#inline_input_affiliation').val(profileData.affiliation || '');
+            $('#inline_input_email').val(profileData.email && profileData.email !== 'Not set' && profileData.email !== 'Not signed in' ? profileData.email : '');
+            $('#inline_input_phone').val(profileData.phone && profileData.phone !== 'Not set' ? profileData.phone : '');
+            $('#inline_input_address').val(profileData.address && profileData.address !== 'Not set' ? profileData.address : '');
 
             $('.view-mode-item').hide();
             $('.edit-mode-item').fadeIn(150);
@@ -692,7 +721,6 @@
         }
     }
 
-    // 4. Handle saving from inline edit mode
     function handleSaveInlineProfile(e) {
         e.preventDefault();
 
@@ -703,17 +731,23 @@
         var newPhone = $('#inline_input_phone').val().trim();
         var newAddress = $('#inline_input_address').val().trim();
 
-        if (!newFullname || !newUsername || !newAffiliation || !newEmail || !newPhone || !newAddress) {
-            showPortalToast('Please complete all 6 required fields.', false);
+        if (!newFullname || !newEmail) {
+            showPortalToast('Full Name and Account Email are required.', false);
             return;
         }
 
-        updateProfileDOM(newFullname, newUsername, newAffiliation, newEmail, newPhone, newAddress);
-        toggleInlineEdit(false);
-        showPortalToast('Profile details updated successfully!', true);
+        persistProfileChanges({
+            fullname: newFullname,
+            username: newUsername,
+            affiliation: newAffiliation,
+            email: newEmail,
+            phone: newPhone,
+            address: newAddress,
+        }, '#btn_inline_save_profile', function() {
+            toggleInlineEdit(false);
+        });
     }
 
-    // 5. Central DOM Updater for all 6 editable attributes
     function updateProfileDOM(fullname, username, affiliation, email, phone, address) {
         profileData.fullname = fullname;
         profileData.username = username;
@@ -722,53 +756,33 @@
         profileData.phone = phone;
         profileData.address = address;
 
-        // Calculate 2-letter initials
-        var initials = fullname.split(' ').filter(Boolean).map(function(w) { return w[0]; }).join('').substring(0, 2).toUpperCase() || 'SG';
+        var initials = fullname.split(' ').filter(Boolean).map(function(w) { return w[0]; }).join('').substring(0, 2).toUpperCase() || 'U';
+        var badgeLabel = profileConfig.isAuthenticated ? 'Verified' : 'Guest';
 
-        // 1. Full Name
         $('#display_fullname').text(fullname);
-        $('#hero_fullname_display').html(fullname + ' <span class="tag-badge verified-badge" title="Verified Orphanage Staff"><i class="fas fa-check-circle"></i> Verified</span>');
+        $('#hero_fullname_display').html(fullname + ' <span class="tag-badge verified-badge" title="Account Verification Status"><i class="fas fa-check-circle"></i> ' + badgeLabel + '</span>');
         $('#modal_pass_name').text(fullname);
         $('#hero_avatar_display').text(initials);
         $('.user-avatar, .topbar-avatar').text(initials);
-        $('.user-meta-name, .topbar-username').text(fullname);
+        $('.user-meta-name').text(fullname);
+        $('.topbar-username').text(username);
 
-        // 2. Username
         $('#display_username').text(username);
         $('#hero_username_text').text(username);
 
-        // 3. Affiliation
         $('#display_affiliation').text(affiliation);
         $('#hero_affiliation_text').text(affiliation);
+        $('#display_affiliation_map').text(affiliation);
 
-        // 4. Email
         $('#display_email').text(email);
+        $('#security_login_email').text(email);
 
-        // 5. Phone
         $('#display_phone').text(phone);
 
-        // 6. Address
         $('#display_address').text(address);
+        $('#display_address_map').text(address !== 'Not set' ? address : 'Add your organization address above to keep contact records up to date.');
     }
 
-    // 6. Toggle masked vs clear text password visibility
-    var isPasswordRevealed = false;
-    function togglePasswordVisibility() {
-        isPasswordRevealed = !isPasswordRevealed;
-        if (isPasswordRevealed) {
-            $('#password_display_text').hide();
-            $('#password_clear_text').fadeIn(150);
-            $('#toggle_password_icon').removeClass('fa-eye').addClass('fa-eye-slash');
-            $('#toggle_password_text').text('Hide');
-        } else {
-            $('#password_clear_text').hide();
-            $('#password_display_text').fadeIn(150);
-            $('#toggle_password_icon').removeClass('fa-eye-slash').addClass('fa-eye');
-            $('#toggle_password_text').text('Show');
-        }
-    }
-
-    // 7. Toggle input type for password modals
     function toggleInputType(inputId, btn) {
         var input = $('#' + inputId);
         var icon = $(btn).find('i');
@@ -781,7 +795,6 @@
         }
     }
 
-    // 8. Dynamic password strength calculation
     function evaluateNewPasswordStrength(pwd) {
         var strength = 0;
         if (pwd.length >= 8) strength += 25;
@@ -806,9 +819,12 @@
         }
     }
 
-    // 9. Handle change password submit
-    function handleChangePassword(e) {
+    async function handleChangePassword(e) {
         e.preventDefault();
+        if (!profileConfig.isAuthenticated) {
+            showPortalToast('Please sign in first to change your password.', false);
+            return;
+        }
 
         var current = $('#current_password').val();
         var newPass = $('#new_password').val();
@@ -827,19 +843,41 @@
 
         var btn = $('#btn_save_password');
         var origHtml = btn.html();
-        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Encrypting & Updating...');
+        var csrf = $('meta[name="csrf-token"]').attr('content') || '';
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Updating...');
 
-        setTimeout(function() {
-            btn.prop('disabled', false).html(origHtml);
-            $('#password_clear_text').text(newPass);
+        try {
+            var res = await fetch(profileConfig.passwordUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: JSON.stringify({
+                    current_password: current,
+                    new_password: newPass,
+                    new_password_confirmation: confirmPass,
+                }),
+            });
+
+            var data = await res.json().catch(function() { return {}; });
+            if (!res.ok || !data.saved) {
+                showPortalToast(extractProfileError(data, 'Could not update password.'), false);
+                return;
+            }
+
             closeModal('modal_change_password');
             $('#change_password_form')[0].reset();
             evaluateNewPasswordStrength('');
-            showPortalToast('Security Password updated and encrypted successfully!', true);
-        }, 800);
+            showPortalToast('Security password updated in SQL Server.', true);
+        } catch (err) {
+            showPortalToast('Network error while updating password.', false);
+        } finally {
+            btn.prop('disabled', false).html(origHtml);
+        }
     }
 
-    // 10. Clipboard helper
     function copyText(text, successMsg) {
         if (navigator.clipboard) {
             navigator.clipboard.writeText(text).then(function() {
@@ -853,18 +891,6 @@
             temp.remove();
             showPortalToast(successMsg, true);
         }
-    }
-
-    // 11. Export PDF function
-    function exportProfileDossier() {
-        if (window.HopeHavenPdf) {
-            window.HopeHavenPdf.downloadProfileDossier();
-            return;
-        }
-        showPortalToast('Generating encrypted staff & Volunteers PDF (PDF format)...', true);
-        setTimeout(function() {
-            showPortalToast('Staff & Volunteers PDF PDF downloaded successfully!', true);
-        }, 1200);
     }
 </script>
 @endpush

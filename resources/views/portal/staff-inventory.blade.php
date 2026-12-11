@@ -26,12 +26,6 @@
 
         <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
             <button type="button" class="btn-primary" onclick="openStaffInvModal('modal_staff_add_stock')"><i class="fas fa-plus" aria-hidden="true"></i> Add Stock Item</button>
-            <button class="btn-primary" style="background: #ffffff; color: #065f46; border-color: #ffffff; font-weight: 700;" onclick="openStaffInvModal('modal_dispense_to_child')">
-                <i class="fas fa-hand-holding-heart"></i> Give Supplies to Child
-            </button>
-            <button class="btn-outline" style="background: rgba(255, 255, 255, 0.15); color: #ffffff; border-color: rgba(255, 255, 255, 0.35); font-weight: 700;" onclick="openStaffInvModal('modal_staff_request_supplies')">
-                <i class="fas fa-cart-plus"></i> Request Supplies
-            </button>
         </div>
     </div>
 </div>
@@ -47,7 +41,7 @@
                 <i class="fas fa-exclamation-triangle"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #ef4444;" id="metric_low_stock">2 Items</div>
+        <div class="metric-val" style="color: #ef4444;" id="metric_low_stock">0 Items</div>
         <div class="metric-sub">Below minimum ward threshold</div>
     </div>
 
@@ -58,7 +52,7 @@
                 <i class="fas fa-hand-holding-heart"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #2563eb;" id="metric_dispensed_today">6 Allocations</div>
+        <div class="metric-val" style="color: #2563eb;" id="metric_dispensed_today">0 Allocations</div>
         <div class="metric-sub">Logged to specific residential children</div>
     </div>
 
@@ -69,7 +63,7 @@
                 <i class="fas fa-dolly"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #d97706;" id="metric_active_reqs">2 En Route</div>
+        <div class="metric-val" style="color: #d97706;" id="metric_active_reqs">0 En Route</div>
         <div class="metric-sub">Sent to the director for approval</div>
     </div>
 </div>
@@ -77,13 +71,13 @@
 <!-- Tabs Navigation -->
 <div class="tabs-container" style="margin-bottom: 20px;">
     <button class="tab-btn active" data-tab="tab_ward_balances">
-        <i class="fas fa-boxes"></i> Stock Levels (<span id="tab_count_balances">12</span>)
+        <i class="fas fa-boxes"></i> Stock Levels (<span id="tab_count_balances">0</span>)
     </button>
     <button class="tab-btn" data-tab="tab_child_dispensations">
-        <i class="fas fa-history"></i> Supplies Given (<span id="tab_count_dispensations">6</span>)
+        <i class="fas fa-history"></i> Supplies Given (<span id="tab_count_dispensations">0</span>)
     </button>
     <button class="tab-btn" data-tab="tab_storeroom_orders">
-        <i class="fas fa-truck-loading"></i> Supply Requests & Tracking (<span id="tab_count_orders">3</span>)
+        <i class="fas fa-truck-loading"></i> Supply Requests & Tracking (<span id="tab_count_orders">0</span>)
     </button>
 </div>
 
@@ -122,7 +116,9 @@
 <div class="tab-content-panel" id="tab_ward_balances">
     <!-- Cards View Grid -->
     <div class="staff-inv-grid" id="staff_inv_cards_container">
-        <!-- Rendered dynamically by JavaScript -->
+        <div class="portal-card" style="grid-column: 1 / -1;">
+            <x-loading-indicator label="Loading inventory supplies…" />
+        </div>
     </div>
 
     <!-- Table View Wrapper (Initially Hidden) -->
@@ -141,7 +137,11 @@
                     </tr>
                 </thead>
                 <tbody id="staff_inv_table_tbody">
-                    <!-- Rendered dynamically by JavaScript -->
+                    <tr>
+                        <td colspan="7">
+                            <x-loading-indicator label="Loading inventory supplies…" />
+                        </td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -222,24 +222,21 @@
                 <input type="text" id="req_item_input" class="form-control" placeholder="Enter the supply item needed" required>
             </div>
 
+            <input type="hidden" id="req_destination_input" value="Rumah Anak Yatim Kasih">
+
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Quantity Needed *</label>
-                    <input type="number" id="req_qty_input" class="form-control" value="2" min="1"  required>
+                    <input type="number" id="req_qty_input" class="form-control" value="2" min="1" required>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Delivery Location *</label>
-                    <input type="text" id="req_destination_input" class="form-control" placeholder="Enter the delivery ward or storage location" required>
+                    <label class="form-label">Priority *</label>
+                    <select id="req_priority_select" class="form-control" required>
+                        <option value="Normal">Normal</option>
+                        <option value="Urgent">Urgent</option>
+                        <option value="Critical">Critical Emergency</option>
+                    </select>
                 </div>
-            </div>
-
-            <div class="form-group">
-                <label class="form-label">Priority *</label>
-                <select id="req_priority_select" class="form-control" required>
-                    <option value="Normal">Normal (Deliver during 15:00 dispatch)</option>
-                    <option value="Urgent">Urgent (Required within 1 hour)</option>
-                    <option value="Critical">Critical Emergency (Immediate Handover)</option>
-                </select>
             </div>
 
             <div class="form-group">
@@ -288,7 +285,7 @@
             </div>
 
             <div id="dispense_avail_notice" style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 8px 12px; font-size: 12px; color: #1e40af; margin-bottom: 14px;">
-                Available in ward cabinet: <strong id="dispense_avail_qty">8 packs</strong>
+                Available in ward cabinet: <strong id="dispense_avail_qty">0 units</strong>
             </div>
 
             <div class="form-group">
@@ -400,6 +397,12 @@
     }
 
     function renderWardInventoryItems() {
+        if (window.HopeHavenPgsqlInventory && !window.HopeHavenPgsqlInventory.loaded) {
+            const loaderHtml = window.HopeHavenLoader ? window.HopeHavenLoader.inlineHtml('Loading inventory supplies…') : '<div style="padding:32px;text-align:center;color:#64748b;">Loading inventory supplies…</div>';
+            $('#staff_inv_cards_container').html(`<div class="portal-card" style="grid-column: 1 / -1;">${loaderHtml}</div>`);
+            $('#staff_inv_table_tbody').html(`<tr><td colspan="7">${loaderHtml}</td></tr>`);
+            return;
+        }
         const items = StaffInvStore.getItems();
         const search = ($('#staff_inv_search').val() || '').toLowerCase().trim();
         const catFilter = $('#staff_inv_cat_filter').val() || 'all';
@@ -666,8 +669,8 @@
         e.preventDefault();
         try {
             const request = StaffInvStore.createRequest({item: $('#req_item_input').val(), qty: $('#req_qty_input').val(),
-                category: $('#req_category_select').val(), destination: $('#req_destination_input').val(),
-                priority: $('#req_priority_select').val(), notes: $('#req_notes_input').val(), requestedBy: 'Nurse Mary'});
+                category: $('#req_category_select').val(), destination: ($('#req_destination_input').val() || '').trim() || 'Rumah Anak Yatim Kasih',
+                priority: $('#req_priority_select').val(), notes: $('#req_notes_input').val(), requestedBy: document.body?.dataset?.portalUserName || 'Staff Member'});
             closeStaffInvModal('modal_staff_request_supplies');
             e.target.reset();
             renderAllStaffInventory();
@@ -709,7 +712,7 @@
             qty: `${qty} ${item.unit}`,
             category: item.category,
             reason: reason,
-            dispensedBy: 'Nurse Mary',
+            dispensedBy: document.body?.dataset?.portalUserName || 'Staff Member',
             timestamp: 'Just now'
         });
         StaffInvStore.saveDispensations(dispensations);
@@ -767,6 +770,7 @@
         });
 
         renderAllStaffInventory();
+        document.addEventListener('pgsql-inventory-loaded', renderAllStaffInventory);
         window.HopeHavenSync.subscribe([STAFF_INV_STORAGE_KEY, STAFF_DISPENSE_STORAGE_KEY, STAFF_REQ_STORAGE_KEY, 'hopehaven_children_registry_v2'], function() {
             window.HopeHavenSync.refreshView(renderAllStaffInventory);
         });

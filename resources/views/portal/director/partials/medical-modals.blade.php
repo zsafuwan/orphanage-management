@@ -58,9 +58,7 @@
 
         </div>
         <div class="director-modal-foot">
-            <button type="button" class="btn-dossier" style="background: #4f46e5;" onclick="printHealthPassport()">
-                <i class="fas fa-print"></i> Health Passport
-            </button>
+            <x-download-button size="sm" onclick="printHealthPassport()">Health Passport</x-download-button>
             <button type="button" class="btn-tab" style="background:#f1f5f9; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;" onclick="closeDirectorModal('modal_child_medical_dossier')">Close</button>
             <button type="button" class="btn-dossier" onclick="openAddClinicalNoteModal()">
                 <i class="fas fa-plus"></i> Add Clinical Observation

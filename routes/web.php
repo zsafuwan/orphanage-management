@@ -5,6 +5,7 @@ use App\Http\Controllers\CareRecordController;
 use App\Http\Controllers\DevelopmentRevisionController;
 use App\Http\Controllers\DonationRecordController;
 use App\Http\Controllers\InventoryRecordController;
+use App\Http\Controllers\PortalProfileController;
 use App\Http\Controllers\StaffVolunteerRecordController;
 use App\Http\Controllers\WelfareRequestRecordController;
 use App\Http\Middleware\CareAccess;
@@ -14,6 +15,7 @@ Route::middleware(CareAccess::class)->group(function () {
     Route::get('/care-data', [CareRecordController::class, 'snapshot']);
     Route::get('/care-data/child/{child}/photo', [CareRecordController::class, 'photo'])->whereNumber('child');
     Route::post('/care-data/child/{child}/photo', [CareRecordController::class, 'updatePhoto'])->whereNumber('child');
+    Route::delete('/care-data/child/{child}', [CareRecordController::class, 'deleteChild'])->whereNumber('child');
     Route::post('/care-data/paper', [CareRecordController::class, 'paper']);
     Route::post('/care-data/intake', [CareRecordController::class, 'intake']);
     Route::post('/care-data/{resource}', [CareRecordController::class, 'save']);
@@ -21,6 +23,7 @@ Route::middleware(CareAccess::class)->group(function () {
 
 Route::prefix('staff-volunteer-data')->group(function () {
     Route::get('/', [StaffVolunteerRecordController::class, 'snapshot']);
+    Route::get('/staff/{staff}/resume', [StaffVolunteerRecordController::class, 'resume'])->whereNumber('staff')->name('staff.resume.show');
     Route::post('/personnel', [StaffVolunteerRecordController::class, 'personnel']);
     Route::post('/shift', [StaffVolunteerRecordController::class, 'shift']);
     Route::post('/attendance', [StaffVolunteerRecordController::class, 'attendance']);
@@ -68,6 +71,9 @@ Route::get('/donate', [BillplzPaymentController::class, 'showDonateForm'])->name
 Route::post('/payments/billplz/bills', [BillplzPaymentController::class, 'createBill'])->name('billplz.create');
 Route::post('/payments/billplz/callback', [BillplzPaymentController::class, 'callback'])->name('billplz.callback');
 Route::get('/payments/billplz/redirect', [BillplzPaymentController::class, 'redirect'])->name('billplz.redirect');
+Route::post('/payments/billplz/welfare/bills', [BillplzPaymentController::class, 'createWelfareBill'])->name('billplz.welfare.create');
+Route::post('/payments/billplz/welfare/callback', [BillplzPaymentController::class, 'welfareCallback'])->name('billplz.welfare.callback');
+Route::get('/payments/billplz/welfare/redirect', [BillplzPaymentController::class, 'welfareRedirect'])->name('billplz.welfare.redirect');
 
 Route::view('/dashboard', 'portal.dashboard')->name('dashboard');
 Route::view('/dashboard/admin', 'portal.dashboard')->name('dashboard.admin');
@@ -88,20 +94,19 @@ Route::view('/staff/donations', 'portal.staff-donations')->name('staff.donations
 Route::view('/donations/staff', 'portal.staff-donations')->name('donations.staff');
 Route::view('/staff/events', 'portal.staff-events')->name('staff.events');
 Route::view('/events', 'portal.staff-events')->name('events');
-Route::view('/register', 'portal.register')->name('register');
+Route::view('/register-admin', 'portal.register')->name('register.admin');
 Route::view('/register-director', 'portal.register-director')->name('register.director');
-Route::get('/profile', function () {
-    if (request('view') === 'director' || request('role') === 'director') {
-        return view('portal.director.profile');
-    }
-    if (request('view') === 'staff' || request('role') === 'staff') {
-        return view('portal.staff-profile');
-    }
+Route::get('/profile', [PortalProfileController::class, 'show'])->name('profile');
+Route::get('/staff/profile', [PortalProfileController::class, 'staff'])->name('staff.profile');
+Route::get('/profile/staff', [PortalProfileController::class, 'staff'])->name('profile.staff');
 
-    return view('portal.profile');
-})->name('profile');
-Route::view('/staff/profile', 'portal.staff-profile')->name('staff.profile');
-Route::view('/profile/staff', 'portal.staff-profile')->name('profile.staff');
+Route::middleware('auth')->prefix('portal/profile')->name('portal.profile.')->group(function () {
+    Route::post('/update', [PortalProfileController::class, 'update'])->name('update');
+    Route::post('/password', [PortalProfileController::class, 'updatePassword'])->name('password');
+    Route::post('/shift', [PortalProfileController::class, 'updateShift'])->name('shift');
+    Route::post('/resume', [PortalProfileController::class, 'uploadResume'])->name('resume.upload');
+    Route::delete('/resume', [PortalProfileController::class, 'deleteResume'])->name('resume.delete');
+});
 
 // Orphanage Director Portal Routes
 Route::prefix('director')->name('director.')->group(function () {
@@ -113,7 +118,7 @@ Route::prefix('director')->name('director.')->group(function () {
     Route::view('/children-education', 'portal.director.children-education')->name('children-education');
     Route::view('/staff-volunteers', 'portal.director.staff-volunteers')->name('staff-volunteers');
     Route::view('/donations', 'portal.director.donations')->name('donations');
-    Route::view('/profile', 'portal.director.profile')->name('profile');
+    Route::get('/profile', [PortalProfileController::class, 'director'])->name('profile');
     Route::view('/register-staff', 'portal.director.register-staff')->name('register-staff');
 });
 

@@ -52,7 +52,7 @@
                 <i class="fas fa-calendar-days"></i>
             </div>
         </div>
-        <div class="metric-val" id="kpi_events_total">0 Events</div>
+        <div class="metric-val" id="kpi_events_total">Loading…</div>
         <div class="metric-sub">Displayed on public homepage (#events)</div>
     </div>
 
@@ -63,7 +63,7 @@
                 <i class="fas fa-clock"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #059669;" id="kpi_events_upcoming">0 Upcoming</div>
+        <div class="metric-val" style="color: #059669;" id="kpi_events_upcoming">Loading…</div>
         <div class="metric-sub">Open for campus visits &amp; volunteers</div>
     </div>
 
@@ -74,7 +74,7 @@
                 <i class="fas fa-users"></i>
             </div>
         </div>
-        <div class="metric-val" style="color: #d97706;" id="kpi_events_registrations">0 Assigned</div>
+        <div class="metric-val" style="color: #d97706;" id="kpi_events_registrations">Loading…</div>
         <div class="metric-sub">Registered volunteers for upcoming events</div>
     </div>
 
@@ -170,15 +170,14 @@
                 <div class="form-group">
                     <label class="form-label" for="event_orphanage_select">Host Orphanage *</label>
                     <select id="event_orphanage_select" class="form-control" onchange="syncCustomLocationFromOrphanage(this)">
-                        <option value="1|Rumah Anak Yatim Kasih (Melaka)">Rumah Anak Yatim Kasih (Melaka)</option>
-                        <option value="2|Rumah Kebajikan Harapan (Kuala Lumpur)">Rumah Kebajikan Harapan (Kuala Lumpur)</option>
+                        <option value="">Loading orphanages…</option>
                     </select>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label" for="event_staff_select">Assigned Staff Coordinator</label>
                     <select id="event_staff_select" class="form-control">
-                        <option value="">Nurse Mary (On-Duty Staff)</option>
+                        <option value="">On-Duty Staff</option>
                     </select>
                 </div>
             </div>
@@ -186,7 +185,7 @@
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label" for="event_location_input">Venue / Room Details *</label>
-                    <input type="text" id="event_location_input" class="form-control" value="Rumah Anak Yatim Kasih (Melaka)" placeholder="e.g. Rumah Anak Yatim Kasih · Main Study Hall" maxlength="150" required>
+                    <input type="text" id="event_location_input" class="form-control" value="" placeholder="e.g. Main Study Hall" maxlength="150" required>
                 </div>
 
                 <div class="form-group">
@@ -205,8 +204,8 @@
                 <input type="file" id="event_image_input" accept="image/jpeg,image/png,image/webp,image/gif" style="display: none;" onchange="handleEventImageSelect(this)">
                 <input type="hidden" id="event_existing_image_url" value="">
                 <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                    <button type="button" class="btn-outline" onclick="document.getElementById('event_image_input')?.click()" style="display: inline-flex; align-items: center; gap: 8px; background: #f8fafc; border: 1.5px dashed #94a3b8; color: #1e40af; font-weight: 700; padding: 10px 16px; border-radius: 10px; cursor: pointer;">
-                        <i class="fas fa-cloud-upload-alt" style="font-size: 16px; color: #2563eb;"></i> Upload Event Image
+                    <button type="button" class="hh-upload-btn" onclick="document.getElementById('event_image_input')?.click()">
+                        <i class="fas fa-cloud-upload-alt" aria-hidden="true"></i> Upload Event Image
                     </button>
                     <span id="event_image_filename" style="font-size: 12px; color: #64748b;">JPEG, PNG, or WebP photo</span>
                     <button type="button" id="btn_clear_event_image" class="btn-outline btn-sm" onclick="clearEventImageSelection()" style="display: none; color: #ef4444; border-color: #fecaca; padding: 4px 10px; font-size: 11px;">
@@ -248,7 +247,9 @@
         </div>
 
         <div id="staff_events_list_container" class="staff-events-list" aria-label="Published campus events">
-            <!-- Populated dynamically from MySQL event & event_registration -->
+            <div class="portal-card">
+                <x-loading-indicator label="Loading campus events…" />
+            </div>
         </div>
     </div>
 </div>

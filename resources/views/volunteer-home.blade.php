@@ -8,8 +8,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/volunteer-home.css') }}?v={{ file_exists(public_path('css/volunteer-home.css')) ? substr(hash_file('sha256', public_path('css/volunteer-home.css')), 0, 12) : '1' }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+    @include('partials.global-loader-head')
 </head>
 <body>
+    @include('partials.global-loader')
     <header class="vh-header">
         <div class="vh-header-inner">
             <a href="{{ route('volunteer.home') }}" class="vh-brand">
@@ -168,7 +170,7 @@
                         </div>
                     </div>
                     <div id="vh_orphanage_donations_list" class="vh-donated-home-list">
-                        <div class="vh-empty-box">Loading orphanage allocations...</div>
+                        <x-loading-indicator compact label="Loading orphanage allocations…" />
                     </div>
                 </div>
             </div>
@@ -176,7 +178,7 @@
             <div style="margin-top: 24px;">
                 <h3 style="margin: 0 0 12px; font-family: 'Manrope', sans-serif; font-size: 18px; color: #1c3c32;">Recent Donations</h3>
                 <div id="vh_recent_donations_list" class="vh-donor-list">
-                    <div class="vh-empty-box">Loading donation records...</div>
+                    <x-loading-indicator compact label="Loading donation records…" />
                 </div>
             </div>
         </section>
@@ -239,7 +241,7 @@
             </div>
 
             <div id="vh_upcoming_events_grid" class="vh-events-grid">
-                <div class="vh-empty-box" style="grid-column: 1 / -1;">Loading upcoming events...</div>
+                <x-loading-indicator compact label="Loading upcoming events…" style="grid-column: 1 / -1;" />
             </div>
         </section>
 
@@ -263,7 +265,7 @@
             </div>
 
             <div id="vh_history_container">
-                <div class="vh-empty-box">Loading event history...</div>
+                <x-loading-indicator compact label="Loading event history…" />
             </div>
         </section>
     </main>

@@ -1,220 +1,65 @@
 {
     "staff": [
         {
-            "Staff_Id": 6,
-            "Name": "Izzah Nadhirah Binti Ishak",
-            "Position": "Lead Clinical Caregiver",
-            "Contact_Number": "0136529856",
-            "Orphanage_Id": null,
-            "User_Id": null
+            "Staff_Id": 9,
+            "Name": "Nurain Izati Binti Kamson",
+            "Position": "inventory maangement",
+            "Contact_Number": "017-665544",
+            "Orphanage_Id": 2,
+            "User_Id": 5
         },
         {
-            "Staff_Id": 5,
-            "Name": "Izati",
-            "Position": "Tutor · Child Welfare & Protection",
-            "Contact_Number": "0125478963",
-            "Orphanage_Id": null,
-            "User_Id": null
-        },
-        {
-            "Staff_Id": 4,
+            "Staff_Id": 8,
             "Name": "Nurul Izzah Binti Mohd Zaharizan",
-            "Position": "House Parents · Child Welfare & Protection",
-            "Contact_Number": "0125459536",
-            "Orphanage_Id": null,
-            "User_Id": null
-        },
-        {
-            "Staff_Id": 2,
-            "Name": "Elizabeth Lim",
-            "Position": "Child Welfare & Protection",
-            "Contact_Number": "0152469875",
-            "Orphanage_Id": null,
-            "User_Id": null
-        },
-        {
-            "Staff_Id": 1,
-            "Name": "Nadia Binti Shahrul Azmee",
-            "Position": "Education Tutor & Pastoral Mentor",
-            "Contact_Number": "017387492",
-            "Orphanage_Id": null,
-            "User_Id": null
+            "Position": "warden",
+            "Contact_Number": "015-976546",
+            "Orphanage_Id": 2,
+            "User_Id": 4
         }
     ],
-    "volunteer": [
-        {
-            "Volunteer_Id": 1,
-            "Name": "Sister Maria",
-            "Contact_Number": "0136489512",
-            "Email": null
-        }
-    ],
+    "volunteer": [],
     "duty": [
         {
-            "Duty_Id": 1,
+            "Duty_Id": 4,
             "Duty_name": "Morning (08:00–16:00)"
+        },
+        {
+            "Duty_Id": 3,
+            "Duty_name": "Night (00:00–08:00)"
         }
     ],
     "duty-assignment": [
         {
-            "Staff_Id": 6,
-            "Duty_Id": 1,
-            "Assignment_date": "2026-11-30"
+            "Staff_Id": 9,
+            "Duty_Id": 4,
+            "Assignment_date": "2026-12-10"
         },
         {
-            "Staff_Id": 1,
-            "Duty_Id": 1,
-            "Assignment_date": "2026-11-28"
+            "Staff_Id": 8,
+            "Duty_Id": 3,
+            "Assignment_date": "2026-12-10"
         }
     ],
     "qualification": [
         {
-            "Qualification_id": 4,
-            "Qualification_name": "Lead Clinical Caregiver License"
-        },
-        {
-            "Qualification_id": 3,
-            "Qualification_name": "STEM"
-        },
-        {
-            "Qualification_id": 2,
-            "Qualification_name": "Software Engineer Certification"
-        },
-        {
-            "Qualification_id": 1,
-            "Qualification_name": "Education Tutor & Pastoral Mentor License"
+            "Qualification_id": 8,
+            "Qualification_name": "resume.pdf",
+            "Resume_Path": "staff-resumes\/GDmd6wP4hroB9NRT9IIitELQhHfFGXUh7Ds9n4Nk.pdf",
+            "Resume_Name": "resume.pdf",
+            "Resume_Uploaded_At": "2026-12-10 07:43:50"
         }
     ],
     "staff-qualification": [
         {
-            "Staff_Qualification_Id": 5,
+            "Staff_Qualification_Id": 9,
             "Year_Obtained": "2026",
-            "Qualification_Id": 4,
-            "Staff_Id": 6
-        },
-        {
-            "Staff_Qualification_Id": 4,
-            "Year_Obtained": "2026",
-            "Qualification_Id": 3,
-            "Staff_Id": 5
-        },
-        {
-            "Staff_Qualification_Id": 3,
-            "Year_Obtained": "2026",
-            "Qualification_Id": 3,
-            "Staff_Id": 4
-        },
-        {
-            "Staff_Qualification_Id": 1,
-            "Year_Obtained": "2026",
-            "Qualification_Id": 1,
-            "Staff_Id": 1
+            "Qualification_Id": 8,
+            "Staff_Id": 8
         }
     ],
-    "training": [
-        {
-            "Training_Id": 2,
-            "Training_Name": "First AId",
-            "Training_Date": "2026-11-30",
-            "Trainer_Name": "HopeHaven Compliance Board"
-        },
-        {
-            "Training_Id": 1,
-            "Training_Name": "PDRM Safeguarding & Pediatric First Aid",
-            "Training_Date": "2026-11-28",
-            "Trainer_Name": "HopeHaven Compliance Board"
-        }
-    ],
-    "training-record": [
-        {
-            "Training_Record_Id": 4,
-            "Training_Id": 1,
-            "Staff_Id": 6,
-            "Volunteer_Id": null,
-            "Completion_Date": "2026-11-30",
-            "Status": "Completed"
-        },
-        {
-            "Training_Record_Id": 3,
-            "Training_Id": 2,
-            "Staff_Id": 5,
-            "Volunteer_Id": null,
-            "Completion_Date": "2026-11-30",
-            "Status": "Completed"
-        },
-        {
-            "Training_Record_Id": 2,
-            "Training_Id": 2,
-            "Staff_Id": 4,
-            "Volunteer_Id": null,
-            "Completion_Date": "2026-11-30",
-            "Status": "Completed"
-        },
-        {
-            "Training_Record_Id": 1,
-            "Training_Id": 1,
-            "Staff_Id": 1,
-            "Volunteer_Id": null,
-            "Completion_Date": "2026-11-28",
-            "Status": "Completed"
-        }
-    ],
-    "volunteer-attendance": [
-        {
-            "Attendance_Id": 1,
-            "Activity": "Weekend Math Tutoring Session (4 hrs · Signed: Study Camp)",
-            "Attendance_Date": "2026-11-29",
-            "Event_Id": 1,
-            "Volunteer_Id": 1
-        }
-    ],
-    "event": [
-        {
-            "Event_ID": 3,
-            "Title": "Community Farm & Garden Outing",
-            "Description": "Children and volunteers spend the morning harvesting fresh vegetables, learning urban gardening, and sharing lunch outdoors.",
-            "Event_Type": "Community Care",
-            "Location": "Serdang Community Farm, Selangor",
-            "Start_At": "2026-12-19 08:30:00",
-            "End_At": "2026-12-19 14:00:00",
-            "Capacity": 30,
-            "Status": "Upcoming",
-            "User_Id": 2,
-            "Orphanage_ID": 1
-        },
-        {
-            "Event_ID": 2,
-            "Title": "Community Futsal & Sports Day",
-            "Description": "Friendly indoor futsal matches, warm-up drills, and team games with volunteers and resident children.",
-            "Event_Type": "Arts & Sports",
-            "Location": "HopeHaven Indoor Court, Kuala Lumpur",
-            "Start_At": "2026-12-12 09:00:00",
-            "End_At": "2026-12-12 12:30:00",
-            "Capacity": 25,
-            "Status": "Upcoming",
-            "User_Id": 2,
-            "Orphanage_ID": 1
-        },
-        {
-            "Event_ID": 1,
-            "Title": "Study Camp",
-            "Description": "Volunteer Program at HopeHaven Campus",
-            "Event_Type": "Volunteer Program",
-            "Location": "HopeHaven Campus",
-            "Start_At": "2026-11-29 00:00:00",
-            "End_At": null,
-            "Capacity": 30,
-            "Status": "Active",
-            "User_Id": null,
-            "Orphanage_ID": null
-        }
-    ],
-    "event-registration": [
-        {
-            "Event_Id": 1,
-            "Volunteer_Id": 1,
-            "Registered_At": "2026-11-29 11:15:22",
-            "Status": "Attended"
-        }
-    ]
+    "training": [],
+    "training-record": [],
+    "volunteer-attendance": [],
+    "event": [],
+    "event-registration": []
 }

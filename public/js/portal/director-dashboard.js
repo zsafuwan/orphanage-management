@@ -1,22 +1,105 @@
 /**
  * Director Dashboard JavaScript Logic
- * Handles Monthly Spending Graph (Chart.js), Treasury metrics,
- * Donator proof of donation modals, and monthly student sickness/appointments tracking.
+ * Connects KPI cards, Treasury summary, and Monthly Donations & Aid Spending Chart
+ * directly to live MariaDB Donations and SQL Server Welfare/Inventory databases.
  */
 
 let spendingChartInstance = null;
 let currentChartMode = 'trend'; // 'trend' or 'category'
 let activeProofDonor = null;
+let sqlsrvWelfareLoaded = false;
+
+function fmtRm(amount) {
+    return 'RM ' + (Number(amount) || 0).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function getRollingSixMonths() {
+    const months = [];
+    const now = new Date();
+    for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const label = d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        months.push({ key, label });
+    }
+    return months;
+}
+
+function normalizeRequestMonthKey(rawDate, currentMonthKey) {
+    const text = String(rawDate || '').trim();
+    if (!text || /^today/i.test(text)) return currentMonthKey;
+    const match = text.match(/^(\d{4}-\d{2})/);
+    return match ? match[1] : currentMonthKey;
+}
+
+function getLiveDonations() {
+    const data = window.HopeHavenMariadbDonations?.data || {};
+    const donations = Array.isArray(data.donation) ? data.donation : [];
+    const items = Array.isArray(data['donation-item']) ? data['donation-item'] : [];
+
+    return donations.map(don => {
+        const donItems = items.filter(i => Number(i.Donation_id) === Number(don.Donation_Id));
+        const fundText = donItems.map(i => i.Item_name || '').join(' ');
+        return {
+            amount: Number(don.Amount) || 0,
+            date: String(don.Donation_Date || '').slice(0, 10),
+            fundText
+        };
+    });
+}
+
+function getLiveWelfareRequests() {
+    const sqlsrvReqs = window.HopeHavenSqlsrvWelfare?.data?.['welfare-request'];
+    const isLoaded = Boolean(sqlsrvWelfareLoaded || window.HopeHavenSqlsrvWelfare?.loaded);
+    if (isLoaded && Array.isArray(sqlsrvReqs) && sqlsrvReqs.length === 0) {
+        return [];
+    }
+    if (Array.isArray(sqlsrvReqs) && sqlsrvReqs.length > 0 && window.HopeHavenWelfareStore) {
+        return window.HopeHavenWelfareStore.getAll();
+    }
+    return [];
+}
+
+function isApprovedRequest(req) {
+    return ['Approved', 'Approved by Director', 'Received'].includes(req?.status);
+}
+
+function isPendingRequest(req) {
+    return ['Pending Director Approval', 'Pending Admin Approval', 'Pending'].includes(req?.status);
+}
+
+function categorizeDonationNeed(text) {
+    const t = String(text || '').toLowerCase();
+    if (/med|dental|clinic|surg|health|asthma|therap|pharm|hospital/.test(t)) return 'Medical';
+    if (/edu|school|tuition|stem|book|scholar|laptop|uniform/.test(t)) return 'Education';
+    if (/food|nutri|rice|grain|milk|formula|meal|pantry|kitchen/.test(t)) return 'Nutrition';
+    return 'Operations & General';
+}
 
 document.addEventListener('DOMContentLoaded', function () {
-    // Initialize Dashboard UI interactions
     initDashboardInteractions();
-    initSpendingChart();
     initSicknessFilterTabs();
+    window.refreshDirectorDashboardStats();
+
+    if (window.HopeHavenSync) {
+        window.HopeHavenSync.subscribe(
+            ['hopehaven_welfare_requests_v2', 'hopehaven_sqlsrv_welfare_sync_ts'],
+            () => window.refreshDirectorDashboardStats()
+        );
+    }
+});
+
+document.addEventListener('mariadb-donations-loaded', () => window.refreshDirectorDashboardStats());
+document.addEventListener('care-data-loaded', () => window.refreshDirectorDashboardStats());
+document.addEventListener('sqlsrv-welfare-loaded', () => {
+    sqlsrvWelfareLoaded = true;
+    window.refreshDirectorDashboardStats();
 });
 
 function initDashboardInteractions() {
-    // Quick approve buttons on dashboard
     document.querySelectorAll('.btn-director-quick-approve').forEach(function (button) {
         button.addEventListener('click', function (e) {
             e.preventDefault();
@@ -27,46 +110,91 @@ function initDashboardInteractions() {
     });
 }
 
-/**
- * Initialize Chart.js Monthly Spending Visualization
- */
-function initSpendingChart() {
-    const ctx = document.getElementById('directorSpendingChart');
-    if (!ctx) return;
+window.refreshDirectorDashboardStats = function () {
+    const donations = getLiveDonations();
+    const requests = getLiveWelfareRequests();
+    const approvedRequests = requests.filter(isApprovedRequest);
+    const pendingRequests = requests.filter(isPendingRequest);
 
-    // Monthly Trend Data (Past 6 Months)
-    const monthlyLabels = ['May 2026', 'Jun 2026', 'Jul 2026', 'Aug 2026', 'Sep 2026', 'Oct 2026'];
-    const monthlySpendData = [21400, 23800, 22100, 25900, 23150, 24680];
-    const monthlyBudgetData = [28000, 28000, 28000, 30000, 30000, 30000];
+    const totalDonations = donations.reduce((sum, d) => sum + d.amount, 0);
+    const totalApprovedSpend = approvedRequests.reduce((sum, r) => sum + (Number(r.cost) || 0), 0);
+    const netBalance = totalDonations - totalApprovedSpend;
 
-    // Destroy existing instance if any
-    if (spendingChartInstance) {
-        spendingChartInstance.destroy();
+    const kpiBadge = document.getElementById('dir_kpi_spend_badge');
+    const kpiVal = document.getElementById('dir_kpi_spend_val');
+    const kpiNote = document.getElementById('dir_kpi_spend_note');
+    if (kpiBadge) kpiBadge.textContent = `${approvedRequests.length} Approved`;
+    if (kpiVal) kpiVal.textContent = fmtRm(totalApprovedSpend);
+    if (kpiNote) {
+        kpiNote.innerHTML = `<i class="fas fa-clipboard-check" style="color: #4f46e5;"></i> ${pendingRequests.length} pending &middot; ${requests.length} total requests`;
     }
 
+    const stat1Lbl = document.getElementById('dir_chart_stat_1_lbl');
+    const stat1Val = document.getElementById('dir_chart_stat_1_val');
+    const stat2Lbl = document.getElementById('dir_chart_stat_2_lbl');
+    const stat2Val = document.getElementById('dir_chart_stat_2_val');
+    const stat3Lbl = document.getElementById('dir_chart_stat_3_lbl');
+    const stat3Val = document.getElementById('dir_chart_stat_3_val');
+
+    if (stat1Lbl) stat1Lbl.textContent = 'Approved Aid Spending';
+    if (stat1Val) stat1Val.textContent = fmtRm(totalApprovedSpend);
+    if (stat2Lbl) stat2Lbl.textContent = 'Verified Donations';
+    if (stat2Val) stat2Val.textContent = fmtRm(totalDonations);
+    if (stat3Lbl) stat3Lbl.textContent = 'Net Balance';
+    if (stat3Val) {
+        stat3Val.textContent = `${netBalance >= 0 ? '+' : '-'}${fmtRm(Math.abs(netBalance))}`;
+        stat3Val.style.color = netBalance >= 0 ? '#059669' : '#dc2626';
+    }
+
+    renderDirectorSpendingChart(donations, approvedRequests);
+};
+
+function renderDirectorSpendingChart(donations, approvedRequests) {
+    const ctx = document.getElementById('directorSpendingChart');
+    if (!ctx || typeof Chart === 'undefined') return;
+
+    const existing = Chart.getChart(ctx) || spendingChartInstance;
+    if (existing) {
+        existing.destroy();
+    }
+
+    const months = getRollingSixMonths();
+    const currentMonthKey = months[months.length - 1].key;
+
     if (currentChartMode === 'trend') {
+        const monthlyDonations = months.map(m =>
+            donations
+                .filter(d => d.date.startsWith(m.key))
+                .reduce((sum, d) => sum + d.amount, 0)
+        );
+        const monthlyAidSpend = months.map(m =>
+            approvedRequests
+                .filter(r => normalizeRequestMonthKey(r.requestedDate, currentMonthKey) === m.key)
+                .reduce((sum, r) => sum + (Number(r.cost) || 0), 0)
+        );
+
         spendingChartInstance = new Chart(ctx, {
             type: 'bar',
             data: {
-                labels: monthlyLabels,
+                labels: months.map(m => m.label),
                 datasets: [
                     {
-                        label: 'Monthly Actual Spending (RM)',
-                        data: monthlySpendData,
-                        backgroundColor: 'rgba(79, 70, 229, 0.85)',
-                        borderColor: '#4f46e5',
+                        label: 'Verified Donations (RM)',
+                        data: monthlyDonations,
+                        backgroundColor: 'rgba(5, 150, 105, 0.85)',
+                        borderColor: '#059669',
                         borderWidth: 1.5,
                         borderRadius: 6,
                         barThickness: 26
                     },
                     {
-                        label: 'Approved Orphanage Budget (RM)',
-                        data: monthlyBudgetData,
+                        label: 'Approved Aid Spending (RM)',
+                        data: monthlyAidSpend,
                         type: 'line',
-                        borderColor: '#f59e0b',
+                        borderColor: '#4f46e5',
                         borderWidth: 2,
                         borderDash: [5, 5],
-                        pointBackgroundColor: '#f59e0b',
+                        pointBackgroundColor: '#4f46e5',
                         pointRadius: 4,
                         fill: false,
                         tension: 0.2
@@ -93,7 +221,7 @@ function initSpendingChart() {
                         cornerRadius: 8,
                         callbacks: {
                             label: function (context) {
-                                return ` ${context.dataset.label}: RM ${context.raw.toLocaleString()}`;
+                                return ` ${context.dataset.label}: ${fmtRm(context.raw)}`;
                             }
                         }
                     }
@@ -113,72 +241,134 @@ function initSpendingChart() {
                             font: { family: 'Poppins', size: 11 },
                             color: '#64748b',
                             callback: function (val) {
-                                return 'RM ' + (val / 1000) + 'k';
+                                return val >= 1000 ? 'RM ' + (val / 1000).toFixed(val % 1000 === 0 ? 0 : 1) + 'k' : 'RM ' + val;
                             }
                         }
                     }
                 }
             }
         });
-    } else {
-        // Current Month (October 2026) Category Breakdown
-        spendingChartInstance = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: [
-                    'Food & Kitchen Nutrition',
-                    'Education & Workbooks',
-                    'Medical & Clinical Care',
-                    'Facilities & Utilities',
-                    'Staff Caregivers & Transport'
-                ],
-                datasets: [
-                    {
-                        data: [9800, 5200, 3420, 3860, 2400],
-                        backgroundColor: [
-                            '#4f46e5', // Indigo
-                            '#8b5cf6', // Purple
-                            '#059669', // Emerald
-                            '#f59e0b', // Amber
-                            '#06b6d4'  // Cyan
-                        ],
-                        borderWidth: 2,
-                        borderColor: '#ffffff',
-                        hoverOffset: 6
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'right',
-                        labels: {
-                            font: { family: 'Poppins', size: 11, weight: '600' },
-                            color: '#334155',
-                            padding: 12
-                        }
-                    },
-                    tooltip: {
-                        backgroundColor: '#0f172a',
-                        titleFont: { family: 'Poppins', size: 12, weight: 'bold' },
-                        bodyFont: { family: 'Poppins', size: 12 },
-                        padding: 10,
-                        cornerRadius: 8,
-                        callbacks: {
-                            label: function (context) {
-                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                                const percentage = ((context.raw / total) * 100).toFixed(1);
-                                return ` RM ${context.raw.toLocaleString()} (${percentage}%)`;
-                            }
-                        }
-                    }
-                },
-                cutout: '65%'
+        return;
+    }
+
+    let labels = [];
+    let values = [];
+    let colors = [];
+    let isZeroState = false;
+
+    const totalApprovedSpend = approvedRequests.reduce((sum, r) => sum + (Number(r.cost) || 0), 0);
+    const totalDonations = donations.reduce((sum, d) => sum + d.amount, 0);
+
+    if (totalApprovedSpend > 0) {
+        const categories = {
+            'Medical / Surgical': 0,
+            'Education & Tuition': 0,
+            'Clothing & Bedding': 0,
+            'Nutrition & Diet': 0,
+            'General': 0
+        };
+        approvedRequests.forEach(r => {
+            const cat = Object.prototype.hasOwnProperty.call(categories, r.category) ? r.category : 'General';
+            categories[cat] += Number(r.cost) || 0;
+        });
+        const palette = {
+            'Medical / Surgical': '#059669',
+            'Education & Tuition': '#8b5cf6',
+            'Clothing & Bedding': '#f59e0b',
+            'Nutrition & Diet': '#4f46e5',
+            'General': '#06b6d4'
+        };
+        Object.entries(categories).forEach(([label, amt]) => {
+            if (amt > 0) {
+                labels.push(label);
+                values.push(amt);
+                colors.push(palette[label]);
+            }
+        });
+    } else if (totalDonations > 0) {
+        const categories = {
+            'Operations & General': 0,
+            'Education': 0,
+            'Medical': 0,
+            'Nutrition': 0
+        };
+        donations.forEach(d => {
+            const key = categorizeDonationNeed(d.fundText);
+            categories[key] += d.amount;
+        });
+        const palette = {
+            'Operations & General': '#4f46e5',
+            'Education': '#8b5cf6',
+            'Medical': '#059669',
+            'Nutrition': '#f59e0b'
+        };
+        Object.entries(categories).forEach(([label, amt]) => {
+            if (amt > 0) {
+                labels.push(label);
+                values.push(amt);
+                colors.push(palette[label]);
             }
         });
     }
+
+    if (values.length === 0) {
+        isZeroState = true;
+        labels = ['No transactions recorded'];
+        values = [1];
+        colors = ['#e2e8f0'];
+    }
+
+    spendingChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    data: values,
+                    backgroundColor: colors,
+                    borderWidth: 2,
+                    borderColor: '#ffffff',
+                    hoverOffset: isZeroState ? 0 : 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: {
+                        font: { family: 'Poppins', size: 11, weight: '600' },
+                        color: '#334155',
+                        padding: 12
+                    }
+                },
+                tooltip: {
+                    backgroundColor: '#0f172a',
+                    titleFont: { family: 'Poppins', size: 12, weight: 'bold' },
+                    bodyFont: { family: 'Poppins', size: 12 },
+                    padding: 10,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function (context) {
+                            if (isZeroState) {
+                                return ' RM 0.00 (0.0%)';
+                            }
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = total > 0 ? ((context.raw / total) * 100).toFixed(1) : '0.0';
+                            return ` ${fmtRm(context.raw)} (${percentage}%)`;
+                        }
+                    }
+                }
+            },
+            cutout: '65%'
+        }
+    });
+}
+
+function initSpendingChart() {
+    window.refreshDirectorDashboardStats();
 }
 
 /**
@@ -187,14 +377,14 @@ function initSpendingChart() {
 function toggleSpendingChart(mode) {
     currentChartMode = mode;
 
-    document.querySelectorAll('.chart-toggle-btn').forEach(btn => {
+    document.querySelectorAll('#btn_chart_trend, #btn_chart_category').forEach(btn => {
         btn.classList.remove('active');
     });
 
     const activeBtn = document.getElementById(`btn_chart_${mode}`);
     if (activeBtn) activeBtn.classList.add('active');
 
-    initSpendingChart();
+    window.refreshDirectorDashboardStats();
 }
 
 /**
@@ -258,7 +448,7 @@ function openDonationProofModal(donorName, amount, bank, txRef, date, purpose, s
         stampBadge.innerHTML = '<i class="fas fa-clock"></i> Pending Verification Slip';
         stampBadge.style.background = '#fef3c7';
         stampBadge.style.color = '#b45309';
-        statusText.innerHTML = '<span style="color: #d97706; font-weight: 800;"><i class="fas fa-hourglass-half"></i> Pending Sister Sarah Review</span>';
+        statusText.innerHTML = '<span style="color: #d97706; font-weight: 800;"><i class="fas fa-hourglass-half"></i> Pending Director Review</span>';
         if (actionBtn) actionBtn.innerText = 'Approve & Verify Donation';
     }
 
@@ -346,7 +536,7 @@ function quickApproveRequisition(reqId, itemName, buttonEl) {
             
             const actionsDiv = row.querySelector('.req-actions');
             if (actionsDiv) {
-                actionsDiv.innerHTML = '<span class="badge" style="background:#ecfdf5; color:#047857; font-weight:700; padding:6px 12px; border-radius:6px;"><i class="fas fa-check-circle"></i> Approved by Sister Sarah</span>';
+                actionsDiv.innerHTML = `<span class="badge" style="background:#ecfdf5; color:#047857; font-weight:700; padding:6px 12px; border-radius:6px;"><i class="fas fa-check-circle"></i> Approved by ${document.body?.dataset?.portalUserName || 'Director'}</span>`;
             }
         }
 

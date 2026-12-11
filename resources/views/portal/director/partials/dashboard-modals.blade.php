@@ -11,15 +11,15 @@
                 <div class="slip-stamp-badge" id="proof_stamp_badge">
                     <i class="fas fa-shield-check"></i> Verified Digital Bank Slip
                 </div>
-                <div class="slip-bank-header" id="proof_bank_name">Maybank Islamic Berhad</div>
+                <div class="slip-bank-header" id="proof_bank_name">—</div>
                 <div style="font-size: 11px; color: #64748b; margin-bottom: 6px;">Instant DuitNow / Interbank GIRO Advice</div>
-                <div class="slip-amount-text" id="proof_amount">RM 10,000.00</div>
-                <div style="font-size: 12px; font-weight: 700; color: #475569;" id="proof_purpose">Designated: Emergency Medical & Pediatric Care Fund</div>
+                <div class="slip-amount-text" id="proof_amount">RM 0.00</div>
+                <div style="font-size: 12px; font-weight: 700; color: #475569;" id="proof_purpose">—</div>
 
                 <table class="slip-details-table">
                     <tr>
                         <td>Donor Name:</td>
-                        <td id="proof_donor_name">Tan Sri Dr. Jeffrey Cheah</td>
+                        <td id="proof_donor_name">—</td>
                     </tr>
                     <tr>
                         <td>Beneficiary:</td>
@@ -27,19 +27,19 @@
                     </tr>
                     <tr>
                         <td>Trustee Account:</td>
-                        <td>5642-1823-9901 (Maybank Islamic)</td>
+                        <td>—</td>
                     </tr>
                     <tr>
                         <td>Transaction Reference:</td>
-                        <td id="proof_tx_ref" style="font-family: monospace;">MBB-20261019-9821</td>
+                        <td id="proof_tx_ref" style="font-family: monospace;">—</td>
                     </tr>
                     <tr>
                         <td>Date & Time:</td>
-                        <td id="proof_timestamp">19 Oct 2026, 14:22:18 MYT</td>
+                        <td id="proof_timestamp">—</td>
                     </tr>
                     <tr>
                         <td>Tax Exemption Ref:</td>
-                        <td id="proof_tax_ref">LHDN.01/35/42/51/179-6.8821</td>
+                        <td id="proof_tax_ref">—</td>
                     </tr>
                     <tr>
                         <td>Verification Status:</td>
@@ -53,9 +53,7 @@
                     <i class="fas fa-certificate" style="color: #4f46e5; margin-right: 6px;"></i>
                     <span>Official Tax Exemption Section 44(6) ITA 1967</span>
                 </div>
-                <button type="button" class="btn-director-review" style="padding: 4px 10px; font-size: 11px;" onclick="downloadOfficialTaxReceipt()">
-                    <i class="fas fa-file-pdf"></i> Download Receipt
-                </button>
+                <x-download-button size="sm" onclick="downloadOfficialTaxReceipt()">Download Receipt</x-download-button>
             </div>
         </div>
         <div class="director-modal-foot">

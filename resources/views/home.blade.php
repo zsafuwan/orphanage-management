@@ -28,8 +28,10 @@
     <link rel="stylesheet" href="{{ asset('css/care-home.css') }}?v={{ substr(hash_file('sha256', public_path('css/care-home.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/hopehaven-studio.css') }}?v={{ substr(hash_file('sha256', public_path('css/hopehaven-studio.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/floating-cards.css') }}?v={{ substr(hash_file('sha256', public_path('css/floating-cards.css')), 0, 12) }}">
+    @include('partials.global-loader-head')
 </head>
 <body class="care-home" data-page="/">
+    @include('partials.global-loader')
     <!-- Preloader Spinner matching template 2 -->
     <div id="loading">
         <div id="spinner"></div>
@@ -67,15 +69,24 @@
                     <a href="{{ route('donate') }}">donate</a>
                     <a href="#contact">contact</a>
 
-                    @auth
-                        <a href="{{ route('dashboard') }}" class="nav-portal-link">
-                            <i class="fas fa-columns"></i> Dashboard
-                        </a>
+                    @if (config('fortify.login_page_enabled'))
+                        @auth
+                            <a href="{{ app(\App\Services\LoginAccounts::class)->destination(auth()->user()->role) ?? route('dashboard') }}" class="nav-portal-link">
+                                <i class="fas fa-columns" aria-hidden="true"></i> Dashboard
+                            </a>
+                        @else
+                            <a href="{{ route('login') }}" class="nav-portal-link">
+                                <i class="fas fa-right-to-bracket" aria-hidden="true"></i> Log in
+                            </a>
+                            <a href="{{ route('register') }}" class="nav-portal-link">
+                                <i class="fas fa-user-plus" aria-hidden="true"></i> Register
+                            </a>
+                        @endauth
                     @else
                         <a href="{{ route('dashboard') }}" class="nav-portal-link">
                             <i class="fas fa-shield-alt" aria-hidden="true"></i> Staff &amp; Admin Portal
                         </a>
-                    @endauth
+                    @endif
 
                     <a href="{{ route('donate') }}" class="nav-cta-btn">
                         <i class="fas fa-heart"></i> Donate Now
@@ -123,7 +134,10 @@
         <div id="rightImage" class="animated jackInTheBox" style="animation-delay: 1.6s;">
             <span class="studio-photo-sticker" aria-hidden="true">Care you can<br>count on <i class="fas fa-asterisk"></i></span>
             <div class="hero-overlay-card">
-                <h3>148 Children in Care</h3>
+                @php
+                    $homeStats = $homeStats ?? ['children_count' => 0, 'orphanages_count' => 0, 'pass_rate' => '0%', 'health_records_count' => 0];
+                @endphp
+                <h3>{{ $homeStats['children_count'] }} {{ $homeStats['children_count'] === 1 ? 'Child' : 'Children' }} in Care</h3>
                 <p>Public donations pay for medical visits, meals, and tuition. We publish spending records for each program.</p>
             </div>
         </div>
@@ -309,20 +323,20 @@
             </div>
             <div class="bio-stats-grid">
                 <div class="stat-box">
-                    <div class="stat-number">148+</div>
+                    <div class="stat-number">{{ $homeStats['children_count'] }}</div>
                     <div class="stat-label">Children in Active Care</div>
                 </div>
                 <div class="stat-box">
-                    <div class="stat-number">420+</div>
-                    <div class="stat-label">Graduates & Alumni</div>
+                    <div class="stat-number">{{ $homeStats['orphanages_count'] }}</div>
+                    <div class="stat-label">Orphanages Connected</div>
                 </div>
                 <div class="stat-box">
-                    <div class="stat-number">98.4%</div>
+                    <div class="stat-number">{{ $homeStats['pass_rate'] }}</div>
                     <div class="stat-label">School Pass Rate</div>
                 </div>
                 <div class="stat-box">
-                    <div class="stat-number">100%</div>
-                    <div class="stat-label">Health & Dental Covered</div>
+                    <div class="stat-number">{{ $homeStats['health_records_count'] }}</div>
+                    <div class="stat-label">Health &amp; Clinic Records</div>
                 </div>
             </div>
         </div>

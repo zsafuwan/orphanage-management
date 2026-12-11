@@ -14,7 +14,11 @@
 
     function safeReload() {
         if (!pendingReload) return;
-        const editing = [...dirty].some(form => form.isConnected && form.getBoundingClientRect().height > 0);
+        const activeTag = document.activeElement?.tagName;
+        const hasFocusedInput = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+        const hasOpenModal = [...document.querySelectorAll('.portal-modal-backdrop, .staff-duty-modal-backdrop, .modal-voucher-backdrop, .director-modal-overlay')]
+            .some(el => el.getBoundingClientRect().height > 0);
+        const editing = hasFocusedInput || hasOpenModal || [...dirty].some(form => form.isConnected && form.getBoundingClientRect().height > 0);
         if (!editing) location.reload();
         else {
             let notice = document.getElementById('development-refresh-notice');

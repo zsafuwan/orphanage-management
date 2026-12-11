@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\LocalBackupStore;
+use App\Services\StaffResumes;
 use App\Services\StaffVolunteerRecords;
 use Illuminate\Http\Request;
 
@@ -11,6 +12,20 @@ class StaffVolunteerRecordController extends Controller
     public function snapshot(StaffVolunteerRecords $records)
     {
         return response()->json($records->snapshot())->header('Cache-Control', 'no-store');
+    }
+
+    public function resume(Request $request, int $staff, StaffVolunteerRecords $records, StaffResumes $resumes)
+    {
+        $conn = null;
+        try {
+            $conn = $records->db();
+        } catch (\Throwable) {
+        }
+
+        $record = $resumes->findForStaff($staff, $conn);
+        abort_unless($record !== null, 404);
+
+        return $resumes->streamResponse($record, $request->boolean('download'));
     }
 
     public function personnel(Request $request, StaffVolunteerRecords $records)

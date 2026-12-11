@@ -7,18 +7,14 @@
         </div>
         <div class="director-modal-body">
             <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #e2e8f0;">
-                <div class="req-avatar" style="width: 48px; height: 48px; font-size: 16px;" id="dossier_staff_avatar">NM</div>
+                <div class="req-avatar" style="width: 48px; height: 48px; font-size: 16px;" id="dossier_staff_avatar">—</div>
                 <div>
-                    <h2 id="dossier_staff_name" style="font-size: 17px; font-weight: 800; color: #0f172a; margin-bottom: 2px;">Nurse Mary Anne Joseph</h2>
-                    <div style="font-size: 12px; color: #64748b;" id="dossier_staff_role">Senior Nurse & Lead Caregiver · Ward Alpha</div>
+                    <h2 id="dossier_staff_name" style="font-size: 17px; font-weight: 800; color: #0f172a; margin-bottom: 2px;">Staff Caregiver</h2>
+                    <div style="font-size: 12px; color: #64748b;" id="dossier_staff_role">—</div>
                 </div>
             </div>
 
-            <div class="dossier-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 16px;">
-                <div class="dossier-box">
-                    <div class="dossier-box-label">PDRM Police Background Check</div>
-                    <div class="dossier-box-value" id="dossier_pdrm_status" style="color: #059669;"><i class="fas fa-check-circle"></i> Vetted &amp; Cleared</div>
-                </div>
+            <div class="dossier-grid" style="grid-template-columns: 1fr; margin-bottom: 16px;">
                 <div class="dossier-box">
                     <div class="dossier-box-label">Qualifications &amp; Certifications</div>
                     <div class="dossier-box-value" id="dossier_cpr_status" style="color: #059669;">Valid Accreditation</div>
@@ -32,9 +28,7 @@
         </div>
         <div class="director-modal-foot">
             <button type="button" class="btn-tab" style="background:#f1f5f9; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;" onclick="closeDirectorModal('modal_staff_safeguarding_dossier')">Close</button>
-            <button type="button" class="btn-director-review" onclick="window.HopeHavenPdf && window.HopeHavenPdf.downloadStaffDossier(window.activeStaffName || document.getElementById('dossier_staff_name')?.innerText, document.getElementById('dossier_staff_role')?.innerText)">
-                <i class="fas fa-file-pdf"></i> Download PDF
-            </button>
+            <x-download-button size="sm" onclick="window.HopeHavenPdf && window.HopeHavenPdf.downloadStaffDossier(window.activeStaffName || document.getElementById('dossier_staff_name')?.innerText, document.getElementById('dossier_staff_role')?.innerText)">Download PDF</x-download-button>
             <button type="button" class="btn-sign" onclick="endorseCaregiverCredentials()">
                 <i class="fas fa-stamp"></i> Renew Director Endorsement
             </button>

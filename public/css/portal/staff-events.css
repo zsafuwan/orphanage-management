@@ -247,3 +247,186 @@
     color: #475569;
     pointer-events: none;
 }
+
+/*! Adapted from Watermelon UI Expandable Event Card (MIT License) - https://ui.watermelon.sh/animated-components/expandable-event-card */
+.staff-event-card.is-admin-expandable {
+    cursor: pointer;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+}
+
+.staff-event-card.is-admin-expandable:hover {
+    transform: translateY(-4px);
+    border-color: #cbd5e1;
+    box-shadow: 0 20px 36px -22px rgba(15, 23, 42, 0.32);
+}
+
+.staff-event-card.is-admin-expandable:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.staff-event-card.is-admin-expandable .staff-event-card-media img {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.staff-event-card.is-admin-expandable:hover .staff-event-card-media img {
+    transform: scale(1.04);
+}
+
+.staff-event-card.is-admin-expandable.is-expanding-source {
+    visibility: hidden;
+}
+
+.admin-event-card-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.admin-event-expand-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e40af;
+    transform: translateY(3px);
+    opacity: 0.72;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.staff-event-card.is-admin-expandable:hover .admin-event-expand-hint,
+.staff-event-card.is-admin-expandable:focus-visible .admin-event-expand-hint {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+.admin-event-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+.admin-event-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(4px);
+}
+
+.admin-event-modal {
+    position: relative;
+    z-index: 1;
+    width: min(620px, 100%);
+    max-height: min(88vh, 760px);
+    overflow-y: auto;
+    background: #ffffff;
+    border-radius: 24px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 28px 60px -20px rgba(15, 23, 42, 0.42);
+}
+
+.admin-event-modal-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 3;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 0;
+    background: rgba(15, 23, 42, 0.76);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.admin-event-modal-close:hover {
+    background: #0f172a;
+    transform: scale(1.06);
+}
+
+.admin-event-modal-cover {
+    position: relative;
+    height: 230px;
+    background: #f1f5f9;
+    overflow: hidden;
+}
+
+.admin-event-modal-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.admin-event-modal-cover .staff-event-card-badges {
+    right: 58px;
+}
+
+.admin-event-modal-body {
+    padding: 24px 26px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.admin-event-modal-title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.3;
+    color: #0f172a;
+}
+
+.admin-event-modal-desc {
+    margin: 0 0 18px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #334155;
+}
+
+.admin-event-modal-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    padding: 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    margin: 0 0 18px;
+}
+
+.admin-event-modal-volunteers h4 {
+    margin: 0 0 10px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #64748b;
+}
+
+@media (max-width: 600px) {
+    .admin-event-modal-detail-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-event-modal-cover {
+        height: 185px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .staff-event-card.is-admin-expandable,
+    .staff-event-card.is-admin-expandable .staff-event-card-media img,
+    .admin-event-expand-hint {
+        transition: none;
+    }
+}

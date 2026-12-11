@@ -1,0 +1,35 @@
+{
+    "Organization": [
+        {
+            "Organization_Id": 10,
+            "Organization_Name": "rumah uteng",
+            "Organization_Address": "uteng melaka",
+            "Organization_ConNum": "017-5576859",
+            "Organization_Email": "zarulsafuwanzulkifli@gmail.com"
+        }
+    ],
+    "Subject": [],
+    "Child": [
+        {
+            "Child_Id": 25,
+            "Child_Name": "anak toyol",
+            "Child_Date_Of_Birth": "2017-06-15",
+            "Child_Gender": "Male",
+            "Orphanage_Id": 2,
+            "Child_Photo_Path": "child-photos\/AdjtRRp4KEvrgKxCEbsa6lYjnwWNNX5ajjKCWzep.png"
+        }
+    ],
+    "Medical_Record": [
+        {
+            "Medical_Id": 25,
+            "Medical_Diagnosis": "asthma",
+            "Medical_Treatment": "Allergies: lactose intolerance",
+            "Medical_Record_Date": "2026-12-10",
+            "Child_Id": 25
+        }
+    ],
+    "Health_Appointment": [],
+    "Education_Record": [],
+    "Subject_Result": [],
+    "Welfare_FollowUp": []
+}

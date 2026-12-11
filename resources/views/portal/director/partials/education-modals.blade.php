@@ -36,18 +36,16 @@
             <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
                 <div style="font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 4px;">Tutoring & Academic Development Mentorship</div>
                 <div id="portfolio_tutoring_notes" style="font-size: 13px; color: #334155; line-height: 1.5;">
-                    Enrolled in Saturday Mathematics Clinic with volunteer tutor Brother David. Showing great confidence in algebra.
+                    No tutoring notes recorded yet.
                 </div>
             </div>
 
             <!-- Teacher & Caregiver Conduct Remarks -->
             <div style="font-size: 12px; color: #64748b; background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;">
                 <div>
-                    <strong>Class Teacher Remark:</strong> "Polite, diligent, and always punctual. A role model in 2 Amanah."
+                    <strong>Class Teacher Remark:</strong> —
                 </div>
-                <button type="button" class="btn-edu" style="font-size: 11px; padding: 4px 10px;" onclick="printStudentTranscript()">
-                    <i class="fas fa-print"></i> Transcript (PDF)
-                </button>
+                <x-download-button size="sm" onclick="printStudentTranscript()">Transcript (PDF)</x-download-button>
             </div>
         </div>
         <div class="director-modal-foot">

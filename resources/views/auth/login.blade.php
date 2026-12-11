@@ -6,8 +6,10 @@
     <title>Log in | HopeHaven</title>
     <link rel="stylesheet" href="{{ asset('css/login.css') }}?v={{ substr(hash_file('sha256', public_path('css/login.css')), 0, 12) }}">
     <script src="{{ asset('js/login.js') }}?v={{ substr(hash_file('sha256', public_path('js/login.js')), 0, 12) }}" defer></script>
+    @include('partials.global-loader-head')
 </head>
 <body>
+    @include('partials.global-loader')
     <header class="login-header"><a class="login-brand" href="{{ route('home') }}"><span class="brand-heart" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg></span>HopeHaven<span class="brand-dot">.</span></a><a class="home-link" href="{{ route('home') }}">Back to home <span aria-hidden="true">&rarr;</span></a></header>
     <main class="login-shell">
         <aside class="login-story" aria-label="Welcome to HopeHaven">
@@ -37,7 +39,7 @@
                 <div class="login-options"><label class="remember-label"><input name="remember" type="checkbox" value="1" @checked(old('remember'))> Remember me</label><a href="{{ route('home') }}#contact">Need help?</a></div>
                 <button class="login-submit" type="submit" @disabled(! $accountsReady)>Log in <span aria-hidden="true">→</span></button>
             </form>
-            <p class="login-join">New to volunteering? <a href="{{ route('volunteer.register') }}">Join our community <span aria-hidden="true">↗</span></a></p>
+            <p class="login-join">New to HopeHaven? <a href="{{ route('register') }}">Create an account <span aria-hidden="true">→</span></a><br>Or <a href="{{ route('volunteer.register') }}">register as a community volunteer <span aria-hidden="true">↗</span></a></p>
             <p class="login-caption">One login. A shared purpose.</p>
         </section>
     </main>

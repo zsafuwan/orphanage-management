@@ -5,14 +5,15 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/portal/dashboard.css') }}?v={{ substr(hash_file('sha256', public_path('css/portal/dashboard.css')), 0, 12) }}">
-    <!-- Chart.js CDN for interactive Adminator Monthly Performance Chart -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&display=swap" rel="stylesheet">
 @endpush
 
 @section('content')
+@php
+    $dashboardAccount = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin');
+@endphp
 <!-- Adminator Hero Section -->
 <section class="adminator-hero portal-dashboard-hero">
     <div class="portal-hero-copy">
@@ -26,19 +27,17 @@
             </span>
         </div>
         <h1 class="hero-title">
-            Welcome back, <span class="accent-name">Sister Grace</span>
+            Welcome back, <span class="accent-name">{{ $dashboardAccount['username'] }}</span>
         </h1>
     </div>
     <div class="hero-actions">
-        <a href="{{ route('register') }}" class="btn-outline btn-sm" title="Create a new admin account">
+        <a href="{{ route('register.admin') }}" class="btn-outline btn-sm" title="Create a new admin account">
             <i class="fas fa-user-shield" style="color: var(--primary);"></i> Create Admin
         </a>
         <a href="{{ route('register.director') }}" class="btn-outline btn-sm" title="Register an orphanage director">
             <i class="fas fa-crown" style="color: #4f46e5;"></i> Register Director
         </a>
-        <button class="btn-primary btn-sm" onclick="exportSanctuaryReport()">
-            <i class="fas fa-download"></i> Download Report
-        </button>
+        <x-download-button size="sm" onclick="exportSanctuaryReport()">Download Report</x-download-button>
     </div>
     </div>
     @include('portal.partials.workspace-art')
@@ -49,7 +48,7 @@
 <!-- Adminator 4-Card KPI Metrics Grid -->
 <section class="kpi-grid" aria-label="Key orphanage metrics">
     <!-- Metric 1: Total Visits / Children In Sanctuary (Success Theme) -->
-    <article class="kpi-card c-success">
+    <article class="kpi-card c-success" data-admin-children-kpi>
         <div class="kpi-top">
             <div class="kpi-identity">
                 <div class="kpi-icon success">
@@ -58,12 +57,12 @@
                 <div class="kpi-label">Children in Care</div>
             </div>
             <span class="kpi-pill up">
-                <i class="fas fa-arrow-up"></i> +12%
+                <i class="fas fa-home"></i> Loading…
             </span>
         </div>
-        <div class="kpi-value">4 Children</div>
+        <div class="kpi-value">—</div>
         <div class="kpi-compare">
-            <i class="fas fa-arrow-up" style="color: #10b981;"></i> <strong>100%</strong> enrolled in formal schooling <span class="sep">·</span> term 2
+            <i class="fas fa-check-circle" style="color: #10b981;"></i> Loading registered children across all orphanages…
         </div>
     </article>
 
@@ -78,12 +77,12 @@
                 <div class="kpi-label">Welfare Requests</div>
             </div>
             <span class="kpi-pill flat">
-                <i class="fas fa-clock"></i> 1 Review
+                <i class="fas fa-clock"></i> 0 Review
             </span>
         </div>
-        <div class="kpi-value">1 Ticket</div>
+        <div class="kpi-value">0 Tickets</div>
         <div class="kpi-compare">
-            <i class="fas fa-check" style="color: #8b5cf6;"></i> WR-2026-042 surgery approved <span class="sep">·</span> in fulfillment
+            Loading welfare requests…
         </div>
     </article>
 
@@ -97,12 +96,12 @@
                 <div class="kpi-label">Donations Received</div>
             </div>
             <span class="kpi-pill info">
-                <i class="fas fa-heart"></i> +28%
+                <i class="fas fa-heart"></i> 0 Receipts
             </span>
         </div>
-        <div class="kpi-value">RM 10,280</div>
+        <div class="kpi-value">RM 0.00</div>
         <div class="kpi-compare">
-            <i class="fas fa-check-circle" style="color: #3b82f6;"></i> matching approved children budgets <span class="sep">·</span> 100% audited
+            Loading donations…
         </div>
     </article>
 </section>
@@ -119,9 +118,9 @@
     <div class="subsystems-admin-grid">
         <a href="{{ route('child-welfare') }}" class="subsystem-admin-card s-welfare">
             <div>
-                <div class="s-title">Child Care & Education</div>
+                <div class="s-title">Child Care &amp; Education</div>
             </div>
-            <div class="s-meta"><i class="fas fa-user-graduate"></i> 4 Active Profiles</div>
+            <div class="s-meta"><i class="fas fa-user-graduate"></i> Loading children…</div>
         </a>
 
 
@@ -129,139 +128,88 @@
             <div>
                 <div class="s-title">Welfare Requests</div>
             </div>
-            <div class="s-meta"><i class="fas fa-clipboard-check"></i> 1 Pending Review</div>
+            <div class="s-meta"><i class="fas fa-clipboard-check"></i> 0 Pending Review</div>
         </a>
 
         <a href="{{ route('staff-volunteers') }}" class="subsystem-admin-card s-staff">
             <div>
-                <div class="s-title">Staff & Volunteers</div>
+                <div class="s-title">Staff &amp; Volunteers</div>
             </div>
-            <div class="s-meta"><i class="fas fa-user-clock"></i> 5 Staff & Volunteers</div>
+            <div class="s-meta"><i class="fas fa-user-clock"></i> Loading staff…</div>
         </a>
 
         <a href="{{ route('donations') }}" class="subsystem-admin-card s-donations">
             <div>
-                <div class="s-title">Donations & Funds</div>
+                <div class="s-title">Donations &amp; Funds</div>
             </div>
-            <div class="s-meta"><i class="fas fa-donate"></i> RM 10.2k Inflows</div>
+            <div class="s-meta"><i class="fas fa-donate"></i> RM 0 Inflows</div>
         </a>
     </div>
 </div>
 
-<!-- Main Adminator Grid (Row 1: Regional/Subsystem Analytics + Performance Chart) -->
+<!-- Main Adminator Grid (Row 1: Pending Approvals Queue + Recent Donations Feed) -->
 <div class="adminator-grid">
-    <!-- Card 1: Subsystem Resource Distribution (Adminator "Site Visits / Geography" with Progress Bars & Radials) -->
+    <!-- Card 1: Pending Approvals & Action Queue -->
     <section class="col-6 admin-card">
         <div class="admin-card-head">
             <div class="card-title-wrap">
-                <span class="eyebrow">Operational Status</span>
-                <h2 class="card-title">Staff Coverage</h2>
+                <span class="eyebrow">Action Required</span>
+                <h2 class="card-title">Pending Approvals & Action Queue</h2>
             </div>
-            <a class="card-action-link" href="{{ route('staff-volunteers') }}">View Staff <i class="fas fa-arrow-right"></i></a>
+            <a class="card-action-link" href="{{ route('welfare-requests') }}">Review Queue <i class="fas fa-arrow-right"></i></a>
         </div>
 
-        <div class="sv-regions">
-            <!-- Region 4: Caregiver Duty Staffing -->
-            <div class="sv-region">
-                <div class="sv-region-row">
-                    <span class="sv-region-name">
-                        <span class="sv-marker" style="background: #8b5cf6;"></span> Daily Caregiver Shift Coverage
-                    </span>
-                    <span class="sv-region-val">24/7 Rostered <span class="sv-region-pct">100% Covered</span></span>
-                </div>
-                <div class="sv-bar-track">
-                    <div class="sv-bar-fill" style="width: 100%; background: #8b5cf6;"></div>
-                </div>
+        <div class="admin-queue-summary">
+            <div class="admin-queue-stat">
+                <div class="admin-queue-stat-lbl">Awaiting Admin</div>
+                <div class="admin-queue-stat-val" id="admin_queue_pending_count">—</div>
+            </div>
+            <div class="admin-queue-stat">
+                <div class="admin-queue-stat-lbl">Pending Value</div>
+                <div class="admin-queue-stat-val" id="admin_queue_pending_amount">—</div>
+            </div>
+            <div class="admin-queue-stat">
+                <div class="admin-queue-stat-lbl">Upcoming Clinics</div>
+                <div class="admin-queue-stat-val" id="admin_queue_clinic_count">—</div>
             </div>
         </div>
 
-        <!-- Adminator 3-Radial Circular SVG Gauges -->
-        <div class="sv-radials-row">
-            <div class="sv-radial-box">
-                <div class="sv-radial-circle">
-                    <svg viewBox="0 0 80 80">
-                        <circle class="radial-track" cx="40" cy="40" r="32"/>
-                        <circle class="radial-fill emerald" cx="40" cy="40" r="32" stroke-dasharray="201.06" stroke-dashoffset="30.15"/>
-                    </svg>
-                    <span class="radial-pct">85%</span>
-                </div>
-                <div class="radial-text">
-                    <div class="radial-title">School Att.</div>
-                    <div class="radial-caption">Term average</div>
-                </div>
-            </div>
-
-            <div class="sv-radial-box">
-                <div class="sv-radial-circle">
-                    <svg viewBox="0 0 80 80">
-                        <circle class="radial-track" cx="40" cy="40" r="32"/>
-                        <circle class="radial-fill blue" cx="40" cy="40" r="32" stroke-dasharray="201.06" stroke-dashoffset="60.31"/>
-                    </svg>
-                    <span class="radial-pct">70%</span>
-                </div>
-                <div class="radial-text">
-                    <div class="radial-title">Budget Used</div>
-                    <div class="radial-caption">Q2 orphanage</div>
-                </div>
-            </div>
-
-            <div class="sv-radial-box">
-                <div class="sv-radial-circle">
-                    <svg viewBox="0 0 80 80">
-                        <circle class="radial-track" cx="40" cy="40" r="32"/>
-                        <circle class="radial-fill amber" cx="40" cy="40" r="32" stroke-dasharray="201.06" stroke-dashoffset="20.10"/>
-                    </svg>
-                    <span class="radial-pct">90%</span>
-                </div>
-                <div class="radial-text">
-                    <div class="radial-title">Clinic Check</div>
-                    <div class="radial-caption">Welfare routine</div>
-                </div>
-            </div>
+        <div class="admin-feed-list" id="admin_pending_approvals_list" aria-live="polite">
+            <x-loading-indicator compact label="Loading pending approvals…" />
         </div>
     </section>
 
-    <!-- Card 2: Adminator Monthly Performance Chart.js -->
+    <!-- Card 2: Recent Donations & Receipts Feed -->
     <section class="col-6 admin-card">
         <div class="admin-card-head">
             <div class="card-title-wrap">
-                <span class="eyebrow">Donations & Support Trends</span>
-                <h2 class="card-title">Donations & Spending</h2>
+                <span class="eyebrow">Live Contributions</span>
+                <h2 class="card-title">Recent Donations & Receipts</h2>
             </div>
-            <span style="font-size: 11.5px; font-weight: 700; color: #64748b; background: #f1f5f9; padding: 4px 10px; border-radius: 8px;">
-                2026 Financial Year
-            </span>
+            <a class="card-action-link" href="{{ route('donations') }}">View All <i class="fas fa-arrow-right"></i></a>
         </div>
 
-        <div style="position: relative; height: 215px; width: 100%;">
-            <canvas id="adminatorMonthlyChart"></canvas>
+        <div class="admin-feed-list" id="admin_recent_donations_list" aria-live="polite">
+            <x-loading-indicator compact label="Loading recent donations…" />
         </div>
 
-        <!-- Adminator Monthly Footer Metric Cells -->
+        <!-- Monthly Summary Footer Strip -->
         <div class="monthly-strip">
             <div class="stat-cell">
-                <div class="stat-cell-label">Donation Growth</div>
-                <div class="stat-cell-value">
-                    +48% <i class="fas fa-arrow-trend-up trend-up"></i>
-                </div>
+                <div class="stat-cell-label">Total Donations</div>
+                <div class="stat-cell-value">—</div>
             </div>
             <div class="stat-cell">
-                <div class="stat-cell-label">April Donations</div>
-                <div class="stat-cell-value">
-                    RM 10.2K <i class="fas fa-arrow-trend-up trend-up"></i>
-                </div>
+                <div class="stat-cell-label">Receipts Issued</div>
+                <div class="stat-cell-value">—</div>
             </div>
             <div class="stat-cell">
-                <div class="stat-cell-label">Support Payments</div>
-                <div class="stat-cell-value">
-                    RM 4.8K <i class="fas fa-arrow-trend-up trend-up"></i>
-                </div>
+                <div class="stat-cell-label">Monetary Total</div>
+                <div class="stat-cell-value">—</div>
             </div>
             <div class="stat-cell">
-                <div class="stat-cell-label">Remaining Funds</div>
-                <div class="stat-cell-value">
-                    RM 5.4K <i class="fas fa-arrow-trend-up trend-up"></i>
-                </div>
+                <div class="stat-cell-label">In-Kind Value</div>
+                <div class="stat-cell-value">—</div>
             </div>
         </div>
     </section>
@@ -282,40 +230,8 @@
         </div>
 
         <ul class="adminator-todo-list" id="dashboard_todo_list">
-            <li class="adminator-todo-item">
-                <div class="todo-left">
-                    <input type="checkbox" class="todo-checkbox" id="td1" onchange="toggleTodo(this)">
-                    <label for="td1" class="todo-text">Coordinate Maya Cruz Pediatric Dental surgery transport</label>
-                </div>
-                <span class="todo-pill urgent">URGENT</span>
-            </li>
-            <li class="adminator-todo-item">
-                <div class="todo-left">
-                    <input type="checkbox" class="todo-checkbox" id="td2" onchange="toggleTodo(this)">
-                    <label for="td2" class="todo-text">Receive wholesale rice delivery (48 bags) from Harvest Millers</label>
-                </div>
-                <span class="todo-pill upcoming">TODAY</span>
-            </li>
-            <li class="adminator-todo-item">
-                <div class="todo-left">
-                    <input type="checkbox" class="todo-checkbox" id="td3" onchange="toggleTodo(this)">
-                    <label for="td3" class="todo-text">Review Marcus Aurelius Term 2 Physics & Math report card</label>
-                </div>
-                <span class="todo-pill warn">TOMORROW</span>
-            </li>
-            <li class="adminator-todo-item">
-                <div class="todo-left">
-                    <input type="checkbox" class="todo-checkbox" id="td4" onchange="toggleTodo(this)">
-                    <label for="td4" class="todo-text">Issue official tax deductible receipts for Elena Rostova (RM 5,000)</label>
-                </div>
-                <span class="todo-pill low">ROUTINE</span>
-            </li>
-            <li class="adminator-todo-item is-done">
-                <div class="todo-left">
-                    <input type="checkbox" class="todo-checkbox" id="td5" checked onchange="toggleTodo(this)">
-                    <label for="td5" class="todo-text">Complete fire safety & CPR training roster verification</label>
-                </div>
-                <span class="todo-pill done">DONE</span>
+            <li class="adminator-todo-item" style="justify-content: center; color: #64748b; padding: 18px;">
+                No scheduled duties or tasks yet.
             </li>
         </ul>
     </section>
@@ -344,86 +260,12 @@
                 </thead>
                 <tbody>
                     <tr>
-                        <td><strong>Pediatric Dental Surgery</strong></td>
-                        <td><span class="adminator-tag tag-new">Approved</span></td>
-                        <td>Maya Cruz (10 yrs)</td>
-                        <td style="text-align: right; font-weight: 700; color: #10b981;">RM 850</td>
-                    </tr>
-                    <tr>
-                        <td><strong>High School Science Textbooks</strong></td>
-                        <td><span class="adminator-tag tag-new">Dispatched</span></td>
-                        <td>Marcus Aurelius (14 yrs)</td>
-                        <td style="text-align: right; font-weight: 700; color: #0284c7;">RM 320</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Pediatric Allergy Syrup & Drops</strong></td>
-                        <td><span class="adminator-tag tag-used">In Transit</span></td>
-                        <td>Chloe Bennett (7 yrs)</td>
-                        <td style="text-align: right; font-weight: 700; color: #b45309;">RM 145</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Prescription Spectacles</strong></td>
-                        <td><span class="adminator-tag tag-unavail">Pending Dir</span></td>
-                        <td>Lucas Vance (12 yrs)</td>
-                        <td style="text-align: right; font-weight: 700; color: #b91c1c;">RM 210</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Primary School Uniform Set</strong></td>
-                        <td><span class="adminator-tag tag-new">Fulfilled</span></td>
-                        <td>Maya Cruz (10 yrs)</td>
-                        <td style="text-align: right; font-weight: 700; color: #10b981;">RM 95</td>
+                        <td colspan="4">
+                            <x-loading-indicator compact label="Loading recent support…" />
+                        </td>
                     </tr>
                 </tbody>
             </table>
-        </div>
-    </section>
-</div>
-
-<!-- Main Adminator Grid (Row 3: Quick Chat Messenger) -->
-<div class="adminator-grid">
-    <!-- Card 5: Adminator Quick Messenger Chat Widget -->
-    <section class="col-12 admin-card">
-        <div class="admin-card-head">
-            <div class="card-title-wrap">
-                <span class="eyebrow">Coordination Channel</span>
-                <h2 class="card-title">Staff Chat</h2>
-            </div>
-            <span class="badge badge-success"><i class="fas fa-circle" style="font-size: 8px;"></i> 3 Online</span>
-        </div>
-
-        <div class="adminator-chat">
-            <div class="chat-message-stream" id="chat_messages_stream">
-                <div class="chat-bubble-row">
-                    <div class="chat-avatar-pill">SG</div>
-                    <div class="chat-bubble-stack">
-                        <div class="chat-bubble">Good morning care team. Dental surgery for Maya is cleared by Dr. Evans.</div>
-                        <div class="chat-timestamp">08:15 AM · Sister Grace</div>
-                    </div>
-                </div>
-
-                <div class="chat-bubble-row is-me">
-                    <div class="chat-avatar-pill me">ME</div>
-                    <div class="chat-bubble-stack">
-                        <div class="chat-bubble">Understood! Transport vehicle is fueled and Marcus completed his study session.</div>
-                        <div class="chat-timestamp">08:22 AM · You</div>
-                    </div>
-                </div>
-
-                <div class="chat-bubble-row">
-                    <div class="chat-avatar-pill" style="background: #3b82f6;">DK</div>
-                    <div class="chat-bubble-stack">
-                        <div class="chat-bubble">Wholesale grain delivery has just arrived at the east gate bay.</div>
-                        <div class="chat-timestamp">08:30 AM · David Kim</div>
-                    </div>
-                </div>
-            </div>
-
-            <form class="chat-input-bar" onsubmit="sendQuickChat(event)">
-                <input type="text" id="chat_quick_input" placeholder="Type quick memo to on-duty staff…" autocomplete="off" required>
-                <button type="submit" class="chat-send-btn" aria-label="Send Message">
-                    <i class="fas fa-paper-plane"></i>
-                </button>
-            </form>
         </div>
     </section>
 </div>
@@ -431,86 +273,6 @@
 
 @push('scripts')
 <script>
-    // Initialize Chart.js matching Adminator 2026 aesthetics
-    document.addEventListener("DOMContentLoaded", function () {
-        var ctx = document.getElementById('adminatorMonthlyChart');
-        if (ctx) {
-            new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: ['Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'],
-                    datasets: [
-                        {
-                            label: 'Donations (RM)',
-                            data: [4200, 6800, 5100, 7400, 8900, 10280],
-                            borderColor: '#3b82f6',
-                            backgroundColor: 'rgba(59, 130, 246, 0.08)',
-                            fill: true,
-                            tension: 0.35,
-                            borderWidth: 2.5,
-                            pointRadius: 4,
-                            pointBackgroundColor: '#3b82f6'
-                        },
-                        {
-                            label: 'Direct Welfare Aid (RM)',
-                            data: [3100, 4500, 3900, 4100, 4300, 4850],
-                            borderColor: '#10b981',
-                            backgroundColor: 'transparent',
-                            borderDash: [5, 5],
-                            tension: 0.35,
-                            borderWidth: 2,
-                            pointRadius: 3,
-                            pointBackgroundColor: '#10b981'
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            position: 'top',
-                            labels: {
-                                boxWidth: 12,
-                                font: {
-                                    family: "'Poppins', sans-serif",
-                                    size: 11
-                                }
-                            }
-                        },
-                        tooltip: {
-                            backgroundColor: '#0f172a',
-                            titleFont: { family: "'Poppins', sans-serif" },
-                            bodyFont: { family: "'Poppins', sans-serif" },
-                            padding: 10,
-                            cornerRadius: 8
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            grid: {
-                                color: '#f1f5f9'
-                            },
-                            ticks: {
-                                font: { family: "'Poppins', sans-serif", size: 10 },
-                                callback: function(value) { return 'RM ' + value; }
-                            }
-                        },
-                        x: {
-                            grid: {
-                                display: false
-                            },
-                            ticks: {
-                                font: { family: "'Poppins', sans-serif", size: 11 }
-                            }
-                        }
-                    }
-                }
-            });
-        }
-    });
-
     // Todo List Toggle Functionality
     function toggleTodo(checkbox) {
         var item = $(checkbox).closest('.adminator-todo-item');
@@ -539,32 +301,6 @@
             `;
             $('#dashboard_todo_list').prepend(newItemHtml);
         }
-    }
-
-    // Quick chat message send simulation
-    function sendQuickChat(e) {
-        e.preventDefault();
-        var input = $('#chat_quick_input');
-        var text = input.val().trim();
-        if (!text) return;
-
-        var now = new Date();
-        var timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-        var bubbleHtml = `
-            <div class="chat-bubble-row is-me animated fadeInUp">
-                <div class="chat-avatar-pill me">ME</div>
-                <div class="chat-bubble-stack">
-                    <div class="chat-bubble">${text}</div>
-                    <div class="chat-timestamp">${timeStr} · You</div>
-                </div>
-            </div>
-        `;
-
-        $('#chat_messages_stream').append(bubbleHtml);
-        input.val('');
-        var stream = document.getElementById('chat_messages_stream');
-        stream.scrollTop = stream.scrollHeight;
     }
 
     // Export report
