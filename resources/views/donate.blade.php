@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Donate Online (Billplz) | HopeHaven</title>
+    <title>Donate Online (Billplz) | IOWRMS</title>
     <link rel="stylesheet" href="{{ asset('css/donate.css') }}?v={{ file_exists(public_path('css/donate.css')) ? substr(hash_file('sha256', public_path('css/donate.css')), 0, 12) : '1' }}">
     @include('partials.global-loader-head')
 </head>
 <body>
     @include('partials.global-loader')
     <header>
-        <a class="brand" href="{{ route('home') }}">HopeHaven<span>.</span></a>
+        <a class="brand" href="{{ route('home') }}">IOWRMS<span>.</span></a>
         <a class="back" href="{{ route('home') }}">&larr; Back to home</a>
     </header>
     <main>
@@ -31,7 +31,7 @@
                 <li><span class="impact-dot"></span><span>FPX online banking and card checkout via Billplz</span></li>
                 <li><span class="impact-dot"></span><span>Instant receipt number logged in our donation ledger</span></li>
             </ul>
-            <span class="note">HopeHaven Direct Giving</span>
+            <span class="note">IOWRMS Direct Giving</span>
         </aside>
         <section aria-labelledby="donate-title">
             <span class="eyebrow">BILLPLZ CHECKOUT</span>
@@ -76,7 +76,7 @@
                     @foreach(($orphanages ?? [['Orphanage_Id' => 1, 'Name' => 'Rumah Anak Yatim Kasih']]) as $home)
                         @php $homeId = (string) ($home['Orphanage_Id'] ?? 1); @endphp
                         <option value="{{ $homeId }}" @selected((string) old('orphanage_id', '1') === $homeId)>
-                            {{ $home['Name'] ?? 'HopeHaven Home' }}@if(!empty($home['Address'])) ({{ $home['Address'] }})@endif
+                            {{ $home['Name'] ?? 'IOWRMS Home' }}@if(!empty($home['Address'])) ({{ $home['Address'] }})@endif
                         </option>
                     @endforeach
                 </select>

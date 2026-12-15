@@ -1,6 +1,57 @@
 {
-    "approval-history": [],
+    "approval-history": [
+        {
+            "Approval_Id": 2,
+            "Decision": "Director Approved",
+            "Decision_Date": "2026-12-13 17:41:25",
+            "User_Id": 2,
+            "Request_Id": 1
+        },
+        {
+            "Approval_Id": 1,
+            "Decision": "Director Approved",
+            "Decision_Date": "2026-12-13 17:40:31",
+            "User_Id": 2,
+            "Request_Id": 2
+        }
+    ],
     "notification": [
+        {
+            "Notification_Id": 10,
+            "Message": "WR #1 Director Approved by Nur Qhairunnisa Humaira Binti Azman (Orphanage Director) | Remarks: Approved by Director",
+            "Status": "Unread",
+            "User_Id": 2
+        },
+        {
+            "Notification_Id": 9,
+            "Message": "WR #2 Director Approved by Nur Qhairunnisa Humaira Binti Azman (Orphanage Director) | Remarks: Approved by Director",
+            "Status": "Unread",
+            "User_Id": 2
+        },
+        {
+            "Notification_Id": 8,
+            "Message": "New Homepage Event Published: \"tangkap hantu\" at tanah perkuburan wak sindit (2026-12-31 22:00)",
+            "Status": "Unread",
+            "User_Id": 4
+        },
+        {
+            "Notification_Id": 7,
+            "Message": "New Homepage Event Published: \"fun run\" at dewan rumah kasih (2026-12-17 10:00)",
+            "Status": "Unread",
+            "User_Id": 5
+        },
+        {
+            "Notification_Id": 6,
+            "Message": "WR #2: bantuan beli baju sekolah | Child: Rumah Anak Yatim Kasih | Cat: Clothing & Bedding | Urgency: Standard | Note: bajub sekolah",
+            "Status": "Unread",
+            "User_Id": 4
+        },
+        {
+            "Notification_Id": 5,
+            "Message": "WR #1: bantuan beli baju sekolah | Child: Rumah Anak Yatim Kasih | Cat: Education & Tuition | Urgency: Standard | Note: baju sekolah untuk 5 org",
+            "Status": "Unread",
+            "User_Id": 4
+        },
         {
             "Notification_Id": 4,
             "Message": "New Staff account provisioned: Nurain Izati Binti Kamson (HH-CARE-09) (izzati@gmail.com) · Orphanage: Rumah Anak Yatim Kasih",
@@ -28,13 +79,42 @@
     ],
     "orphanage": [
         {
+            "Orphanage_Id": 3,
+            "Name": "Central Storeroom",
+            "Address": "HopeHaven Campus"
+        },
+        {
             "Orphanage_Id": 2,
             "Name": "Rumah Anak Yatim Kasih",
             "Address": "selayang selangor"
         }
     ],
-    "request-item": [],
+    "request-item": [
+        {
+            "Request_Item_Id": 2,
+            "Request_Id": 2,
+            "Item_Id": 5,
+            "Quantity_Requested": 40,
+            "Quantity_Approved": 40,
+            "Quantity_Fulfilled": 0
+        },
+        {
+            "Request_Item_Id": 1,
+            "Request_Id": 1,
+            "Item_Id": 4,
+            "Quantity_Requested": 40,
+            "Quantity_Approved": 40,
+            "Quantity_Fulfilled": 0
+        }
+    ],
     "user": [
+        {
+            "User_Id": 8,
+            "Username": "haziq darwisy",
+            "Role": "Volunteer",
+            "Email": "haziq@gmail.com",
+            "Phone": null
+        },
         {
             "User_Id": 5,
             "Username": "Nurain Izati Binti Kamson (HH-CARE-09)",
@@ -70,6 +150,38 @@
             "Phone": "017-5576859"
         }
     ],
-    "welfare-request": [],
-    "inventory": []
+    "welfare-request": [
+        {
+            "Request_Id": 2,
+            "Request_Date": "2026-12-13 16:44:46",
+            "Status": "Director Approved",
+            "Orphanage_Id": 2,
+            "User_Id": 4
+        },
+        {
+            "Request_Id": 1,
+            "Request_Date": "2026-12-13 16:41:33",
+            "Status": "Director Approved",
+            "Orphanage_Id": 2,
+            "User_Id": 4
+        }
+    ],
+    "inventory": [
+        {
+            "Item_Id": 3,
+            "Name": "bantal",
+            "Quantity": 4,
+            "Minimum_Stock": 3,
+            "Orphanage_Id": 3,
+            "Category_Id": 4
+        },
+        {
+            "Item_Id": 2,
+            "Name": "pampers",
+            "Quantity": 4,
+            "Minimum_Stock": 3,
+            "Orphanage_Id": 3,
+            "Category_Id": 3
+        }
+    ]
 }

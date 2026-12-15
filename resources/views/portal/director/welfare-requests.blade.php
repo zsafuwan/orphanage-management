@@ -322,6 +322,18 @@
                 }
 
                 const hintLabel = r.status === 'Pending Director Approval' ? 'Review details' : 'View details';
+                const lineItems = Array.isArray(r.lineItems) ? r.lineItems : [];
+                const previewItemsHtml = lineItems.length > 0
+                    ? `<ul class="support-compact-items" style="list-style: none; padding: 8px 10px; margin: 10px 0; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 12px; color: #334155; display: flex; flex-direction: column; gap: 4px;">
+                        ${lineItems.slice(0, 3).map(li => `
+                            <li style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><i class="fas fa-box-open" style="color: #64748b; margin-right: 6px; font-size: 11px;" aria-hidden="true"></i>${escapeHtml(li.item || li.rawItem || 'Requested Item')}</span>
+                                <strong style="color: #0f172a; white-space: nowrap;">RM ${Number(li.cost || 0).toFixed(2)}</strong>
+                            </li>
+                        `).join('')}
+                        ${lineItems.length > 3 ? `<li style="font-size: 11px; color: #64748b;">+${lineItems.length - 3} more item(s)</li>` : ''}
+                    </ul>`
+                    : '';
 
                 html += `
                     <article class="support-compact-card" data-support-card-id="${escapeHtml(r.id)}" role="button" tabindex="0" aria-label="${escapeHtml(r.title)} - ${hintLabel}">
@@ -336,6 +348,7 @@
                                 <i class="fas ${r.urgency === 'Emergency' ? 'fa-bolt' : 'fa-clock'}" aria-hidden="true"></i> ${escapeHtml(r.urgency)}
                             </span>
                         </div>
+                        ${previewItemsHtml}
                         <div class="support-compact-footer">
                             <strong class="support-compact-amount">RM ${parseFloat(r.cost || 0).toFixed(2)}</strong>
                             <span class="support-compact-hint">${hintLabel} <i class="fas fa-arrow-right" aria-hidden="true"></i></span>

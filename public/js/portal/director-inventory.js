@@ -134,7 +134,9 @@
             else openDirectorRejectModal(action.dataset.requestId);
         });
         render();
+        window.renderDirectorInventory = render;
         document.addEventListener('pgsql-inventory-loaded', render);
+        document.addEventListener('sqlsrv-welfare-loaded', render);
         window.HopeHavenSync.subscribe([store().keys.items, store().keys.requests], () => window.HopeHavenSync.refreshView(render));
         const requested = new URLSearchParams(window.location.search).get('request');
         if (requested && store().getRequisitions().some(r => r.id === requested && r.status === 'Pending')) openDirectorSignModal(requested);

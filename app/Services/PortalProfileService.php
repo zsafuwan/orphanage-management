@@ -42,7 +42,7 @@ class PortalProfileService
                     : ($fallbackView === 'staff' ? route('staff.profile') : route('profile')),
                 'email' => 'Not signed in',
                 'phone' => 'Not set',
-                'affiliation' => 'HopeHaven Orphanage',
+                'affiliation' => 'IOWRMS',
                 'address' => 'Not set',
                 'ward' => 'Not assigned',
                 'position' => ucfirst($fallbackView),
@@ -77,7 +77,7 @@ class PortalProfileService
                 : $default
         );
 
-        $orgDefaults = ['affiliation' => 'HopeHaven Orphanage', 'address' => 'Not set', 'phone' => 'Not set'];
+        $orgDefaults = ['affiliation' => 'IOWRMS', 'address' => 'Not set', 'phone' => 'Not set'];
         if ($roleMeta['default_view'] === 'admin' && (empty($meta['affiliation']) || empty($meta['address']) || empty($meta['phone']))) {
             try {
                 $org = DB::connection('pgsql')->table('Organization')->orderBy('Organization_Id')->first();
@@ -431,7 +431,7 @@ class PortalProfileService
             if ($name === '') {
                 $name = $existing && ! empty($existing->Organization_Name)
                     ? (string) $existing->Organization_Name
-                    : (string) ($basic['affiliation'] ?? 'HopeHaven Orphanage');
+                    : (string) ($basic['affiliation'] ?? 'IOWRMS');
             }
 
             $address = trim((string) ($input['address'] ?? ''));

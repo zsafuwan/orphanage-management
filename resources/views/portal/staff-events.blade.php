@@ -139,30 +139,16 @@
                 </div>
             </div>
 
-            <div class="form-row">
-                <div class="form-group">
-                    <div class="datetime-picker-card" onclick="openEventDateTimePicker('event_start_input')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEventDateTimePicker('event_start_input');}" style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; position: relative;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <label class="form-label" for="event_start_input" style="margin: 0; cursor: pointer; color: #1e40af; font-weight: 700;">
-                                <i class="fas fa-calendar-day"></i> Start Date &amp; Time *
-                            </label>
-                            <span style="font-size: 11px; color: #2563eb; background: #eff6ff; padding: 2px 8px; border-radius: 6px; font-weight: 600;">Click to pick</span>
-                        </div>
-                        <div id="event_start_display" style="font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">Select start date &amp; time</div>
-                        <input type="datetime-local" id="event_start_input" class="form-control" style="cursor: pointer; background: #ffffff;" onclick="event.stopPropagation(); openEventDateTimePicker('event_start_input')" onchange="updateEventDateTimeCardDisplay('event_start_input', 'event_start_display')" required>
+            <div class="form-group">
+                <div class="datetime-picker-card" onclick="openEventDateTimePicker('event_start_input')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEventDateTimePicker('event_start_input');}" style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; position: relative;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <label class="form-label" for="event_start_input" style="margin: 0; cursor: pointer; color: #1e40af; font-weight: 700;">
+                            <i class="fas fa-calendar-day"></i> Start Date &amp; Time *
+                        </label>
+                        <span style="font-size: 11px; color: #2563eb; background: #eff6ff; padding: 2px 8px; border-radius: 6px; font-weight: 600;">Click to pick</span>
                     </div>
-                </div>
-                <div class="form-group">
-                    <div class="datetime-picker-card" onclick="openEventDateTimePicker('event_end_input')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEventDateTimePicker('event_end_input');}" style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; position: relative;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <label class="form-label" for="event_end_input" style="margin: 0; cursor: pointer; color: #0f766e; font-weight: 700;">
-                                <i class="fas fa-calendar-check"></i> End Date &amp; Time
-                            </label>
-                            <span style="font-size: 11px; color: #0d9488; background: #f0fdfa; padding: 2px 8px; border-radius: 6px; font-weight: 600;">Click to pick</span>
-                        </div>
-                        <div id="event_end_display" style="font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">Select end date &amp; time</div>
-                        <input type="datetime-local" id="event_end_input" class="form-control" style="cursor: pointer; background: #ffffff;" onclick="event.stopPropagation(); openEventDateTimePicker('event_end_input')" onchange="updateEventDateTimeCardDisplay('event_end_input', 'event_end_display')">
-                    </div>
+                    <div id="event_start_display" style="font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">Select start date &amp; time</div>
+                    <input type="datetime-local" id="event_start_input" class="form-control" min="{{ now()->format('Y-m-d\TH:i') }}" style="cursor: pointer; background: #ffffff;" onclick="event.stopPropagation(); openEventDateTimePicker('event_start_input')" onchange="updateEventDateTimeCardDisplay('event_start_input', 'event_start_display')" required>
                 </div>
             </div>
 

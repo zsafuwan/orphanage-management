@@ -510,11 +510,13 @@
         if (editId) editId.value = '';
         setEventTimeLocked(false);
         const startInput = document.getElementById('event_start_input');
-        const endInput = document.getElementById('event_end_input');
-        if (startInput) startInput.value = defaultStartDateTime();
-        if (endInput) endInput.value = defaultEndDateTime();
+        if (startInput) {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            startInput.min = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+            startInput.value = defaultStartDateTime();
+        }
         window.updateEventDateTimeCardDisplay('event_start_input', 'event_start_display');
-        window.updateEventDateTimeCardDisplay('event_end_input', 'event_end_display');
         window.clearEventImageSelection();
         const orphSelect = document.getElementById('event_orphanage_select');
         if (orphSelect) window.syncCustomLocationFromOrphanage(orphSelect);
@@ -559,17 +561,25 @@
             }
         }
 
-        // 2. Staff Coordinators from MySQL (orphanage_system)
+        // 2. Staff Coordinator: show only the logged-in staff/user creating the event
         const staffSelect = document.getElementById('event_staff_select');
         if (staffSelect) {
             const staffList = mysql.staff || [];
-            const current = staffSelect.value;
-            const userLabel = document.body?.dataset?.portalUserName || 'On-Duty Staff';
-            staffSelect.innerHTML = `<option value="">${esc(userLabel)} (Current Account)</option>` +
-                staffList.map(s =>
-                    `<option value="${esc(s.Staff_Id)}" data-name="${esc(s.Name)}">${esc(s.Name)} (${esc(s.Position || 'Staff')})</option>`
-                ).join('');
-            if ([...staffSelect.options].some(o => o.value === current)) staffSelect.value = current;
+            const loggedUserId = Number(document.body?.dataset?.portalUserId || 0);
+            const rawUserLabel = String(document.body?.dataset?.portalUserName || 'On-Duty Staff').trim();
+            const cleanUserName = rawUserLabel.replace(/\s*\([^)]+\)\s*$/, '').trim();
+            const matched = staffList.find(s =>
+                (loggedUserId > 0 && Number(s.User_Id) === loggedUserId)
+                || (cleanUserName && String(s.Name || '').trim().toLowerCase() === cleanUserName.toLowerCase())
+            );
+
+            if (matched) {
+                staffSelect.innerHTML = `<option value="${esc(matched.Staff_Id)}" data-name="${esc(matched.Name)}" selected>${esc(matched.Name)} (${esc(matched.Position || 'Staff')})</option>`;
+                staffSelect.value = String(matched.Staff_Id);
+            } else {
+                staffSelect.innerHTML = `<option value="" data-name="${esc(cleanUserName || rawUserLabel)}" selected>${esc(cleanUserName || rawUserLabel)}</option>`;
+                staffSelect.value = '';
+            }
         }
 
         // 3. Volunteers from MySQL (orphanage_system)
@@ -912,7 +922,14 @@
             const eventType = document.getElementById('event_type_select')?.value || 'Community Care';
             const status = document.getElementById('event_status_select')?.value || 'Upcoming';
             const startAt = document.getElementById('event_start_input')?.value || '';
-            const endAt = document.getElementById('event_end_input')?.value || '';
+            const endAt = '';
+            if (!editId && startAt) {
+                const startMs = new Date(startAt).getTime();
+                if (!Number.isNaN(startMs) && startMs < Date.now() - 60000) {
+                    notify('Start date & time cannot be in the past.', false);
+                    return;
+                }
+            }
             const location = document.getElementById('event_location_input')?.value?.trim() || 'HopeHaven Campus';
             const capacity = parseInt(document.getElementById('event_capacity_input')?.value, 10) || 30;
             const rawDesc = document.getElementById('event_description_input')?.value?.trim() || '';
@@ -922,7 +939,7 @@
 
             const staffSelect = document.getElementById('event_staff_select');
             const staffId = staffSelect?.value ? parseInt(staffSelect.value, 10) : null;
-            const staffName = staffSelect?.options[staffSelect.selectedIndex]?.dataset?.name || 'Nurse Mary';
+            const staffName = staffSelect?.options[staffSelect.selectedIndex]?.dataset?.name || (document.body?.dataset?.portalUserName || 'Staff');
 
             const volSelect = document.getElementById('event_volunteer_select');
             const volunteerId = volSelect?.value ? parseInt(volSelect.value, 10) : null;

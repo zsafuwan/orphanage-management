@@ -26,7 +26,7 @@ class LoginAccounts
             'admin', 'administrator' => '/dashboard',
             'director' => '/director',
             'staff', 'staff caregiver', 'caregiver' => '/dashboard/staff',
-            'volunteer' => '/#events',
+            'volunteer' => '/volunteer',
             default => null,
         };
     }

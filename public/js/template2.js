@@ -37,25 +37,126 @@ function updateHeaderOnScroll() {
 window.onscroll = updateHeaderOnScroll;
 $(window).on("resize", updateHeaderOnScroll);
 
-// Lightbox magnify functions
-function magnify(imglink, captionText) {
-    $("#img_here").css("background", "url('" + imglink + "') center center");
-    $("#magnify_caption").text(captionText || "HopeHaven Orphanage Activities");
-    $("#magnify").css("display", "flex");
-    $("#magnify").addClass("animated fadeIn");
-    setTimeout(function() {
-        $("#magnify").removeClass("animated fadeIn");
-    }, 500);
+// Lightbox FLIP card magnify functions
+var _magnifySourceEl = null;
+var _magnifyCloseTimer = null;
+
+function magnify(imglink, captionText, sourceEl) {
+    if (_magnifyCloseTimer) {
+        clearTimeout(_magnifyCloseTimer);
+        _magnifyCloseTimer = null;
+    }
+
+    var overlay = document.getElementById("magnify");
+    var card = document.getElementById("magnify_card");
+    var imgBox = document.getElementById("img_here");
+    var badgeEl = document.getElementById("magnify_badge");
+    var captionEl = document.getElementById("magnify_caption");
+    if (!overlay || !card || !imgBox) return;
+
+    if (!sourceEl) {
+        var galleryImgs = document.querySelectorAll(".gallery-item img");
+        for (var i = 0; i < galleryImgs.length; i++) {
+            if (galleryImgs[i].src === imglink || galleryImgs[i].getAttribute("src") === imglink) {
+                sourceEl = galleryImgs[i];
+                break;
+            }
+        }
+    }
+    _magnifySourceEl = sourceEl || null;
+
+    var badgeText = "IOWRMS Activity";
+    if (_magnifySourceEl && _magnifySourceEl.parentElement) {
+        var siblingBadge = _magnifySourceEl.parentElement.querySelector(".gallery-badge");
+        if (siblingBadge && siblingBadge.textContent.trim()) {
+            badgeText = siblingBadge.textContent.trim();
+        }
+    }
+
+    imgBox.src = imglink;
+    imgBox.alt = captionText || "IOWRMS Activities";
+    if (badgeEl) badgeEl.textContent = badgeText;
+    if (captionEl) captionEl.textContent = captionText || "IOWRMS Activities";
+
+    overlay.style.display = "flex";
+    overlay.classList.remove("is-open");
+
+    card.style.transition = "none";
+    card.style.opacity = "0";
+    card.style.transform = "translate3d(0, 24px, 0) scale(0.84)";
+
+    if (_magnifySourceEl && typeof _magnifySourceEl.getBoundingClientRect === "function") {
+        var firstRect = _magnifySourceEl.getBoundingClientRect();
+        var lastRect = card.getBoundingClientRect();
+        if (firstRect.width > 0 && lastRect.width > 0) {
+            var dx = (firstRect.left + firstRect.width / 2) - (lastRect.left + lastRect.width / 2);
+            var dy = (firstRect.top + firstRect.height / 2) - (lastRect.top + lastRect.height / 2);
+            var sx = Math.max(0.25, Math.min(0.95, firstRect.width / lastRect.width));
+            var sy = Math.max(0.25, Math.min(0.95, firstRect.height / lastRect.height));
+            var s = Math.min(sx, sy);
+            card.style.transform = "translate3d(" + dx.toFixed(1) + "px, " + dy.toFixed(1) + "px, 0) scale(" + s.toFixed(3) + ")";
+        }
+    }
+
+    void card.offsetWidth;
+
+    card.style.transition = "";
+    overlay.classList.add("is-open");
+    card.style.opacity = "1";
+    card.style.transform = "translate3d(0, 0, 0) scale(1)";
 }
 
 function closemagnify() {
-    $("#magnify").addClass("animated fadeOut");
-    setTimeout(function() {
-        $("#magnify").css("display", "none");
-        $("#magnify").removeClass("animated fadeOut");
-        $("#img_here").css("background", "url('') center center");
-    }, 500);
+    var overlay = document.getElementById("magnify");
+    var card = document.getElementById("magnify_card");
+    var imgBox = document.getElementById("img_here");
+    if (!overlay || !card) return;
+
+    overlay.classList.remove("is-open");
+    card.style.opacity = "0";
+
+    var targetTransform = "translate3d(0, 20px, 0) scale(0.86)";
+    if (_magnifySourceEl && typeof _magnifySourceEl.getBoundingClientRect === "function") {
+        var firstRect = _magnifySourceEl.getBoundingClientRect();
+        var lastRect = card.getBoundingClientRect();
+        if (firstRect.width > 0 && lastRect.width > 0) {
+            var dx = (firstRect.left + firstRect.width / 2) - (lastRect.left + lastRect.width / 2);
+            var dy = (firstRect.top + firstRect.height / 2) - (lastRect.top + lastRect.height / 2);
+            var s = Math.max(0.25, Math.min(0.95, Math.min(firstRect.width / lastRect.width, firstRect.height / lastRect.height)));
+            targetTransform = "translate3d(" + dx.toFixed(1) + "px, " + dy.toFixed(1) + "px, 0) scale(" + s.toFixed(3) + ")";
+        }
+    }
+    card.style.transform = targetTransform;
+
+    _magnifyCloseTimer = setTimeout(function() {
+        overlay.style.display = "none";
+        card.style.transform = "";
+        card.style.opacity = "";
+        if (imgBox) {
+            imgBox.removeAttribute("src");
+            imgBox.alt = "";
+        }
+        _magnifyCloseTimer = null;
+    }, 360);
 }
+
+(function initMagnifyCardTilt() {
+    var card = document.getElementById("magnify_card");
+    if (!card) return;
+    card.addEventListener("mousemove", function(e) {
+        if (!document.getElementById("magnify").classList.contains("is-open")) return;
+        var rect = card.getBoundingClientRect();
+        var nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+        var ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+        card.style.transition = "transform 0.14s ease-out";
+        card.style.transform = "rotateY(" + (nx * 6).toFixed(2) + "deg) rotateX(" + (-ny * 6).toFixed(2) + "deg) scale(1.01)";
+    });
+    card.addEventListener("mouseleave", function() {
+        if (!document.getElementById("magnify").classList.contains("is-open")) return;
+        card.style.transition = "";
+        card.style.transform = "translate3d(0, 0, 0) scale(1)";
+    });
+})();
 
 // Toast notification helper
 function showToast(message, isSuccess) {
@@ -346,7 +447,7 @@ $(document).ready(function() {
                         '</div>' +
                         '<div class="home-event-modal-actions">' +
                             '<span class="home-event-pill ' + (isPast ? 'is-past' : 'is-active') + '">' + esc(ev.Status || 'Upcoming') + '</span>' +
-                            '<a href="/volunteer/register?event=' + encodeURIComponent(String(evId)) + '" class="home-event-modal-cta">' +
+                            '<a href="/register?event=' + encodeURIComponent(String(evId)) + '" class="home-event-modal-cta">' +
                                 'Join This Event <i class="fas fa-arrow-right" aria-hidden="true"></i>' +
                             '</a>' +
                         '</div>' +

@@ -23,7 +23,7 @@
                     </tr>
                     <tr>
                         <td>Beneficiary:</td>
-                        <td>Pertubuhan Kebajikan HopeHaven Orphanage</td>
+                        <td>Pertubuhan Kebajikan IOWRMS</td>
                     </tr>
                     <tr>
                         <td>Trustee Account:</td>

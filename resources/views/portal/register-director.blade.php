@@ -391,7 +391,7 @@
                 <i class="fas fa-check-circle"></i> Director Account Creation Record
             </span>
             <div class="voucher-title">Orphanage Director Account Details</div>
-            <div class="voucher-sub">HopeHaven Orphanage &amp; Child Care Security Council</div>
+            <div class="voucher-sub">IOWRMS Security Council</div>
         </div>
 
         <div class="voucher-body">
@@ -564,7 +564,7 @@
 
         var packageText =
             "=========================================\n" +
-            "HOPEHAVEN ORPHANAGE - DIRECTOR CREDENTIALS\n" +
+            "IOWRMS - DIRECTOR CREDENTIALS\n" +
             "=========================================\n" +
             "DirectorID : " + id + "\n" +
             "Full Name  : " + name + "\n" +

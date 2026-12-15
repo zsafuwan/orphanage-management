@@ -1,0 +1,340 @@
+#iowrms-particle-stage {
+    position: relative;
+    margin: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100svh;
+    min-height: 620px;
+    border-radius: 0;
+    overflow: hidden;
+    /* Native IOWRMS light botanical palette (#fafbf5 ivory -> #eef3e4 soft sage) */
+    background:
+        radial-gradient(ellipse 68% 58% at 50% 48%, #fafbf5 0%, #f3f6ea 58%, #e8efe0 100%),
+        #fafbf5;
+    border-bottom: 1px solid #e1e7d5;
+    isolation: isolate;
+    z-index: 2;
+}
+
+/* Subtle forest-green to warm-gold horizon accent along the bottom edge */
+#iowrms-particle-stage::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(48, 96, 68, 0.22) 22%,
+        rgba(48, 96, 68, 0.52) 50%,
+        rgba(181, 138, 64, 0.42) 76%,
+        transparent 100%
+    );
+    pointer-events: none;
+    z-index: 3;
+}
+
+#iowrms-particle-stage + #top_part {
+    margin-top: 44px !important;
+}
+
+/* Soft edge-tucked botanical watercolor washes — keeps the center crisp ivory for high contrast */
+.iowrms-stage-ambient {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.iowrms-orb {
+    position: absolute;
+    border-radius: 999px;
+    filter: blur(100px);
+    will-change: transform, opacity;
+}
+
+.iowrms-orb-emerald {
+    width: min(46vw, 560px);
+    height: min(46vw, 560px);
+    left: -10%;
+    top: -10%;
+    background: radial-gradient(circle, rgba(82, 183, 136, 0.22) 0%, rgba(48, 96, 68, 0.08) 54%, transparent 74%);
+    opacity: 0.85;
+    animation: iowrmsOrbFloatA 18s ease-in-out infinite alternate;
+}
+
+.iowrms-orb-gold {
+    width: min(42vw, 500px);
+    height: min(42vw, 500px);
+    right: -8%;
+    bottom: -12%;
+    background: radial-gradient(circle, rgba(181, 138, 64, 0.18) 0%, rgba(212, 225, 197, 0.14) 55%, transparent 74%);
+    opacity: 0.85;
+    animation: iowrmsOrbFloatB 22s ease-in-out infinite alternate;
+}
+
+.iowrms-stage-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+        radial-gradient(rgba(37, 67, 49, 0.16) 1px, transparent 1px);
+    background-size: 34px 34px;
+    -webkit-mask-image: radial-gradient(ellipse 76% 68% at 50% 50%, transparent 26%, rgba(0, 0, 0, 0.55) 72%, transparent 100%);
+    mask-image: radial-gradient(ellipse 76% 68% at 50% 50%, transparent 26%, rgba(0, 0, 0, 0.55) 72%, transparent 100%);
+    opacity: 0.55;
+}
+
+@keyframes iowrmsOrbFloatA {
+    0% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    100% {
+        transform: translate3d(5%, 6%, 0) scale(1.08);
+    }
+}
+
+@keyframes iowrmsOrbFloatB {
+    0% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    100% {
+        transform: translate3d(-5%, -5%, 0) scale(1.08);
+    }
+}
+
+#hh-home-particles {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+    z-index: 1;
+}
+
+.iowrms-stage-top,
+.iowrms-stage-bottom {
+    position: absolute;
+    left: 5vw;
+    right: 5vw;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    pointer-events: none;
+    z-index: 2;
+    font-family: 'DM Sans', 'Manrope', system-ui, sans-serif;
+    transition: opacity 0.28s ease-out;
+}
+
+.iowrms-stage-top {
+    top: 104px;
+}
+
+.iowrms-stage-bottom {
+    bottom: 28px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+}
+
+.iowrms-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 15px;
+    border-radius: 999px;
+    background: rgba(250, 251, 245, 0.86);
+    border: 1px solid #d4e1c5;
+    box-shadow: 0 6px 18px -12px rgba(37, 67, 49, 0.22);
+    color: #254331;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.iowrms-pill-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #306044;
+    box-shadow: 0 0 0 3px rgba(48, 96, 68, 0.16);
+    animation: iowrmsDotPulse 2.8s ease-in-out infinite;
+}
+
+@keyframes iowrmsDotPulse {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 3px rgba(48, 96, 68, 0.16);
+    }
+    50% {
+        transform: scale(1.16);
+        box-shadow: 0 0 0 6px rgba(48, 96, 68, 0.06);
+    }
+}
+
+.iowrms-subtitle {
+    color: #5d6c5b;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    text-align: right;
+}
+
+.iowrms-hint {
+    color: #6c7a69;
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    justify-self: start;
+}
+
+.iowrms-motto {
+    color: #967030;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    justify-self: end;
+    text-align: right;
+}
+
+/* Interactive Explore scroll cue */
+.iowrms-scroll-cue {
+    pointer-events: auto;
+    justify-self: center;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: #254331;
+    padding: 4px 12px 0;
+    transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.iowrms-scroll-cue:hover {
+    color: #306044;
+    transform: translateY(2px);
+}
+
+.iowrms-scroll-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+}
+
+.iowrms-scroll-line {
+    position: relative;
+    width: 1px;
+    height: 30px;
+    background: rgba(37, 67, 49, 0.2);
+    overflow: hidden;
+}
+
+.iowrms-scroll-line::after {
+    content: '';
+    position: absolute;
+    top: -100%;
+    left: 0;
+    width: 100%;
+    height: 55%;
+    background: linear-gradient(180deg, transparent 0%, #306044 65%, #183123 100%);
+    animation: iowrmsScrollDrop 2.1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes iowrmsScrollDrop {
+    0% {
+        top: -55%;
+        opacity: 0;
+    }
+    25% {
+        opacity: 1;
+    }
+    85% {
+        opacity: 1;
+    }
+    100% {
+        top: 110%;
+        opacity: 0;
+    }
+}
+
+.iowrms-sr-fallback {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+    #iowrms-particle-stage {
+        margin: 0;
+        width: 100%;
+        height: 100vh;
+        height: 100svh;
+        min-height: 540px;
+        border-radius: 0;
+    }
+
+    .iowrms-stage-top {
+        top: 86px;
+    }
+
+    .iowrms-stage-top,
+    .iowrms-stage-bottom {
+        left: 20px;
+        right: 20px;
+    }
+
+    .iowrms-stage-bottom {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        bottom: 22px;
+    }
+
+    .iowrms-subtitle,
+    .iowrms-hint,
+    .iowrms-motto {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #hh-home-particles,
+    .iowrms-orb,
+    .iowrms-scroll-line::after,
+    .iowrms-pill-dot {
+        animation: none !important;
+    }
+
+    #hh-home-particles {
+        display: none !important;
+    }
+
+    .iowrms-sr-fallback {
+        position: static;
+        width: auto;
+        height: auto;
+        clip: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        font-family: 'Manrope', 'DM Sans', sans-serif;
+        font-size: clamp(44px, 11vw, 112px);
+        font-weight: 800;
+        letter-spacing: 0.2em;
+        color: #254331;
+    }
+}

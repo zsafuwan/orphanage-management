@@ -1,0 +1,8 @@
+html,
+body {
+    overscroll-behavior-y: none;
+}
+
+.hh-rubber-band-active {
+    will-change: transform;
+}

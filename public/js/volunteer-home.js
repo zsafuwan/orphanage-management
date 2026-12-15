@@ -293,24 +293,39 @@
         };
     }
 
-    function populateDonationFilters() {
-        const donorSelect = document.getElementById('vh_donor_filter');
-        const yearSelect = document.getElementById('vh_donation_year_select');
+    function getLoggedAccountDonations(donors, donations) {
+        const isAuth = document.body?.dataset?.isAuthenticated === '1';
+        const userEmail = String(document.body?.dataset?.userEmail || '').trim().toLowerCase();
+        const rawName = String(document.body?.dataset?.userName || '').trim();
+        const cleanName = rawName.replace(/\s*\([^)]+\)\s*$/, '').trim().toLowerCase();
 
-        if (donorSelect) {
-            const existingVal = state.selectedDonorId || 'all';
-            const options = ['<option value="all">All Volunteers &amp; Supporters</option>'];
-            state.donors.forEach(d => {
-                options.push(`<option value="${esc(d.Donor_Id)}">${esc(d.Donor_name)}</option>`);
-            });
-            donorSelect.innerHTML = options.join('');
-            donorSelect.value = state.donors.some(d => String(d.Donor_Id) === String(existingVal)) ? String(existingVal) : 'all';
-            state.selectedDonorId = donorSelect.value;
+        if (!isAuth || (!userEmail && !cleanName)) {
+            return { donations: [], label: 'Your Account' };
         }
+
+        const matchedDonorIds = new Set();
+        donors.forEach(d => {
+            const dEmail = String(d.Email || '').trim().toLowerCase();
+            const dName = String(d.Donor_name || '').trim().toLowerCase();
+            if ((userEmail && dEmail && dEmail === userEmail) || (cleanName && dName && dName === cleanName)) {
+                matchedDonorIds.add(Number(d.Donor_Id));
+            }
+        });
+
+        const ownDonations = donations.filter(d => matchedDonorIds.has(Number(d.Donor_Id)));
+        return {
+            donations: ownDonations,
+            label: cleanName ? rawName.replace(/\s*\([^)]+\)\s*$/, '').trim() : (userEmail || 'Your Account')
+        };
+    }
+
+    function populateDonationFilters() {
+        const yearSelect = document.getElementById('vh_donation_year_select');
+        const own = getLoggedAccountDonations(state.donors, state.donations);
 
         if (yearSelect) {
             const years = new Set();
-            state.donations.forEach(d => {
+            own.donations.forEach(d => {
                 const yr = parseInt(String(d.Donation_Date || '').slice(0, 4), 10);
                 if (!Number.isNaN(yr) && yr > 2000) years.add(yr);
             });
@@ -428,14 +443,9 @@
         setText('vh_hero_donors', String(allUniqueDonors));
         setText('vh_hero_raised', formatRm(allTotalRaised));
 
-        const filteredDonations = state.selectedDonorId === 'all'
-            ? donations
-            : donations.filter(d => String(d.Donor_Id) === String(state.selectedDonorId));
-
-        const selectedDonorObj = state.selectedDonorId === 'all'
-            ? null
-            : donors.find(d => String(d.Donor_Id) === String(state.selectedDonorId));
-        const filterLabel = selectedDonorObj ? selectedDonorObj.Donor_name : 'All Volunteers & Supporters';
+        const own = getLoggedAccountDonations(donors, donations);
+        const filteredDonations = own.donations;
+        const filterLabel = own.label;
 
         const filteredTotal = filteredDonations.reduce((sum, d) => sum + (Number(d.Amount) || 0), 0);
         const onlineGifts = filteredDonations.filter(d => /billplz|online/i.test(String(d.Donation_Type || ''))).length;
@@ -454,7 +464,7 @@
         setText('vh_stat_tx_count', `${filteredDonations.length} Recorded Gift${filteredDonations.length === 1 ? '' : 's'}`);
         setText('vh_stat_orphanages_supported', `${sortedOrphanages.length} Home${sortedOrphanages.length === 1 ? '' : 's'}`);
         setText('vh_stat_billplz_count', `${onlineGifts} Billplz Online Payment${onlineGifts === 1 ? '' : 's'}`);
-        setText('vh_stat_donor_total', `${allUniqueDonors} Supporter${allUniqueDonors === 1 ? '' : 's'}${matchedVolunteers > 0 ? ` (${matchedVolunteers} Volunteer)` : ''}`);
+        setText('vh_stat_donor_total', `${filteredDonations.length} Donation${filteredDonations.length === 1 ? '' : 's'} by ${filterLabel}`);
         setText('vh_stat_volunteers_count', `${volunteers.length} Registered Volunteer${volunteers.length === 1 ? '' : 's'}`);
 
         const activeYear = state.selectedYear || String(new Date().getFullYear());
@@ -566,8 +576,23 @@
             && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
 
+    function parseEventDescriptionAndImage(rawDesc) {
+        const raw = String(rawDesc || '');
+        const match = raw.match(/\[IMAGE:([^\]]+)\]/);
+        const imageUrl = match ? match[1].trim() : null;
+        const text = raw.replace(/\s*\[IMAGE:[^\]]+\]/g, '').trim();
+        return { text, imageUrl };
+    }
+
     function getEventCoverImage(ev) {
-        const text = `${ev?.Title || ''} ${ev?.Event_Type || ''} ${ev?.Description || ''}`.toLowerCase();
+        const parsed = parseEventDescriptionAndImage(ev?.Description);
+        if (ev?.Image_Url) {
+            return String(ev.Image_Url).trim();
+        }
+        if (parsed.imageUrl) {
+            return parsed.imageUrl;
+        }
+        const text = `${ev?.Title || ''} ${ev?.Event_Type || ''} ${parsed.text || ''}`.toLowerCase();
         if (/\b(tutor|study|academic|stem|reading|school|education|tuition|homework|workshop)\b/.test(text)) {
             return '/images/gallery/classroom-learning.jpg';
         }
@@ -649,7 +674,7 @@
                     <div class="vh-event-modal-sub">${esc(ev.Event_Type || 'Volunteer Program')} · ${esc(startText)}</div>
                 </div>
                 <div class="vh-event-modal-content">
-                    <p class="vh-event-modal-desc">${esc(ev.Description || 'Community volunteering and child support activity.')}</p>
+                    <p class="vh-event-modal-desc">${esc(parseEventDescriptionAndImage(ev.Description).text || 'Community volunteering and child support activity.')}</p>
                     <div class="vh-event-detail-list">
                         <div class="vh-event-detail-item">
                             <i class="fas fa-calendar-day" aria-hidden="true"></i>
@@ -682,7 +707,7 @@
                     </div>
                     <div class="vh-event-modal-actions">
                         <span class="vh-pill ${isPast ? 'is-past' : 'is-active'}">${esc(ev.Status || 'Active')}</span>
-                        <a href="/volunteer/register?event=${encodeURIComponent(String(evId))}" class="vh-btn-primary">
+                        <a href="/register?event=${encodeURIComponent(String(evId))}" class="vh-btn-primary">
                             Join This Event <i class="fas fa-arrow-right" aria-hidden="true"></i>
                         </a>
                     </div>
@@ -922,7 +947,7 @@
                     </div>
                     <div class="vh-event-body">
                         <h3>${esc(ev.Title || 'Community Event')}</h3>
-                        <p class="vh-event-desc">${esc(ev.Description || 'Community volunteering and child support activity.')}</p>
+                        <p class="vh-event-desc">${esc(parseEventDescriptionAndImage(ev.Description).text || 'Community volunteering and child support activity.')}</p>
                         <div class="vh-event-compact-foot">
                             <span><i class="fas fa-calendar-day" aria-hidden="true"></i> ${esc(formatDate(ev.Start_At))}</span>
                             <span>${esc(slotsText)}</span>

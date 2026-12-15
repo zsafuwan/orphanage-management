@@ -281,7 +281,7 @@
         },
         addItem(data) {
             const name = required(data.name, 'Item name');
-            const location = required(data.location, 'Storage location');
+            const location = text(data.location) || 'General Store';
             if (!categories.includes(data.category)) throw new Error('Choose a valid supply category.');
             if (this.findItem(name, location)) throw new Error('This item already exists in that location. Use Update Stock Count instead.');
             const items = this.getItems();

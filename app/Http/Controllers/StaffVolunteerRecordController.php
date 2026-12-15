@@ -390,13 +390,14 @@ class StaffVolunteerRecordController extends Controller
 
     public function event(Request $request, StaffVolunteerRecords $records)
     {
+        $isEditing = ! empty($request->input('Event_ID'));
         $data = $request->validate([
             'Event_ID' => 'nullable|integer|min:1',
             'Title' => 'required|string|max:120',
             'Description' => 'nullable|string',
             'Event_Type' => 'nullable|string|max:50',
             'Location' => 'nullable|string|max:150',
-            'Start_At' => 'nullable|date',
+            'Start_At' => $isEditing ? 'nullable|date' : 'nullable|date|after_or_equal:now',
             'End_At' => 'nullable|date',
             'Capacity' => 'nullable|integer|min:1',
             'Status' => 'nullable|string|max:30',

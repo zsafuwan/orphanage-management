@@ -20,6 +20,14 @@
     "volunteer": [],
     "duty": [
         {
+            "Duty_Id": 6,
+            "Duty_name": "Event Lead: tangkap hantu"
+        },
+        {
+            "Duty_Id": 5,
+            "Duty_name": "Event Lead: fun run"
+        },
+        {
             "Duty_Id": 4,
             "Duty_name": "Morning (08:00–16:00)"
         },
@@ -29,6 +37,16 @@
         }
     ],
     "duty-assignment": [
+        {
+            "Staff_Id": 8,
+            "Duty_Id": 6,
+            "Assignment_date": "2026-12-31"
+        },
+        {
+            "Staff_Id": 8,
+            "Duty_Id": 5,
+            "Assignment_date": "2026-12-17"
+        },
         {
             "Staff_Id": 9,
             "Duty_Id": 4,
@@ -60,6 +78,33 @@
     "training": [],
     "training-record": [],
     "volunteer-attendance": [],
-    "event": [],
+    "event": [
+        {
+            "Event_ID": 4,
+            "Title": "tangkap hantu",
+            "Description": "- (Coordinator: Nurul Izzah Binti Mohd Zaharizan) [IMAGE:\/uploads\/events\/event_20261213_173648_58c6e1f5.jpg]",
+            "Event_Type": "Arts, Sports & Recreation",
+            "Location": "tanah perkuburan wak sindit",
+            "Start_At": "2026-12-31 22:00:00",
+            "End_At": null,
+            "Capacity": 30,
+            "Status": "Upcoming",
+            "User_Id": 4,
+            "Orphanage_ID": 3
+        },
+        {
+            "Event_ID": 3,
+            "Title": "fun run",
+            "Description": "fin run (Coordinator: Nurul Izzah Binti Mohd Zaharizan) [IMAGE:\/uploads\/events\/event_20261213_173455_927fa2d1.jpg]",
+            "Event_Type": "Arts, Sports & Recreation",
+            "Location": "dewan rumah kasih",
+            "Start_At": "2026-12-17 10:00:00",
+            "End_At": null,
+            "Capacity": 30,
+            "Status": "Upcoming",
+            "User_Id": 5,
+            "Orphanage_ID": 2
+        }
+    ],
     "event-registration": []
 }

@@ -197,6 +197,20 @@ class WelfareRequestRecords
 
     public function executePayload(array $payload): array
     {
+        $host = (string) config('database.connections.sqlsrv.host', env('SQLSRV_HOST', '10.213.198.248'));
+        $port = (int) config('database.connections.sqlsrv.port', env('SQLSRV_PORT', 1433));
+
+        if (Cache::has('sqlsrv_unreachable_circuit')) {
+            throw new RuntimeException("SQL Server temporarily unreachable at {$host}:{$port} (cached circuit).");
+        }
+
+        $fp = @fsockopen($host, $port, $errno, $errstr, 1.0);
+        if (! is_resource($fp)) {
+            Cache::put('sqlsrv_unreachable_circuit', true, 30);
+            throw new RuntimeException("SQL Server unreachable at {$host}:{$port} ({$errstr}).");
+        }
+        @fclose($fp);
+
         // 1. Use native PHP pdo_sqlsrv whenever available (Linux/macOS/WSL/Windows with sqlsrv driver)
         $pdo = $this->getPdoConnection();
         if ($pdo) {
@@ -227,6 +241,12 @@ class WelfareRequestRecords
         $tempDir = storage_path('app');
         if (! is_dir($tempDir)) {
             @mkdir($tempDir, 0775, true);
+        }
+        $cutoff = time() - 300;
+        foreach (glob($tempDir.DIRECTORY_SEPARATOR.'sqlsrv_payload_*.json') ?: [] as $staleFile) {
+            if (@filemtime($staleFile) !== false && @filemtime($staleFile) < $cutoff) {
+                @unlink($staleFile);
+            }
         }
         $tempFile = $tempDir.DIRECTORY_SEPARATOR.'sqlsrv_payload_'.uniqid('', true).'.json';
 
@@ -519,16 +539,37 @@ class WelfareRequestRecords
 
     public function findOrCreateUser(string $username, string $role = 'Staff'): array
     {
+        if (auth()->check() && (int) auth()->id() > 0) {
+            $authUser = $this->findUserById((int) auth()->id());
+            if ($authUser) {
+                return $authUser;
+            }
+        }
+
         $username = mb_substr(trim($username), 0, 100);
         $role = mb_substr(trim($role), 0, 50);
+        $baseName = trim((string) preg_replace('/\s*\([^)]*\)\s*$/', '', $username));
 
         $rows = $this->query(
-            'SELECT TOP 1 * FROM dbo.[User] WHERE LOWER(Username) = LOWER(@Username)',
-            ['Username' => $username]
+            'SELECT TOP 1 * FROM dbo.[User] WHERE LOWER(Username) = LOWER(@Username) OR LOWER(Username) = LOWER(@BaseName) OR LOWER(Username) LIKE LOWER(@BaseLike)',
+            [
+                'Username' => $username,
+                'BaseName' => $baseName !== '' ? $baseName : $username,
+                'BaseLike' => ($baseName !== '' ? $baseName : $username).' (%',
+            ]
         );
 
         if (! empty($rows)) {
             return $rows[0];
+        }
+
+        // Fall back to an existing registered account with the same role instead of creating a duplicate ghost user
+        $byRole = $this->query(
+            'SELECT TOP 1 * FROM dbo.[User] WHERE LOWER(Role) = LOWER(@Role) ORDER BY User_Id ASC',
+            ['Role' => $role]
+        );
+        if (! empty($byRole)) {
+            return $byRole[0];
         }
 
         $rows = $this->query(
@@ -559,30 +600,61 @@ SQL;
         return true;
     }
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function backupUsers(): array
+    {
+        $snapshot = LocalBackupStore::read(self::BACKUP_KEY, self::defaultSnapshot());
+        $users = $snapshot['user'] ?? [];
+
+        return is_array($users) ? array_values(array_filter($users, 'is_array')) : [];
+    }
+
     public function hasAuthColumns(): bool
     {
-        $rows = $this->query(
-            "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'User'"
-        );
-        $cols = array_map(fn (array $r) => strtolower((string) ($r['COLUMN_NAME'] ?? '')), $rows);
+        try {
+            $rows = $this->query(
+                "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'User'"
+            );
+            $cols = array_map(fn (array $r) => strtolower((string) ($r['COLUMN_NAME'] ?? '')), $rows);
 
-        foreach (['user_id', 'username', 'role', 'email', 'password'] as $required) {
-            if (! in_array($required, $cols, true)) {
-                return false;
+            foreach (['user_id', 'username', 'role', 'email', 'password'] as $required) {
+                if (! in_array($required, $cols, true)) {
+                    return false;
+                }
             }
-        }
 
-        return true;
+            return true;
+        } catch (\Throwable) {
+            foreach ($this->backupUsers() as $u) {
+                if (! empty($u['Email']) && ! empty($u['Password'])) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 
     public function findUserById(int $userId): ?array
     {
-        $rows = $this->query(
-            'SELECT TOP 1 * FROM dbo.[User] WHERE User_Id = @User_Id',
-            ['User_Id' => $userId]
-        );
+        try {
+            $rows = $this->query(
+                'SELECT TOP 1 * FROM dbo.[User] WHERE User_Id = @User_Id',
+                ['User_Id' => $userId]
+            );
 
-        return $rows[0] ?? null;
+            return $rows[0] ?? null;
+        } catch (\Throwable) {
+            foreach ($this->backupUsers() as $u) {
+                if ((int) ($u['User_Id'] ?? 0) === $userId) {
+                    return $u;
+                }
+            }
+
+            return null;
+        }
     }
 
     public function findUserByEmail(string $email): ?array
@@ -592,12 +664,23 @@ SQL;
             return null;
         }
 
-        $rows = $this->query(
-            'SELECT TOP 1 * FROM dbo.[User] WHERE LOWER(LTRIM(RTRIM(Email))) = LOWER(@Email)',
-            ['Email' => $normalized]
-        );
+        try {
+            $rows = $this->query(
+                'SELECT TOP 1 * FROM dbo.[User] WHERE LOWER(LTRIM(RTRIM(Email))) = LOWER(@Email)',
+                ['Email' => $normalized]
+            );
 
-        return $rows[0] ?? null;
+            return $rows[0] ?? null;
+        } catch (\Throwable) {
+            foreach ($this->backupUsers() as $u) {
+                $candidate = strtolower(trim((string) ($u['Email'] ?? '')));
+                if ($candidate !== '' && $candidate === $normalized) {
+                    return $u;
+                }
+            }
+
+            return null;
+        }
     }
 
     public function findUserByToken(int $userId, string $token): ?array
@@ -606,20 +689,27 @@ SQL;
             return null;
         }
 
-        $rows = $this->query(
-            'SELECT TOP 1 * FROM dbo.[User] WHERE User_Id = @User_Id AND Remember_Token = @Remember_Token',
-            ['User_Id' => $userId, 'Remember_Token' => $token]
-        );
+        try {
+            $rows = $this->query(
+                'SELECT TOP 1 * FROM dbo.[User] WHERE User_Id = @User_Id AND Remember_Token = @Remember_Token',
+                ['User_Id' => $userId, 'Remember_Token' => $token]
+            );
 
-        return $rows[0] ?? null;
+            return $rows[0] ?? null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     public function updateRememberToken(int $userId, ?string $token): void
     {
-        $this->statement(
-            'UPDATE dbo.[User] SET Remember_Token = @Remember_Token WHERE User_Id = @User_Id',
-            ['User_Id' => $userId, 'Remember_Token' => $token]
-        );
+        try {
+            $this->statement(
+                'UPDATE dbo.[User] SET Remember_Token = @Remember_Token WHERE User_Id = @User_Id',
+                ['User_Id' => $userId, 'Remember_Token' => $token]
+            );
+        } catch (\Throwable) {
+        }
         Cache::forget("sqlsrv_auth_user:{$userId}");
     }
 
@@ -701,8 +791,6 @@ SQL;
 
     public function upsertAuthUser(string $username, string $role = 'Staff', ?string $email = null, ?string $plainPassword = null): array
     {
-        $this->ensureAuthColumns();
-
         $username = mb_substr(trim($username), 0, 100);
         $role = mb_substr(trim($role), 0, 50);
         $normalizedEmail = $email !== null ? strtolower(trim($email)) : null;
@@ -716,56 +804,79 @@ SQL;
             ? Hash::make($plainPassword)
             : null;
 
-        $existing = $normalizedEmail !== null ? $this->findUserByEmail($normalizedEmail) : null;
-        if (! $existing) {
-            $byName = $this->query(
-                'SELECT TOP 1 * FROM dbo.[User] WHERE LOWER(Username) = LOWER(@Username)',
-                ['Username' => $username]
-            );
-            $existing = $byName[0] ?? null;
-        }
+        try {
+            $this->ensureAuthColumns();
 
-        if ($existing) {
-            $userId = (int) $existing['User_Id'];
-            $finalEmail = $normalizedEmail ?? ($existing['Email'] ?? null);
-            if ($hashedPassword !== null) {
-                $this->statement(
-                    'UPDATE dbo.[User] SET Username = @Username, Role = @Role, Email = @Email, Password = @Password WHERE User_Id = @User_Id',
-                    [
-                        'User_Id' => $userId,
-                        'Username' => $username,
-                        'Role' => $role,
-                        'Email' => $finalEmail,
-                        'Password' => $hashedPassword,
-                    ]
+            $existing = $normalizedEmail !== null ? $this->findUserByEmail($normalizedEmail) : null;
+            if (! $existing) {
+                $byName = $this->query(
+                    'SELECT TOP 1 * FROM dbo.[User] WHERE LOWER(Username) = LOWER(@Username)',
+                    ['Username' => $username]
                 );
-            } else {
-                $this->statement(
-                    'UPDATE dbo.[User] SET Username = @Username, Role = @Role, Email = @Email WHERE User_Id = @User_Id',
-                    [
-                        'User_Id' => $userId,
-                        'Username' => $username,
-                        'Role' => $role,
-                        'Email' => $finalEmail,
-                    ]
-                );
+                $existing = $byName[0] ?? null;
             }
-            Cache::forget("sqlsrv_auth_user:{$userId}");
 
-            return $this->findUserById($userId) ?? $existing;
-        }
+            if ($existing) {
+                $userId = (int) $existing['User_Id'];
+                $finalEmail = $normalizedEmail ?? ($existing['Email'] ?? null);
+                if ($hashedPassword !== null) {
+                    $this->statement(
+                        'UPDATE dbo.[User] SET Username = @Username, Role = @Role, Email = @Email, Password = @Password WHERE User_Id = @User_Id',
+                        [
+                            'User_Id' => $userId,
+                            'Username' => $username,
+                            'Role' => $role,
+                            'Email' => $finalEmail,
+                            'Password' => $hashedPassword,
+                        ]
+                    );
+                } else {
+                    $this->statement(
+                        'UPDATE dbo.[User] SET Username = @Username, Role = @Role, Email = @Email WHERE User_Id = @User_Id',
+                        [
+                            'User_Id' => $userId,
+                            'Username' => $username,
+                            'Role' => $role,
+                            'Email' => $finalEmail,
+                        ]
+                    );
+                }
+                Cache::forget("sqlsrv_auth_user:{$userId}");
 
-        $rows = $this->query(
-            'INSERT INTO dbo.[User] (Username, Role, Email, Password) OUTPUT INSERTED.* VALUES (@Username, @Role, @Email, @Password)',
-            [
+                return $this->findUserById($userId) ?? $existing;
+            }
+
+            $rows = $this->query(
+                'INSERT INTO dbo.[User] (Username, Role, Email, Password) OUTPUT INSERTED.* VALUES (@Username, @Role, @Email, @Password)',
+                [
+                    'Username' => $username,
+                    'Role' => $role,
+                    'Email' => $normalizedEmail,
+                    'Password' => $hashedPassword,
+                ]
+            );
+
+            return $rows[0];
+        } catch (\Throwable) {
+            $existing = $normalizedEmail !== null ? $this->findUserByEmail($normalizedEmail) : null;
+            $payload = [
                 'Username' => $username,
                 'Role' => $role,
-                'Email' => $normalizedEmail,
-                'Password' => $hashedPassword,
-            ]
-        );
+                'Email' => $normalizedEmail ?? ($existing['Email'] ?? null),
+            ];
+            if ($hashedPassword !== null) {
+                $payload['Password'] = $hashedPassword;
+            }
 
-        return $rows[0];
+            return LocalBackupStore::upsert(
+                self::BACKUP_KEY,
+                'user',
+                'User_Id',
+                $payload,
+                $existing ? (int) ($existing['User_Id'] ?? 0) : null,
+                self::defaultSnapshot()
+            );
+        }
     }
 
     public function findOrCreateOrphanage(string $name, string $address = 'HopeHaven Campus'): array

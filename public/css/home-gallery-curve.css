@@ -1,0 +1,239 @@
+/* Annnimate-inspired 3D Curved Panoramic Image Gallery for IOWRMS Homepage */
+.care-home #work {
+    overflow: hidden;
+}
+
+.care-home #photos.hh-curve-ready {
+    position: relative;
+    columns: initial !important;
+    column-gap: 0 !important;
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    margin-top: 28px;
+    padding: 0;
+    overflow: hidden;
+    perspective: 1050px;
+    perspective-origin: 50% 50%;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: pan-y;
+}
+
+.care-home #photos.hh-curve-ready.is-dragging {
+    cursor: grabbing;
+}
+
+/* Signature Annnimate concave curved-lens top & bottom ivory arcs cutting across the photo strip */
+.care-home #photos.hh-curve-ready::before,
+.care-home #photos.hh-curve-ready::after {
+    content: '';
+    position: absolute;
+    left: -10%;
+    width: 120%;
+    height: 112px;
+    background: #fafbf5;
+    pointer-events: none;
+    z-index: 6;
+}
+
+.care-home #photos.hh-curve-ready::before {
+    top: -46px;
+    border-bottom-left-radius: 50% 100%;
+    border-bottom-right-radius: 50% 100%;
+}
+
+.care-home #photos.hh-curve-ready::after {
+    bottom: -46px;
+    border-top-left-radius: 50% 100%;
+    border-top-right-radius: 50% 100%;
+}
+
+/* Soft horizontal ivory fade masks at left & right viewport edges */
+.hh-curve-fade {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: clamp(48px, 8vw, 130px);
+    pointer-events: none;
+    z-index: 5;
+}
+
+.hh-curve-fade-left {
+    left: 0;
+    background: linear-gradient(90deg, #fafbf5 0%, rgba(250, 251, 245, 0.72) 45%, transparent 100%);
+}
+
+.hh-curve-fade-right {
+    right: 0;
+    background: linear-gradient(270deg, #fafbf5 0%, rgba(250, 251, 245, 0.72) 45%, transparent 100%);
+}
+
+.hh-curve-stage {
+    position: relative;
+    width: 100%;
+    height: clamp(320px, 36vw, 460px);
+    transform-style: preserve-3d;
+}
+
+.care-home #photos.hh-curve-ready .gallery-item {
+    position: absolute !important;
+    top: 50%;
+    left: 0;
+    width: clamp(250px, 27vw, 390px);
+    height: clamp(310px, 35vw, 450px);
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 0 !important;
+    box-shadow: 0 18px 42px -18px rgba(24, 49, 35, 0.28);
+    transform-origin: center center;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+    transition: box-shadow 0.35s ease;
+}
+
+.care-home #photos.hh-curve-ready .gallery-item:hover {
+    border-color: rgba(48, 96, 68, 0.45);
+    box-shadow: 0 26px 52px -16px rgba(24, 49, 35, 0.38);
+    z-index: 3;
+}
+
+.care-home #photos.hh-curve-ready .gallery-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: auto;
+    -webkit-user-drag: none;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.care-home #photos.hh-curve-ready .gallery-item:hover img {
+    transform: scale(1.06);
+}
+
+.care-home #photos.hh-curve-ready .gallery-badge {
+    bottom: 58px;
+    left: 16px;
+    background: rgba(24, 49, 35, 0.84);
+    color: #fafbf5;
+    border: 1px solid rgba(234, 240, 223, 0.24);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 6px 14px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.care-home #photos.hh-curve-ready .gallery-item:hover .gallery-badge {
+    background: #306044;
+    border-color: rgba(183, 228, 199, 0.45);
+}
+
+/* Controls bar underneath the curved gallery */
+.hh-curve-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 14px;
+    padding: 0 4px;
+    font-family: 'DM Sans', 'Manrope', system-ui, sans-serif;
+}
+
+.hh-curve-hint {
+    color: #6c7a69;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+}
+
+.hh-curve-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.hh-curve-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: 1px solid #d4e1c5;
+    background: #f3f5e9;
+    color: #254331;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+}
+
+.hh-curve-btn:hover {
+    background: #306044;
+    border-color: #306044;
+    color: #fafbf5;
+    transform: translateY(-1px);
+}
+
+.hh-curve-btn:active {
+    transform: translateY(0);
+}
+
+@media (max-width: 768px) {
+    .care-home #photos.hh-curve-ready {
+        padding: 0;
+        perspective: 880px;
+    }
+
+    .care-home #photos.hh-curve-ready::before,
+    .care-home #photos.hh-curve-ready::after {
+        height: 68px;
+    }
+
+    .care-home #photos.hh-curve-ready::before {
+        top: -28px;
+    }
+
+    .care-home #photos.hh-curve-ready::after {
+        bottom: -28px;
+    }
+
+    .hh-curve-stage {
+        height: 290px;
+    }
+
+    .care-home #photos.hh-curve-ready .gallery-item {
+        width: 235px;
+        height: 280px;
+    }
+
+    .care-home #photos.hh-curve-ready .gallery-badge {
+        bottom: 42px;
+    }
+
+    .hh-curve-hint {
+        font-size: 11.5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .care-home #photos.hh-curve-ready {
+        columns: 3 !important;
+        column-gap: 24px !important;
+        width: 100%;
+        margin-left: 0;
+        padding: 0;
+        perspective: none;
+        cursor: default;
+    }
+
+    .care-home #photos.hh-curve-ready::before,
+    .care-home #photos.hh-curve-ready::after,
+    .hh-curve-fade,
+    .hh-curve-controls {
+        display: none !important;
+    }
+}

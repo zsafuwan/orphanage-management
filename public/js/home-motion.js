@@ -95,7 +95,7 @@
             const element = document.querySelector(selector);
             return element ? [{element, x, y, translate: element.style.translate}] : [];
         });
-        items = Array.from(document.querySelectorAll('.home-event-card, .care-locations-intro, .malaysia-map-card, .section-title-wrap, .program-card, .gallery-item, #bio > :not(.section-title-wrap), #contact > :not(.section-title-wrap)')).map(element => ({
+        items = Array.from(document.querySelectorAll('.home-event-card, .care-locations-intro, .malaysia-map-card, .section-title-wrap, .program-card, #bio > :not(.section-title-wrap), #contact > :not(.section-title-wrap)')).map(element => ({
             element, y: 0, translate: element.style.translate, opacity: element.style.opacity
         }));
         textItems = document.querySelectorAll(`

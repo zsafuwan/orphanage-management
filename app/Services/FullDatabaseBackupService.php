@@ -101,6 +101,11 @@ class FullDatabaseBackupService
 
         $this->applyShortTimeouts();
 
+        try {
+            app(OfflineSyncService::class)->syncAll();
+        } catch (Throwable) {
+        }
+
         $databases = [];
 
         $databases[] = $this->backupPgsqlLocal($stagingDir, $onlineOnly);
@@ -274,6 +279,9 @@ class FullDatabaseBackupService
         }
 
         $prunedCount = $this->pruneOldBackups($hourlyRoot, $keepCount);
+        $syncTargets = ($compressed && is_file($archivePath))
+            ? $this->syncToCloudDirs($archivePath, $keepCount)
+            : [];
         $sizeBytes = is_file($archivePath) ? (int) filesize($archivePath) : $this->directorySize($archivePath);
 
         $this->appendLog($archivePath, $databases, $uploadedFilesCount, $durationMs, $prunedCount);
@@ -288,6 +296,7 @@ class FullDatabaseBackupService
             'meta_files' => $metaFiles,
             'uploaded_files_count' => $uploadedFilesCount,
             'pruned_count' => $prunedCount,
+            'sync_targets' => $syncTargets,
         ];
     }
 
@@ -917,5 +926,56 @@ class FullDatabaseBackupService
             $prunedCount
         );
         @file_put_contents(storage_path('logs'.DIRECTORY_SEPARATOR.'database-backups.log'), $line, FILE_APPEND);
+    }
+
+    /**
+     * Copy the compressed backup ZIP into configured cloud sync folders (e.g. OneDrive / Google Drive).
+     *
+     * @return array<int, array{dir: string, path: ?string, status: string, pruned: int, error: ?string}>
+     */
+    private function syncToCloudDirs(string $archivePath, int $keepCount): array
+    {
+        $raw = (string) env('BACKUP_SYNC_DIR', '');
+        if (trim($raw) === '') {
+            return [];
+        }
+
+        $dirs = array_values(array_filter(array_map(
+            fn ($p) => trim(trim($p), " \t\n\r\0\x0B\"'"),
+            preg_split('/[;,]/', $raw) ?: []
+        )));
+
+        $results = [];
+        foreach ($dirs as $dir) {
+            try {
+                if (! is_dir($dir) && ! @mkdir($dir, 0775, true) && ! is_dir($dir)) {
+                    throw new \RuntimeException("Unable to create sync directory: {$dir}");
+                }
+
+                $destPath = rtrim($dir, '\\/').DIRECTORY_SEPARATOR.basename($archivePath);
+                if (! @copy($archivePath, $destPath)) {
+                    throw new \RuntimeException("Failed to copy archive to {$destPath}");
+                }
+
+                $pruned = $this->pruneOldBackups($dir, $keepCount);
+                $results[] = [
+                    'dir' => $dir,
+                    'path' => $destPath,
+                    'status' => 'synced',
+                    'pruned' => $pruned,
+                    'error' => null,
+                ];
+            } catch (Throwable $e) {
+                $results[] = [
+                    'dir' => $dir,
+                    'path' => null,
+                    'status' => 'failed',
+                    'pruned' => 0,
+                    'error' => $e->getMessage(),
+                ];
+            }
+        }
+
+        return $results;
     }
 }

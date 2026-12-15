@@ -4,18 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Volunteer Hub | HopeHaven</title>
+    <title>Volunteer Hub | IOWRMS</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/volunteer-home.css') }}?v={{ file_exists(public_path('css/volunteer-home.css')) ? substr(hash_file('sha256', public_path('css/volunteer-home.css')), 0, 12) : '1' }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
     @include('partials.global-loader-head')
 </head>
-<body>
+<body
+    data-is-authenticated="{{ auth()->check() ? '1' : '0' }}"
+    data-user-email="{{ auth()->check() ? strtolower(trim((string) (auth()->user()->email ?? ''))) : '' }}"
+    data-user-name="{{ auth()->check() ? trim((string) (auth()->user()->name ?? '')) : '' }}">
     @include('partials.global-loader')
     <header class="vh-header">
         <div class="vh-header-inner">
             <a href="{{ route('volunteer.home') }}" class="vh-brand">
-                <span>HopeHaven<span class="dot">.</span></span>
+                <span>IOWRMS<span class="dot">.</span></span>
                 <span class="vh-brand-tag">Volunteer Hub</span>
             </a>
 
@@ -31,9 +34,18 @@
                 <a href="{{ route('donate') }}" class="vh-btn-outline">
                     <i class="fas fa-heart" aria-hidden="true"></i> Donate Online
                 </a>
-                <a href="{{ route('volunteer.register') }}" class="vh-btn-primary">
-                    <i class="fas fa-user-plus" aria-hidden="true"></i> Register
-                </a>
+                @auth
+                    <form method="POST" action="{{ route('logout') }}" style="display:inline; margin:0;">
+                        @csrf
+                        <button type="submit" class="vh-btn-primary" style="cursor:pointer;">
+                            <i class="fas fa-right-from-bracket" aria-hidden="true"></i> Log out
+                        </button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" class="vh-btn-primary">
+                        <i class="fas fa-right-to-bracket" aria-hidden="true"></i> Log in
+                    </a>
+                @endauth
             </div>
         </div>
     </header>
@@ -46,27 +58,9 @@
                 <h1 id="vh-hero-heading">Find nearby homes, join events, and track giving.</h1>
                 <p>Explore Malaysian children's homes close to you, view how many volunteers and supporters have donated, sign up for campus activities, and browse past event records.</p>
                 <div class="vh-hero-cta">
-                    <a href="{{ route('volunteer.register') }}" class="vh-btn-light">
-                        <i class="fas fa-calendar-check" aria-hidden="true"></i> Join as Volunteer
-                    </a>
                     <a href="{{ route('donate') }}" class="vh-btn-ghost">
                         <i class="fas fa-hand-holding-heart" aria-hidden="true"></i> Donate via Billplz
                     </a>
-                </div>
-            </div>
-
-            <div class="vh-hero-summary" aria-label="Live community snapshot">
-                <div class="vh-hero-summary-row">
-                    <span>Supporters who donated</span>
-                    <strong id="vh_hero_donors">0</strong>
-                </div>
-                <div class="vh-hero-summary-row">
-                    <span>Total contributions logged</span>
-                    <strong id="vh_hero_raised">RM 0.00</strong>
-                </div>
-                <div class="vh-hero-summary-row">
-                    <span>Active volunteer events</span>
-                    <strong id="vh_hero_events">0</strong>
                 </div>
             </div>
         </section>
@@ -119,9 +113,6 @@
                     <p>Monthly giving chart, total RM donated, and which orphanages received contributions.</p>
                 </div>
                 <div class="vh-donation-controls">
-                    <select id="vh_donor_filter" class="vh-select" aria-label="Filter by volunteer or supporter">
-                        <option value="all">All Volunteers &amp; Supporters</option>
-                    </select>
                     <select id="vh_donation_year_select" class="vh-select" aria-label="Filter by year">
                         <option value="">Current Year</option>
                     </select>
@@ -233,11 +224,8 @@
                 <div>
                     <span class="vh-section-eyebrow">CAMPUS ACTIVITIES</span>
                     <h2 id="upcoming-events-heading">Upcoming volunteer events</h2>
-                    <p>Select any active program to sign up directly as an event volunteer.</p>
+                    <p>Select any active program to view full details.</p>
                 </div>
-                <a href="{{ route('volunteer.register') }}" class="vh-btn-outline">
-                    General Volunteer Sign-Up <i class="fas fa-arrow-right" aria-hidden="true"></i>
-                </a>
             </div>
 
             <div id="vh_upcoming_events_grid" class="vh-events-grid">

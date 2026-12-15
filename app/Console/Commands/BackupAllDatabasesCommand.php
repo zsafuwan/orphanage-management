@@ -39,6 +39,13 @@ class BackupAllDatabasesCommand extends Command
 
         $kb = number_format($result['size_bytes'] / 1024, 1);
         $this->info("Archive: {$result['archive_path']} ({$kb} KB)");
+        foreach ($result['sync_targets'] ?? [] as $target) {
+            if (($target['status'] ?? '') === 'synced') {
+                $this->info("Cloud sync: {$target['path']} (pruned: {$target['pruned']})");
+            } else {
+                $this->warn("Cloud sync failed ({$target['dir']}): {$target['error']}");
+            }
+        }
         $this->info("Uploaded files backed up: {$result['uploaded_files_count']} | Duration: {$result['duration_ms']} ms | Old backups pruned: {$result['pruned_count']}");
 
         return self::SUCCESS;

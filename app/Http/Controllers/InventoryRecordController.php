@@ -106,6 +106,53 @@ class InventoryRecordController extends Controller
         }
     }
 
+    public function deleteItem(int $itemId, InventoryRecords $records)
+    {
+        $key = InventoryRecords::BACKUP_KEY;
+        $defaults = InventoryRecords::defaultSnapshot();
+
+        try {
+            $db = $records->db();
+            $db->table('stock_receipt')->where('item_id', $itemId)->delete();
+            $db->table('stock_issue')->where('item_id', $itemId)->delete();
+            $db->table('inventory')->where('item_id', $itemId)->delete();
+
+            $snapshot = LocalBackupStore::read($key, $defaults);
+            $snapshot['inventory'] = array_values(array_filter(
+                $snapshot['inventory'] ?? [],
+                fn ($r) => (int) (($r['item_id'] ?? 0)) !== $itemId
+            ));
+            $snapshot['stock-receipt'] = array_values(array_filter(
+                $snapshot['stock-receipt'] ?? [],
+                fn ($r) => (int) (($r['item_id'] ?? 0)) !== $itemId
+            ));
+            $snapshot['stock-issue'] = array_values(array_filter(
+                $snapshot['stock-issue'] ?? [],
+                fn ($r) => (int) (($r['item_id'] ?? 0)) !== $itemId
+            ));
+            LocalBackupStore::write($key, $snapshot);
+
+            return response()->json(['deleted' => true, 'item_id' => $itemId, 'source' => 'live']);
+        } catch (Throwable) {
+            $snapshot = LocalBackupStore::read($key, $defaults);
+            $snapshot['inventory'] = array_values(array_filter(
+                $snapshot['inventory'] ?? [],
+                fn ($r) => (int) (($r['item_id'] ?? 0)) !== $itemId
+            ));
+            $snapshot['stock-receipt'] = array_values(array_filter(
+                $snapshot['stock-receipt'] ?? [],
+                fn ($r) => (int) (($r['item_id'] ?? 0)) !== $itemId
+            ));
+            $snapshot['stock-issue'] = array_values(array_filter(
+                $snapshot['stock-issue'] ?? [],
+                fn ($r) => (int) (($r['item_id'] ?? 0)) !== $itemId
+            ));
+            LocalBackupStore::write($key, $snapshot);
+
+            return response()->json(['deleted' => true, 'item_id' => $itemId, 'source' => 'local_backup']);
+        }
+    }
+
     public function adjustCount(Request $request, InventoryRecords $records)
     {
         $data = $request->validate([

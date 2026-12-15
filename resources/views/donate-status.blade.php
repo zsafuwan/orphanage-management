@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Donation Payment Status | HopeHaven</title>
+    <title>Donation Payment Status | IOWRMS</title>
     <link rel="stylesheet" href="{{ asset('css/donate.css') }}?v={{ file_exists(public_path('css/donate.css')) ? substr(hash_file('sha256', public_path('css/donate.css')), 0, 12) : '1' }}">
     @include('partials.global-loader-head')
 </head>
 <body>
     @include('partials.global-loader')
     <header>
-        <a class="brand" href="{{ route('home') }}">HopeHaven<span>.</span></a>
+        <a class="brand" href="{{ route('home') }}">IOWRMS<span>.</span></a>
         <a class="back" href="{{ route('home') }}">&larr; Back to home</a>
     </header>
     <main class="status-layout">
@@ -34,7 +34,7 @@
                         {{ $paid ? 'Thank you! Donation received.' : 'Payment was not completed.' }}
                     </h2>
                     <p class="intro" style="margin: 0;">
-                        {{ $paid ? 'Your contribution has been verified with Billplz and recorded in the HopeHaven donation ledger.' : ($error ?? 'The Billplz transaction was cancelled or left unpaid.') }}
+                        {{ $paid ? 'Your contribution has been verified with Billplz and recorded in the IOWRMS donation ledger.' : ($error ?? 'The Billplz transaction was cancelled or left unpaid.') }}
                     </p>
                 </div>
             </div>

@@ -7,7 +7,7 @@
     @env('local')
         <meta name="development-revision" content="{{ route('development.revision') }}">
     @endenv
-    <title>@yield('title', 'Orphanage Management System') | HopeHaven</title>
+    <title>@yield('title', 'Orphanage Management System') | IOWRMS</title>
     
     <!-- Google Fonts: Poppins & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,7 +45,7 @@
     $isStaff = !$isDirector && (request()->routeIs('dashboard.staff') || request()->routeIs('staff.*') || request()->routeIs('*.staff') || request('view') === 'staff' || request('role') === 'staff');
     $portalAccount = $portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), $isDirector ? 'director' : ($isStaff ? 'staff' : 'admin'));
     $allowedPortalView = $portalAccount['is_authenticated'] ? $portalAccount['default_view'] : null;
-    $portalOrgName = 'HopeHaven Orphanage';
+    $portalOrgName = 'IOWRMS';
     $portalOrgAddress = '';
     $portalOrgPhone = '';
     $portalOrgEmail = '';
@@ -115,7 +115,7 @@
                     }
                 }
             }
-            if ($portalOrphanageName === '' && ! empty($portalAccount['affiliation']) && ! in_array($portalAccount['affiliation'], ['HopeHaven Orphanage', 'Unassigned Orphanage'], true)) {
+            if ($portalOrphanageName === '' && ! empty($portalAccount['affiliation']) && ! in_array($portalAccount['affiliation'], ['IOWRMS', 'Unassigned Orphanage'], true)) {
                 $portalOrphanageName = trim((string) $portalAccount['affiliation']);
             }
             if ($portalOrphanageAddress === '' && ! empty($portalAccount['address']) && $portalAccount['address'] !== 'Not set') {
@@ -137,7 +137,7 @@
                             <i class="{{ $isDirector ? 'fas fa-crown' : 'fas fa-heart' }}"></i>
                         </div>
                         <div>
-                            <div class="brand-name">HopeHaven<span>.</span></div>
+                            <div class="brand-name">IOWRMS<span>.</span></div>
                             <span class="brand-sub">{{ $isDirector ? 'Director Portal' : ($isStaff ? 'Caregiver Portal' : 'Management Portal') }}</span>
                         </div>
                     </a>
@@ -373,7 +373,7 @@
             <div class="portal-content">
                 @yield('content')
                 @unless ($__env->hasSection('hide-workspace-footer'))
-                    <footer class="care-workspace-footer"><span>HopeHaven</span></footer>
+                    <footer class="care-workspace-footer"><span>IOWRMS</span></footer>
                 @endunless
             </div>
         </main>

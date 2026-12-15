@@ -9,6 +9,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Auth\SqlsrvUser;
 use App\Auth\SqlsrvUserProvider;
+use App\Services\DatabaseSecurityService;
 use App\Services\LoginAccounts;
 use App\Services\WelfareRequestRecords;
 use App\Http\Responses\RoleLoginResponse;
@@ -55,9 +56,28 @@ class FortifyServiceProvider extends ServiceProvider
             }
             $email = strtolower(trim((string) $request->input('email')));
             $password = (string) $request->input('password');
+            $security = app(DatabaseSecurityService::class);
+
+            if ($email !== '' && ($lockedMinutes = $security->isAccountLocked($email)) !== null) {
+                throw ValidationException::withMessages([
+                    'email' => "Account is temporarily locked due to too many failed login attempts. Try again in {$lockedMinutes} minute(s).",
+                ]);
+            }
+
             $row = $email !== '' ? app(WelfareRequestRecords::class)->findUserByEmail($email) : null;
             if ($row && ! empty($row['Password']) && Hash::check($password, (string) $row['Password']) && $accounts->destination($row['Role'] ?? null)) {
+                $security->recordSuccessfulLogin($email, $request->ip());
+
                 return SqlsrvUser::fromRow($row);
+            }
+
+            if ($email !== '') {
+                $lockResult = $security->recordFailedLogin($email, $request->ip());
+                if ($lockResult['locked']) {
+                    throw ValidationException::withMessages([
+                        'email' => "Account is temporarily locked due to too many failed login attempts. Try again in {$lockResult['remaining_minutes']} minute(s).",
+                    ]);
+                }
             }
 
             return null;

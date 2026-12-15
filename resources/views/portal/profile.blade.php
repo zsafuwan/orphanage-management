@@ -415,7 +415,7 @@
                 <label class="form-label" for="modal_input_affiliation">
                     <i class="fas fa-hospital-alt"></i> Organizational Affiliation
                 </label>
-                <input type="text" id="modal_input_affiliation" class="form-control" placeholder="HopeHaven Orphanage">
+                <input type="text" id="modal_input_affiliation" class="form-control" placeholder="IOWRMS">
             </div>
 
             <div class="form-row">
@@ -639,7 +639,7 @@
             updateProfileDOM(
                 updated.full_name || payload.fullname,
                 updated.username || payload.username,
-                updated.affiliation || payload.affiliation || 'HopeHaven Orphanage',
+                updated.affiliation || payload.affiliation || 'IOWRMS',
                 updated.email || payload.email,
                 updated.phone || payload.phone || 'Not set',
                 updated.address || payload.address || 'Not set'

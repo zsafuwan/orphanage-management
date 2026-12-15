@@ -43,11 +43,11 @@ class CreateNewUser implements CreatesNewUsers
                     }
                 },
             ],
-            'role' => ['nullable', 'string', 'in:admin,director,staff,volunteer'],
+            'role' => ['nullable', 'string', 'in:volunteer'],
             'password' => $this->passwordRules(),
         ])->validate();
 
-        $role = strtolower(trim((string) ($input['role'] ?? 'volunteer'))) ?: 'volunteer';
+        $role = 'volunteer';
         $row = $records->upsertAuthUser(
             (string) $input['name'],
             ucfirst($role),

@@ -52,8 +52,13 @@ class WelfareRequestRecordController extends Controller
         $masterHome = app(\App\Services\OrphanageDirectory::class)->findOrCreate($dormName);
 
         try {
-            $user = $records->findOrCreateUser($requestedBy, 'Staff');
-            $userId = (int) $user['User_Id'];
+            $authUserId = auth()->check() ? (int) auth()->id() : 0;
+            if ($authUserId > 0) {
+                $userId = $authUserId;
+            } else {
+                $user = $records->findOrCreateUser($requestedBy, 'Staff');
+                $userId = (int) $user['User_Id'];
+            }
 
             $orphanageId = (int) ($masterHome['Orphanage_Id'] ?? 1);
 
@@ -103,11 +108,16 @@ class WelfareRequestRecordController extends Controller
             $defaults = WelfareRequestRecords::defaultSnapshot();
             $key = WelfareRequestRecords::BACKUP_KEY;
 
-            $user = LocalBackupStore::findOrCreateBy($key, 'user', 'User_Id', 'Username', $requestedBy, [
-                'Username' => mb_substr(trim($requestedBy), 0, 100),
-                'Role' => 'Staff',
-            ], $defaults);
-            $userId = (int) ($user['User_Id'] ?? 2);
+            $authUserId = auth()->check() ? (int) auth()->id() : 0;
+            if ($authUserId > 0) {
+                $userId = $authUserId;
+            } else {
+                $user = LocalBackupStore::findOrCreateBy($key, 'user', 'User_Id', 'Username', $requestedBy, [
+                    'Username' => mb_substr(trim($requestedBy), 0, 100),
+                    'Role' => 'Staff',
+                ], $defaults);
+                $userId = (int) ($user['User_Id'] ?? 2);
+            }
 
             $orphanageId = (int) ($masterHome['Orphanage_Id'] ?? 1);
 
@@ -298,11 +308,29 @@ class WelfareRequestRecordController extends Controller
                 ], 422);
             }
 
-            $reviewerUser = LocalBackupStore::findOrCreateBy($key, 'user', 'User_Id', 'Username', $reviewerName, [
-                'Username' => mb_substr(trim($reviewerName), 0, 100),
-                'Role' => $reviewerRole,
-            ], $defaults);
-            $reviewerUserId = (int) ($reviewerUser['User_Id'] ?? ($isDirectorStage ? 3 : 1));
+            $authUserId = auth()->check() ? (int) auth()->id() : 0;
+            if ($authUserId > 0) {
+                $reviewerUserId = $authUserId;
+            } else {
+                $baseReviewer = mb_strtolower(trim((string) preg_replace('/\s*\([^)]*\)\s*$/', '', $reviewerName)));
+                $matched = null;
+                foreach (($snapshot['user'] ?? []) as $uRow) {
+                    $uBase = mb_strtolower(trim((string) preg_replace('/\s*\([^)]*\)\s*$/', '', (string) ($uRow['Username'] ?? ''))));
+                    if ($uBase !== '' && $uBase === $baseReviewer) {
+                        $matched = $uRow;
+                        break;
+                    }
+                }
+                if (! $matched) {
+                    foreach (($snapshot['user'] ?? []) as $uRow) {
+                        if (strcasecmp((string) ($uRow['Role'] ?? ''), $reviewerRole) === 0) {
+                            $matched = $uRow;
+                            break;
+                        }
+                    }
+                }
+                $reviewerUserId = (int) ($matched['User_Id'] ?? ($isDirectorStage ? 2 : 1));
+            }
 
             $updatedReq = LocalBackupStore::upsert($key, 'welfare-request', 'Request_Id', [
                 'Status' => $status,

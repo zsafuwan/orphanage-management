@@ -268,9 +268,55 @@
         </div>
 
         <form onsubmit="handleChildDispenseSubmit(event)">
+            @php
+                $dispenseChildren = collect();
+                try {
+                    $staffOrphanageId = null;
+                    if (auth()->check()) {
+                        $uid = (int) auth()->id();
+                        $snap = \App\Services\LocalBackupStore::read(
+                            \App\Services\WelfareRequestRecords::BACKUP_KEY,
+                            \App\Services\WelfareRequestRecords::defaultSnapshot()
+                        );
+                        foreach ($snap['user'] ?? [] as $uRow) {
+                            if ((int) ($uRow['User_Id'] ?? 0) === $uid && ! empty($uRow['Orphanage_Id'])) {
+                                $staffOrphanageId = (int) $uRow['Orphanage_Id'];
+                                break;
+                            }
+                        }
+                        if (! $staffOrphanageId) {
+                            $mysqlSnap = \App\Services\LocalBackupStore::read(
+                                \App\Services\StaffVolunteerRecords::BACKUP_KEY,
+                                \App\Services\StaffVolunteerRecords::defaultSnapshot()
+                            );
+                            foreach ($mysqlSnap['staff'] ?? [] as $sRow) {
+                                if ((int) ($sRow['User_Id'] ?? 0) === $uid && ! empty($sRow['Orphanage_Id'])) {
+                                    $staffOrphanageId = (int) $sRow['Orphanage_Id'];
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    $childQuery = \Illuminate\Support\Facades\DB::connection('pgsql')
+                        ->table('Child')
+                        ->select('Child_Id', 'Child_Name')
+                        ->orderBy('Child_Name');
+                    if ($staffOrphanageId) {
+                        $childQuery->where('Orphanage_Id', $staffOrphanageId);
+                    }
+                    $dispenseChildren = $childQuery->get();
+                } catch (\Throwable) {
+                }
+            @endphp
             <div class="form-group">
                 <label class="form-label" for="dispense_child_input">Child Name *</label>
-                <input type="text" id="dispense_child_input" class="form-control" placeholder="Enter the child’s full name" maxlength="150" required>
+                <select id="dispense_child_input" class="form-control" required>
+                    <option value="">{{ $dispenseChildren->isEmpty() ? 'No children registered for your orphanage yet' : 'Select a registered child...' }}</option>
+                    @foreach ($dispenseChildren as $cRow)
+                        <option value="{{ $cRow->Child_Name }}">{{ $cRow->Child_Name }}</option>
+                    @endforeach
+                </select>
             </div>
 
             <div class="form-row">
@@ -476,6 +522,9 @@
                         <button class="action-icon-btn" onclick="openCountModalForItem('${item.id}')" title="Update Stock Count" aria-label="Update stock count">
                             <i class="fas fa-edit"></i>
                         </button>
+                        <button class="action-icon-btn" style="color: #dc2626; border-color: #fecaca;" onclick="deleteStaffInventoryItem('${item.id}', ${Number(item.dbId) || 0}, '${escapeHtml(item.name).replace(/'/g, "\\'")}')" title="Delete Stock Item" aria-label="Delete stock item">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
                     </div>
                 </div>
             `;
@@ -510,6 +559,9 @@
                         </button>
                         <button class="action-icon-btn" onclick="openCountModalForItem('${item.id}')" style="padding: 4px 8px; font-size: 11px;">
                             <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="action-icon-btn" onclick="deleteStaffInventoryItem('${item.id}', ${Number(item.dbId) || 0}, '${escapeHtml(item.name).replace(/'/g, "\\'")}')" style="padding: 4px 8px; font-size: 11px; color: #dc2626; border-color: #fecaca;" title="Delete Stock Item" aria-label="Delete stock item">
+                            <i class="fas fa-trash-alt"></i>
                         </button>
                     </td>
                 </tr>
@@ -640,6 +692,44 @@
         openStaffInvModal('modal_staff_request_supplies');
     }
 
+    async function deleteStaffInventoryItem(itemCode, dbId, itemName) {
+        if (!confirm(`Delete "${itemName}" from inventory? This cannot be undone.`)) {
+            return;
+        }
+        try {
+            if (dbId && Number(dbId) > 0) {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const res = await fetch('/inventory-data/item/' + Number(dbId), {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrf
+                    },
+                    credentials: 'same-origin'
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.message || 'Unable to delete stock item.');
+                }
+            }
+
+            if (typeof StaffInvStore !== 'undefined' && StaffInvStore.getItems) {
+                const remaining = StaffInvStore.getItems().filter(i => String(i.id) !== String(itemCode) && Number(i.dbId || 0) !== Number(dbId || -1));
+                if (window.HopeHavenSync) {
+                    window.HopeHavenSync.write('hopehaven_staff_inventory_v2', JSON.stringify(remaining));
+                }
+            }
+
+            if (window.HopeHavenPgsqlInventory && typeof window.HopeHavenPgsqlInventory.refresh === 'function') {
+                await window.HopeHavenPgsqlInventory.refresh();
+            }
+            renderAllStaffInventory();
+            showPortalToast(`"${itemName}" deleted from inventory.`, true);
+        } catch (err) {
+            showPortalToast(err.message || 'Failed to delete stock item.', false);
+        }
+    }
+
     function openCountModalForItem(itemId) {
         const item = StaffInvStore.getItems().find(item => item.id === itemId);
         if (!item) return;
@@ -657,7 +747,7 @@
         try {
             const item = StaffInvStore.addItem({name: $('#stock_item_name').val(), category: $('#stock_item_category').val(),
                 unit: $('#stock_item_unit').val(), onHand: $('#stock_item_qty').val(), minThreshold: $('#stock_item_min').val(),
-                location: $('#stock_item_location').val(), batchNo: $('#stock_item_batch').val(), expiry: $('#stock_item_expiry').val()});
+                batchNo: $('#stock_item_batch').val(), expiry: $('#stock_item_expiry').val()});
             closeStaffInvModal('modal_staff_add_stock');
             e.target.reset();
             renderAllStaffInventory();

@@ -296,6 +296,7 @@
         if (requests.length === 0) {
             window.HopeHavenInventory.saveRequisitions([]);
             if (typeof window.renderAllStaffInventory === 'function') window.renderAllStaffInventory();
+            if (typeof window.renderDirectorInventory === 'function') window.renderDirectorInventory();
             return;
         }
 
@@ -349,6 +350,7 @@
 
         window.HopeHavenInventory.saveRequisitions(mappedReqs);
         if (typeof window.renderAllStaffInventory === 'function') window.renderAllStaffInventory();
+        if (typeof window.renderDirectorInventory === 'function') window.renderDirectorInventory();
     }
 
     function renderTopbarNotifications() {
@@ -764,10 +766,11 @@
             event.stopImmediatePropagation();
             if (form.dataset.saving) return;
 
-            const childParts = (document.getElementById('req_child_select')?.value || 'Maya Cruz|CH-2024-001|Rumah Anak Yatim Kasih').split('|');
-            const childName = childParts[0] || 'Maya Cruz';
-            const childId = childParts[1] || 'CH-2024-001';
-            const dorm = childParts[2] || 'Rumah Anak Yatim Kasih';
+            const rawBeneficiary = (document.getElementById('req_child_select')?.value || '').trim();
+            const childParts = rawBeneficiary.includes('|') ? rawBeneficiary.split('|') : [rawBeneficiary, 'ORPH-HOME', rawBeneficiary];
+            const childName = childParts[0] || 'IOWRMS Orphanage';
+            const childId = childParts[1] || 'ORPH-HOME';
+            const dorm = childParts[2] || childName;
 
             const title = document.getElementById('req_title_input')?.value?.trim() || '';
             const category = document.getElementById('req_cat_input')?.value || 'Medical / Surgical';
@@ -814,6 +817,10 @@
 
                 window.closeStaffWelfareModal?.('modal_staff_create_request');
                 form.reset();
+                const childInput = document.getElementById('req_child_select');
+                if (childInput && rawBeneficiary) {
+                    childInput.value = rawBeneficiary;
+                }
                 const reqId = res.request?.Request_Id || '';
                 notify(`Support request #WR-2026-${String(reqId).padStart(3, '0')} (RM ${totalCost.toFixed(2)}) sent to Director for review.`, true);
                 broadcastSync();

@@ -294,6 +294,28 @@
 
     function getActiveStaffOrphanageId() {
         const homes = getOrphanages();
+        const dsOrphId = Number(document.body?.dataset?.portalOrphanageId || 0);
+        if (dsOrphId > 0) {
+            return dsOrphId;
+        }
+
+        const loggedUserId = Number(document.body?.dataset?.portalUserId || 0);
+        const loggedUserName = String(document.body?.dataset?.portalUserName || '')
+            .replace(/\s*\([^)]+\)\s*$/, '')
+            .trim()
+            .toLowerCase();
+
+        if (loggedUserId > 0 || loggedUserName) {
+            const staffList = db.data.staff || [];
+            const matchedStaff = staffList.find(s =>
+                (loggedUserId > 0 && Number(s.User_Id) === loggedUserId)
+                || (loggedUserName && String(s.Name || '').trim().toLowerCase() === loggedUserName)
+            );
+            if (matchedStaff && Number(matchedStaff.Orphanage_Id) > 0) {
+                return Number(matchedStaff.Orphanage_Id);
+            }
+        }
+
         let savedId = null;
         try {
             savedId = localStorage.getItem(STAFF_ORPH_KEY);
@@ -320,10 +342,17 @@
 
         const staffCtxSelect = document.getElementById('active_staff_context_select');
         if (staffCtxSelect) {
-            staffCtxSelect.innerHTML = homes.map(h =>
+            const loggedUserId = Number(document.body?.dataset?.portalUserId || 0);
+            const isSignedInStaff = getPortalRole() === 'staff' && loggedUserId > 0;
+            const visibleHomes = isSignedInStaff
+                ? homes.filter(h => Number(h.Orphanage_Id) === Number(activeStaffOrphId))
+                : homes;
+            const selectHomes = visibleHomes.length > 0 ? visibleHomes : homes;
+            staffCtxSelect.innerHTML = selectHomes.map(h =>
                 `<option value="${esc(h.Orphanage_Id)}">${esc(getOrphanageLabel(h.Orphanage_Id))}</option>`
             ).join('');
             staffCtxSelect.value = String(activeStaffOrphId);
+            staffCtxSelect.disabled = isSignedInStaff && selectHomes.length === 1;
             const scopeSummary = document.getElementById('staff_scope_summary');
             if (scopeSummary) {
                 const dirNames = directors

@@ -161,11 +161,55 @@
         </div>
 
         <form onsubmit="handleStaffSubmitRequestForm(event)">
+            @php
+                $staffWelfareOrphanage = '';
+                if (auth()->check()) {
+                    $uid = (int) auth()->id();
+                    $snap = \App\Services\LocalBackupStore::read(
+                        \App\Services\WelfareRequestRecords::BACKUP_KEY,
+                        \App\Services\WelfareRequestRecords::defaultSnapshot()
+                    );
+                    $orphId = null;
+                    foreach ($snap['user'] ?? [] as $uRow) {
+                        if ((int) ($uRow['User_Id'] ?? 0) === $uid) {
+                            if (! empty($uRow['Orphanage_Id'])) {
+                                $orphId = (int) $uRow['Orphanage_Id'];
+                            }
+                            if (! empty($uRow['Orphanage_Name'])) {
+                                $staffWelfareOrphanage = trim((string) preg_replace('/\s*\([^)]*\)\s*$/', '', (string) $uRow['Orphanage_Name']));
+                            }
+                            break;
+                        }
+                    }
+                    if (! $orphId) {
+                        $mysqlSnap = \App\Services\LocalBackupStore::read(
+                            \App\Services\StaffVolunteerRecords::BACKUP_KEY,
+                            \App\Services\StaffVolunteerRecords::defaultSnapshot()
+                        );
+                        foreach ($mysqlSnap['staff'] ?? [] as $sRow) {
+                            if ((int) ($sRow['User_Id'] ?? 0) === $uid && ! empty($sRow['Orphanage_Id'])) {
+                                $orphId = (int) $sRow['Orphanage_Id'];
+                                break;
+                            }
+                        }
+                    }
+                    if ($orphId) {
+                        foreach ($snap['orphanage'] ?? [] as $hRow) {
+                            if ((int) ($hRow['Orphanage_Id'] ?? 0) === $orphId && ! empty($hRow['Name'])) {
+                                $staffWelfareOrphanage = trim((string) $hRow['Name']);
+                                break;
+                            }
+                        }
+                    }
+                    if ($staffWelfareOrphanage === '' && ! empty($snap['orphanage'][0]['Name'])) {
+                        $staffWelfareOrphanage = trim((string) $snap['orphanage'][0]['Name']);
+                    }
+                }
+            @endphp
             <div class="form-group">
-                <label class="form-label" for="req_child_select">Beneficiary Child &amp; Orphanage *</label>
-                <select id="req_child_select" class="form-control" required>
-                    <option value="">Loading enrolled children…</option>
-                </select>
+                <label class="form-label" for="req_child_select">Orphanage *</label>
+                <input type="text" id="req_child_select" class="form-control" value="{{ $staffWelfareOrphanage }}" placeholder="Assigned staff orphanage" readonly style="background: #f1f5f9; color: #0f172a; font-weight: 600; cursor: not-allowed;" required>
+                <small style="display: block; margin-top: 4px; font-size: 11px; color: #64748b;"><i class="fas fa-lock"></i> Automatically follows your assigned orphanage</small>
             </div>
 
             <div class="form-group">
@@ -354,6 +398,19 @@
                     statusBadge = `<span class="req-status-pill status-rejected-admin"><i class="fas fa-times-circle" aria-hidden="true"></i> Rejected by Admin</span>`;
                 }
 
+                const lineItems = Array.isArray(r.lineItems) ? r.lineItems : [];
+                const previewItemsHtml = lineItems.length > 0
+                    ? `<ul class="support-compact-items" style="list-style: none; padding: 8px 10px; margin: 10px 0; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 12px; color: #334155; display: flex; flex-direction: column; gap: 4px;">
+                        ${lineItems.slice(0, 3).map(li => `
+                            <li style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><i class="fas fa-box-open" style="color: #64748b; margin-right: 6px; font-size: 11px;" aria-hidden="true"></i>${escapeHtml(li.item || li.rawItem || 'Requested Item')}</span>
+                                <strong style="color: #0f172a; white-space: nowrap;">RM ${Number(li.cost || 0).toFixed(2)}</strong>
+                            </li>
+                        `).join('')}
+                        ${lineItems.length > 3 ? `<li style="font-size: 11px; color: #64748b;">+${lineItems.length - 3} more item(s)</li>` : ''}
+                    </ul>`
+                    : '';
+
                 html += `
                     <article class="support-compact-card" data-support-card-id="${escapeHtml(r.id)}" role="button" tabindex="0" aria-label="${escapeHtml(r.title)} - View full request details">
                         <div class="support-compact-top">
@@ -367,6 +424,7 @@
                                 <i class="fas ${r.urgency === 'Emergency' ? 'fa-bolt' : 'fa-clock'}" aria-hidden="true"></i> ${escapeHtml(r.urgency)}
                             </span>
                         </div>
+                        ${previewItemsHtml}
                         <div class="support-compact-footer">
                             <strong class="support-compact-amount">RM ${Number(r.cost || 0).toFixed(2)}</strong>
                             <span class="support-compact-hint">View details <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
@@ -406,32 +464,28 @@
     }
 
     function populateChildSelect() {
-        let opts = '';
-        const children = window.HopeHavenChildStore ? window.HopeHavenChildStore.getAll() : [];
-        if (Array.isArray(children) && children.length > 0) {
-            children.forEach(c => {
-                const code = String(c.id || '').startsWith('CH-') ? c.id : ('CH-' + String(c.id).padStart(3, '0'));
-                const dorm = c.dorm || 'Rumah Anak Yatim Kasih';
-                opts += `<option value="${escapeHtml(c.name)}|${escapeHtml(code)}|${escapeHtml(dorm)}">${escapeHtml(c.name)} (${escapeHtml(code)} · ${escapeHtml(dorm)})</option>`;
-            });
-        } else {
-            opts = `<option value="">No enrolled children found</option>`;
+        const el = $('#req_child_select');
+        if (!el.length) return;
+        const currentVal = String(el.val() || '').trim();
+        if (!currentVal) {
+            const assigned = (document.body?.dataset?.portalOrphanageName || '').trim();
+            if (assigned) {
+                el.val(assigned);
+            }
         }
-        $('#req_child_select').html(opts);
     }
 
     function handleStaffSubmitRequestForm(e) {
         e.preventDefault();
 
-        const rawChild = $('#req_child_select').val();
-        if (!rawChild) {
-            showPortalToast('Enroll or select a child beneficiary before submitting a support request.', false);
+        const orphanageName = String($('#req_child_select').val() || '').trim();
+        if (!orphanageName) {
+            showPortalToast('Assigned orphanage could not be determined for this staff account.', false);
             return;
         }
-        const childParts = String(rawChild).split('|');
-        const childName = childParts[0];
-        const childId = childParts[1] || 'CH-General';
-        const dorm = childParts[2] || 'Orphanage Home';
+        const childName = orphanageName;
+        const childId = 'ORPH-HOME';
+        const dorm = orphanageName;
 
         const title = $('#req_title_input').val().trim();
         const category = $('#req_cat_input').val();
@@ -469,6 +523,7 @@
 
         closeStaffWelfareModal('modal_staff_create_request');
         e.target.reset();
+        $('#req_child_select').val(orphanageName);
         renderStaffRequests();
 
         showPortalToast(

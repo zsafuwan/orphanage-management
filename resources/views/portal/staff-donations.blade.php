@@ -110,65 +110,6 @@
     </div>
 </div>
 
-<!-- ==========================================================================
-     MONEY OWNED BREAKDOWN (WHERE THE MONEY RESIDES)
-     ========================================================================== -->
-<div style="margin-bottom: 24px;">
-    <h3 style="font-size: 15px; font-weight: 800; color: var(--dark); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-        <i class="fas fa-wallet" style="color: #10b981;"></i> Current Balances Owned by Dedicated Care Fund
-    </h3>
-
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
-        <div class="fund-allocation-card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <strong style="font-size: 13.5px; color: #0f172a;">Child Medical & Dental Care</strong>
-                <span class="badge badge-success">RM 0.00</span>
-            </div>
-            <div style="font-size: 11.5px; color: #64748b;">Emergency surgery, prescription drugs, asthma kits</div>
-            <div class="fund-progress-bar">
-                <div class="fund-progress-fill" style="width: 0%; background: #10b981;"></div>
-            </div>
-            <div style="font-size: 11px; color: #10b981; margin-top: 6px; font-weight: 700;">0% of total owned funds</div>
-        </div>
-
-        <div class="fund-allocation-card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <strong style="font-size: 13.5px; color: #0f172a;">Higher Education & Tuition</strong>
-                <span class="badge badge-info">RM 0.00</span>
-            </div>
-            <div style="font-size: 11.5px; color: #64748b;">School books, exam fees, STEM computer labs</div>
-            <div class="fund-progress-bar">
-                <div class="fund-progress-fill" style="width: 0%; background: #3b82f6;"></div>
-            </div>
-            <div style="font-size: 11px; color: #3b82f6; margin-top: 6px; font-weight: 700;">0% of total owned funds</div>
-        </div>
-
-        <div class="fund-allocation-card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <strong style="font-size: 13.5px; color: #0f172a;">Nutritional Food & Milk Nursery</strong>
-                <span class="badge badge-warning">RM 0.00</span>
-            </div>
-            <div style="font-size: 11.5px; color: #64748b;">Fresh vegetables, milk formula, dietary pantry</div>
-            <div class="fund-progress-bar">
-                <div class="fund-progress-fill" style="width: 0%; background: #f59e0b;"></div>
-            </div>
-            <div style="font-size: 11px; color: #f59e0b; margin-top: 6px; font-weight: 700;">0% of total owned funds</div>
-        </div>
-
-        <div class="fund-allocation-card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <strong style="font-size: 13.5px; color: #0f172a;">Dorm Clothing & Bedding</strong>
-                <span class="badge badge-secondary">RM 0.00</span>
-            </div>
-            <div style="font-size: 11.5px; color: #64748b;">Winter thermal quilts, shoes, school uniforms</div>
-            <div class="fund-progress-bar">
-                <div class="fund-progress-fill" style="width: 0%; background: #8b5cf6;"></div>
-            </div>
-            <div style="font-size: 11px; color: #8b5cf6; margin-top: 6px; font-weight: 700;">0% of total owned funds</div>
-        </div>
-    </div>
-</div>
-
 <!-- Tabs Navigation -->
 <div class="tabs-container" style="margin-bottom: 20px;">
     <button class="tab-btn active" data-tab="tab_donations_list">
@@ -217,7 +158,7 @@
             <div>
                 <h3 style="font-size: 16px; font-weight: 800; color: var(--dark); margin: 0;">Confirmed Donations</h3>
                 <p style="font-size: 12.5px; color: #64748b; margin: 2px 0 0 0;">
-                    Complete record of charitable contributions received at HopeHaven Orphanage.
+                    Complete record of charitable contributions received at IOWRMS.
                 </p>
             </div>
             <button class="btn-primary btn-sm" onclick="openStaffDonationModal('modal_staff_record_donation')">

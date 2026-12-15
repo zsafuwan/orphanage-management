@@ -6,6 +6,9 @@ $ErrorActionPreference = "Stop"
 
 try {
     $raw = [System.IO.File]::ReadAllText($PayloadFile, [System.Text.Encoding]::UTF8)
+    if ($PayloadFile -and (Test-Path -LiteralPath $PayloadFile)) {
+        Remove-Item -LiteralPath $PayloadFile -Force -ErrorAction SilentlyContinue
+    }
     $payload = ConvertFrom-Json $raw
 
     $connStrWithTimeout = if ($payload.connStr -match "Connection Timeout=") { $payload.connStr } else { $payload.connStr + "Connection Timeout=10;" }

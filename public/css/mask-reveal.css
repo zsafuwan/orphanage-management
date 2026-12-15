@@ -1,0 +1,46 @@
+html.hh-mask-ready .hh-mask-item {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+    transition:
+        clip-path 0.72s cubic-bezier(0.22, 1, 0.36, 1) var(--hh-mask-delay, 0ms),
+        opacity 0.55s ease var(--hh-mask-delay, 0ms),
+        transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) var(--hh-mask-delay, 0ms);
+    will-change: clip-path, opacity, transform;
+}
+
+html.hh-mask-ready .hh-mask-item[data-mask-reveal="left"] {
+    clip-path: inset(0 100% 0 0);
+    transform: translate3d(-18px, 0, 0);
+}
+
+html.hh-mask-ready .hh-mask-item[data-mask-reveal="media"] {
+    clip-path: inset(12% 0 12% 0 round 14px);
+    transform: scale(1.04);
+}
+
+html.hh-mask-ready .hh-mask-item.is-revealed {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+}
+
+html.hh-mask-ready .hh-mask-item[data-mask-reveal="media"].is-revealed {
+    clip-path: inset(0 0 0 0 round 14px);
+    transform: scale(1);
+}
+
+html.hh-mask-ready .hh-mask-item.hh-mask-done {
+    clip-path: none !important;
+    transform: none !important;
+    will-change: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.hh-mask-ready .hh-mask-item {
+        clip-path: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+}

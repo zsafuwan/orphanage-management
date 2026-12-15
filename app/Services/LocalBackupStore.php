@@ -4,6 +4,13 @@ namespace App\Services;
 
 class LocalBackupStore
 {
+    public const SYNCABLE_KEYS = [
+        'sqlsrv_query_db',
+        'pgsql_workshop2_izzah',
+        'mysql_orphanage_system',
+        'mariadb_iowrms_db',
+    ];
+
     public static function path(string $databaseKey): string
     {
         $dir = database_path('backups/latest');
@@ -50,7 +57,7 @@ class LocalBackupStore
         );
     }
 
-    public static function upsert(string $databaseKey, string $resource, ?string $pkColumn, array $payload, ?int $recordId = null, array $defaults = []): array
+    public static function upsert(string $databaseKey, string $resource, ?string $pkColumn, array $payload, ?int $recordId = null, array $defaults = [], bool $enqueue = true): array
     {
         $snapshot = self::read($databaseKey, $defaults);
         $rows = array_values(array_map(fn ($r) => (array) $r, $snapshot[$resource] ?? []));
@@ -63,6 +70,9 @@ class LocalBackupStore
                         $rows[$idx] = array_merge($existing, $payload, [$pkColumn => $targetId]);
                         $snapshot[$resource] = $rows;
                         self::write($databaseKey, $snapshot);
+                        if ($enqueue) {
+                            self::enqueueOfflineWrite($databaseKey, $resource, $pkColumn, $rows[$idx]);
+                        }
 
                         return $rows[$idx];
                     }
@@ -78,6 +88,9 @@ class LocalBackupStore
             array_unshift($rows, $newRow);
             $snapshot[$resource] = $rows;
             self::write($databaseKey, $snapshot);
+            if ($enqueue) {
+                self::enqueueOfflineWrite($databaseKey, $resource, $pkColumn, $newRow);
+            }
 
             return $newRow;
         }
@@ -85,8 +98,88 @@ class LocalBackupStore
         array_unshift($rows, $payload);
         $snapshot[$resource] = $rows;
         self::write($databaseKey, $snapshot);
+        if ($enqueue) {
+            self::enqueueOfflineWrite($databaseKey, $resource, null, $payload);
+        }
 
         return $payload;
+    }
+
+    public static function queuePath(): string
+    {
+        $dir = database_path('backups');
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+
+        return $dir.DIRECTORY_SEPARATOR.'sync_queue.json';
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public static function readQueue(): array
+    {
+        $path = self::queuePath();
+        if (! is_file($path)) {
+            return [];
+        }
+
+        $raw = @file_get_contents($path);
+        $decoded = $raw ? json_decode($raw, true) : null;
+
+        return is_array($decoded) ? array_values(array_filter($decoded, 'is_array')) : [];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $entries
+     */
+    public static function writeQueue(array $entries): void
+    {
+        @file_put_contents(
+            self::queuePath(),
+            json_encode(array_values($entries), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
+        );
+    }
+
+    public static function enqueueOfflineWrite(string $databaseKey, string $resource, ?string $pkColumn, array $row): void
+    {
+        if (! in_array($databaseKey, self::SYNCABLE_KEYS, true)) {
+            return;
+        }
+
+        $entries = self::readQueue();
+        $pkValue = ($pkColumn && isset($row[$pkColumn]) && $row[$pkColumn] !== '') ? (string) $row[$pkColumn] : null;
+        $now = now()->toIso8601String();
+
+        if ($pkValue !== null) {
+            foreach ($entries as $idx => $existing) {
+                if (
+                    ($existing['database_key'] ?? null) === $databaseKey
+                    && ($existing['resource'] ?? null) === $resource
+                    && (string) ($existing['pk_value'] ?? '') === $pkValue
+                ) {
+                    $entries[$idx]['row'] = array_merge((array) ($existing['row'] ?? []), $row);
+                    $entries[$idx]['updated_at'] = $now;
+                    self::writeQueue($entries);
+
+                    return;
+                }
+            }
+        }
+
+        $entries[] = [
+            'id' => uniqid('sync_', true),
+            'database_key' => $databaseKey,
+            'resource' => $resource,
+            'pk_column' => $pkColumn,
+            'pk_value' => $pkValue,
+            'row' => $row,
+            'queued_at' => $now,
+            'updated_at' => $now,
+        ];
+
+        self::writeQueue($entries);
     }
 
     public static function findOrCreateBy(string $databaseKey, string $resource, string $pkColumn, string $matchColumn, string $matchValue, array $insertPayload, array $defaults = []): array

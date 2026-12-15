@@ -409,29 +409,23 @@ class DatabaseRecoveryService
             if (! is_array($rows) || empty($rows)) {
                 continue;
             }
-            $this->welfare->statement("SET IDENTITY_INSERT {$table} ON");
-            try {
-                foreach ($rows as $row) {
-                    $arr = (array) $row;
-                    if (empty($arr)) {
-                        continue;
-                    }
-                    $cols = implode(', ', array_map(fn ($c) => "[{$c}]", array_keys($arr)));
-                    $paramNames = [];
-                    $params = [];
-                    foreach ($arr as $col => $val) {
-                        $pName = preg_replace('/[^a-zA-Z0-9_]/', '_', (string) $col);
-                        $paramNames[] = '@'.$pName;
-                        $params[$pName] = $val;
-                    }
-                    $this->welfare->statement(
-                        "INSERT INTO {$table} ({$cols}) VALUES (".implode(', ', $paramNames).')',
-                        $params
-                    );
-                    $rowsRestored++;
+            foreach ($rows as $row) {
+                $arr = (array) $row;
+                if (empty($arr)) {
+                    continue;
                 }
-            } finally {
-                $this->welfare->statement("SET IDENTITY_INSERT {$table} OFF");
+                $cols = implode(', ', array_map(fn ($c) => "[{$c}]", array_keys($arr)));
+                $paramNames = [];
+                $params = [];
+                foreach ($arr as $col => $val) {
+                    $pName = preg_replace('/[^a-zA-Z0-9_]/', '_', (string) $col);
+                    $paramNames[] = '@'.$pName;
+                    $params[$pName] = $val;
+                }
+                $insertSql = "INSERT INTO {$table} ({$cols}) VALUES (".implode(', ', $paramNames).')';
+                $batchSql = "SET IDENTITY_INSERT {$table} ON; {$insertSql}; SET IDENTITY_INSERT {$table} OFF;";
+                $this->welfare->statement($batchSql, $params);
+                $rowsRestored++;
             }
         }
 

@@ -9,8 +9,8 @@
     @env('local')
         <meta name="development-revision" content="{{ route('development.revision') }}">
     @endenv
-    <title>HopeHaven | Orphanage & Child Care</title>
-    <meta name="description" content="HopeHaven provides housing, schooling, and medical care for children in our homes.">
+    <title>IOWRMS</title>
+    <meta name="description" content="IOWRMS provides housing, schooling, and medical care for children in our homes.">
     
     <link rel="stylesheet" href="{{ asset('css/design-utilities.css') }}?v={{ substr(hash_file('sha256', public_path('css/design-utilities.css')), 0, 12) }}">
     <!-- Animate.css for signature template 2 entrance animations -->
@@ -28,21 +28,43 @@
     <link rel="stylesheet" href="{{ asset('css/care-home.css') }}?v={{ substr(hash_file('sha256', public_path('css/care-home.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/hopehaven-studio.css') }}?v={{ substr(hash_file('sha256', public_path('css/hopehaven-studio.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/floating-cards.css') }}?v={{ substr(hash_file('sha256', public_path('css/floating-cards.css')), 0, 12) }}">
+    <link rel="stylesheet" href="{{ asset('css/home-particles.css') }}?v={{ file_exists(public_path('css/home-particles.css')) ? substr(hash_file('sha256', public_path('css/home-particles.css')), 0, 12) : '1' }}">
+    <link rel="stylesheet" href="{{ asset('css/home-page-transition.css') }}?v={{ file_exists(public_path('css/home-page-transition.css')) ? substr(hash_file('sha256', public_path('css/home-page-transition.css')), 0, 12) : '1' }}">
+    <link rel="stylesheet" href="{{ asset('css/home-smooth-scroll.css') }}?v={{ file_exists(public_path('css/home-smooth-scroll.css')) ? substr(hash_file('sha256', public_path('css/home-smooth-scroll.css')), 0, 12) : '1' }}">
+    <link rel="stylesheet" href="{{ asset('css/home-gallery-curve.css') }}?v={{ file_exists(public_path('css/home-gallery-curve.css')) ? substr(hash_file('sha256', public_path('css/home-gallery-curve.css')), 0, 12) : '1' }}">
     @include('partials.global-loader-head')
 </head>
 <body class="care-home" data-page="/">
+    <div id="hh-page-transition" class="is-entering" aria-hidden="true">
+        <div class="hh-pt-inner">
+            <div class="hh-pt-brand">IOWRMS<span>.</span></div>
+            <div class="hh-pt-scroll-hint">Scroll to enter</div>
+        </div>
+    </div>
+    <div id="hh-scroll-progress" aria-hidden="true">
+        <div id="hh-scroll-progress-bar"></div>
+    </div>
     @include('partials.global-loader')
     <!-- Preloader Spinner matching template 2 -->
     <div id="loading">
         <div id="spinner"></div>
-        <div id="loading-text">HOPEHAVEN ORPHANAGE</div>
+        <div id="loading-text">IOWRMS</div>
     </div>
 
-    <!-- Image Magnify Modal Lightbox matching template 2 -->
-    <div id="magnify">
-        <h1 onclick="closemagnify()"><i class="fas fa-times"></i></h1>
-        <div id="img_here"></div>
-        <div id="magnify_caption">HopeHaven Orphanage Moments</div>
+    <!-- Image Magnify Card Lightbox -->
+    <div id="magnify" onclick="if (event.target === this) closemagnify();">
+        <div class="magnify-card" id="magnify_card" role="dialog" aria-modal="true" aria-labelledby="magnify_caption">
+            <button type="button" class="magnify-close" onclick="closemagnify()" aria-label="Close preview">
+                <i class="fas fa-times" aria-hidden="true"></i>
+            </button>
+            <div class="magnify-media">
+                <img id="img_here" class="magnify-img" src="" alt="">
+            </div>
+            <div class="magnify-footer">
+                <span id="magnify_badge" class="magnify-badge">IOWRMS Activity</span>
+                <div id="magnify_caption">IOWRMS</div>
+            </div>
+        </div>
     </div>
 
     <!-- Fixed Header matching template 2 with sticky scroll effect -->
@@ -50,9 +72,8 @@
         <table id="header_table">
             <tr>
                 <td id="logo">
-                    <a href="{{ route('volunteer.register') }}" aria-label="HopeHaven, register as a volunteer" style="color: inherit; text-decoration: none;">
-                        <span class="logo-name">HopeHaven</span><span class="logo-dot" aria-hidden="true">.</span>
-                        <span class="logo-sub">Orphanage & Child Care</span>
+                    <a href="{{ route('home') }}" aria-label="IOWRMS home" style="color: inherit; text-decoration: none;">
+                        <span class="logo-name">IOWRMS</span><span class="logo-dot" aria-hidden="true">.</span>
                     </a>
                 </td>
                 <td id="mobile_toggle_cell">
@@ -87,14 +108,36 @@
                             <i class="fas fa-shield-alt" aria-hidden="true"></i> Staff &amp; Admin Portal
                         </a>
                     @endif
-
-                    <a href="{{ route('donate') }}" class="nav-cta-btn">
-                        <i class="fas fa-heart"></i> Donate Now
-                    </a>
                 </td>
             </tr>
         </table>
     </header>
+
+    <!-- Particle Self Showcase ("IOWRMS") -->
+    <section id="iowrms-particle-stage" aria-label="IOWRMS Interactive Hero">
+        <div class="iowrms-stage-ambient" aria-hidden="true">
+            <span class="iowrms-orb iowrms-orb-emerald"></span>
+            <span class="iowrms-orb iowrms-orb-gold"></span>
+            <span class="iowrms-stage-grid"></span>
+        </div>
+        <canvas id="hh-home-particles" aria-hidden="true"></canvas>
+        <div class="iowrms-stage-top">
+            <span class="iowrms-pill">
+                <span class="iowrms-pill-dot" aria-hidden="true"></span>
+                <span>IOWRMS &middot; Care Network</span>
+            </span>
+            <span class="iowrms-subtitle">Integrated Orphanage Welfare &amp; Resource Management</span>
+        </div>
+        <span class="iowrms-sr-fallback">WELCOME TO IOWRMS</span>
+        <div class="iowrms-stage-bottom">
+            <span class="iowrms-hint">Move cursor to interact &middot; Click to ripple</span>
+            <a href="#top_part" class="iowrms-scroll-cue" aria-label="Scroll to overview">
+                <span class="iowrms-scroll-label">Explore</span>
+                <span class="iowrms-scroll-line" aria-hidden="true"></span>
+            </a>
+            <span class="iowrms-motto">Care &middot; Transparency &middot; Dignity</span>
+        </div>
+    </section>
 
     <!-- Top Hero Section matching template 2 -->
     <div id="top_part">
@@ -273,31 +316,31 @@
     <div id="work">
         <div class="section-title-wrap">
             <h1 class="section-header">gallery</h1>
-            <p class="section-subtitle">Select a photo to enlarge it and see classrooms, workshops, and daily routines at HopeHaven.</p>
+            <p class="section-subtitle">Select a photo to enlarge it and see classrooms, workshops, and daily routines at IOWRMS.</p>
         </div>
         <div id="photos">
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Children learning with a teacher in a classroom')" src="{{ asset('images/gallery/classroom-learning.jpg') }}" alt="Children learning with a teacher in a classroom" loading="lazy">
+                <img onclick="magnify(this.src, 'Children learning with a teacher in a classroom', this)" src="{{ asset('images/gallery/classroom-learning.jpg') }}" alt="Children learning with a teacher in a classroom" loading="lazy">
                 <span class="gallery-badge">Classroom Learning</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Children and volunteers showing handmade masks during a craft session')" src="{{ asset('images/gallery/arts-crafts.jpg') }}" alt="Children and volunteers showing handmade masks during a craft session" loading="lazy">
+                <img onclick="magnify(this.src, 'Children and volunteers showing handmade masks during a craft session', this)" src="{{ asset('images/gallery/arts-crafts.jpg') }}" alt="Children and volunteers showing handmade masks during a craft session" loading="lazy">
                 <span class="gallery-badge">Arts & Crafts</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Children warming up together on an indoor futsal court')" src="{{ asset('images/gallery/sports-futsal.jpg') }}" alt="Children warming up together on an indoor futsal court" loading="lazy">
+                <img onclick="magnify(this.src, 'Children warming up together on an indoor futsal court', this)" src="{{ asset('images/gallery/sports-futsal.jpg') }}" alt="Children warming up together on an indoor futsal court" loading="lazy">
                 <span class="gallery-badge">Sports & Futsal</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Children sharing snacks and drinks at the dining hall table')" src="{{ asset('images/gallery/shared-meals.jpg') }}" alt="Children sharing snacks and drinks at the dining hall table" loading="lazy">
+                <img onclick="magnify(this.src, 'Children sharing snacks and drinks at the dining hall table', this)" src="{{ asset('images/gallery/shared-meals.jpg') }}" alt="Children sharing snacks and drinks at the dining hall table" loading="lazy">
                 <span class="gallery-badge">Shared Meals</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Children harvesting fresh vegetables outdoors during a farm trip')" src="{{ asset('images/gallery/farm-outing.jpg') }}" alt="Children harvesting fresh vegetables outdoors during a farm trip" loading="lazy">
+                <img onclick="magnify(this.src, 'Children harvesting fresh vegetables outdoors during a farm trip', this)" src="{{ asset('images/gallery/farm-outing.jpg') }}" alt="Children harvesting fresh vegetables outdoors during a farm trip" loading="lazy">
                 <span class="gallery-badge">Farm Outing</span>
             </div>
             <div class="gallery-item">
-                <img onclick="magnify(this.src, 'Children relaxing together outdoors on the home lawn')" src="{{ asset('images/gallery/campus-life.jpg') }}" alt="Children relaxing together outdoors on the home lawn" loading="lazy">
+                <img onclick="magnify(this.src, 'Children relaxing together outdoors on the home lawn', this)" src="{{ asset('images/gallery/campus-life.jpg') }}" alt="Children relaxing together outdoors on the home lawn" loading="lazy">
                 <span class="gallery-badge">Campus Life</span>
             </div>
         </div>
@@ -312,7 +355,7 @@
         <div class="bio-content-grid">
             <div class="bio-text">
                 <p>
-                    We opened HopeHaven ten years ago so orphaned and displaced children can grow up in a stable home with hot meals and full-time schooling.
+                    We opened IOWRMS ten years ago so orphaned and displaced children can grow up in a stable home with hot meals and full-time schooling.
                 </p>
                 <p>
                     Our campus groups children into small family-style cottages led by trained house parents. Caregivers handle meals and school runs, while counselors and mentors help older teens prepare for university or trade work.
@@ -373,7 +416,7 @@
                     <td>
                         <i class="fas fa-map-marker-alt"></i>
                         <div id="address">
-                            HopeHaven Orphanage Campus,<br>
+                            IOWRMS,<br>
                             742 Blossom Lane, Haven Valley,<br>
                             California, USA
                         </div>
@@ -458,7 +501,7 @@
     <!-- Footer matching template 2 -->
     <div id="footer">
         <div>
-            HopeHaven Orphanage &copy; {{ date('Y') }} • Child care and education
+            IOWRMS &copy; {{ date('Y') }} • Child care and education
         </div>
         <div class="footer-links">
             <a href="#top_part">Home</a>
@@ -536,5 +579,10 @@
         <script src="{{ asset('js/development-refresh.js') }}?v={{ substr(hash_file('sha256', public_path('js/development-refresh.js')), 0, 12) }}"></script>
     @endenv
     <script src="{{ asset('js/hopehaven-studio.js') }}?v={{ substr(hash_file('sha256', public_path('js/hopehaven-studio.js')), 0, 12) }}" defer></script>
+    <script src="{{ asset('js/home-particles.js') }}?v={{ file_exists(public_path('js/home-particles.js')) ? substr(hash_file('sha256', public_path('js/home-particles.js')), 0, 12) : '1' }}" defer></script>
+    <script src="{{ asset('js/home-gallery-curve.js') }}?v={{ file_exists(public_path('js/home-gallery-curve.js')) ? substr(hash_file('sha256', public_path('js/home-gallery-curve.js')), 0, 12) : '1' }}" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
+    <script src="{{ asset('js/home-smooth-scroll.js') }}?v={{ file_exists(public_path('js/home-smooth-scroll.js')) ? substr(hash_file('sha256', public_path('js/home-smooth-scroll.js')), 0, 12) : '1' }}" defer></script>
+    <script src="{{ asset('js/home-page-transition.js') }}?v={{ file_exists(public_path('js/home-page-transition.js')) ? substr(hash_file('sha256', public_path('js/home-page-transition.js')), 0, 12) : '1' }}" defer></script>
 </body>
 </html>

@@ -44,15 +44,9 @@
                 </div>
             </div>
 
-            <div class="form-row">
-                <div class="form-group">
-                    <label class="form-label">Allocated Item / Purpose{{ $isDirectorDonationModal ? '' : ' *' }}</label>
-                    <input type="text" id="staff_don_item_name" class="form-control" value="{{ $isDirectorDonationModal ? '' : 'Child Medical & Dental Care' }}" placeholder="{{ $isDirectorDonationModal ? 'e.g. Rice Sacks, Medical Fund (optional)' : 'e.g. Rice Sacks, Medical Fund' }}"{{ $isDirectorDonationModal ? '' : ' required' }}>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Item / Unit Quantity{{ $isDirectorDonationModal ? '' : ' *' }}</label>
-                    <input type="number" id="staff_don_item_qty" class="form-control" value="{{ $isDirectorDonationModal ? '' : '1' }}" placeholder="{{ $isDirectorDonationModal ? 'Optional (default 1)' : '' }}" min="1" step="1"{{ $isDirectorDonationModal ? '' : ' required' }}>
-                </div>
+            <div class="form-group">
+                <label class="form-label">Item / Unit Quantity{{ $isDirectorDonationModal ? '' : ' *' }}</label>
+                <input type="number" id="staff_don_item_qty" class="form-control" value="{{ $isDirectorDonationModal ? '' : '1' }}" placeholder="{{ $isDirectorDonationModal ? 'Optional (default 1)' : '' }}" min="1" step="1"{{ $isDirectorDonationModal ? '' : ' required' }}>
             </div>
 
             <div class="form-group">
@@ -107,13 +101,13 @@
                             }
                             if ($receiptHeaderName === '') {
                                 $rProfile = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'director');
-                                if (! empty($rProfile['affiliation']) && ! in_array($rProfile['affiliation'], ['HopeHaven Orphanage', 'Unassigned Orphanage'], true)) {
+                                if (! empty($rProfile['affiliation']) && ! in_array($rProfile['affiliation'], ['IOWRMS', 'Unassigned Orphanage'], true)) {
                                     $receiptHeaderName = $rProfile['affiliation'];
                                 }
                             }
                         }
                         if ($receiptHeaderName === '') {
-                            $receiptHeaderName = $portalOrgName ?? 'HopeHaven Orphanage';
+                            $receiptHeaderName = $portalOrgName ?? 'IOWRMS';
                         }
                     @endphp
                     <h4 id="receipt_modal_org_name" style="font-size: 16px; font-weight: 800; color: #065f46; margin: 0 0 2px 0;">{{ $receiptHeaderName }}</h4>
@@ -134,7 +128,7 @@
             </div>
 
             <div style="margin-top: 18px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b; font-style: italic;">
-                "HopeHaven certifies that this contribution has been officially banked into the dedicated orphanage escrow account. Thank you for empowering our residential children."
+                "IOWRMS certifies that this contribution has been officially banked into the dedicated orphanage escrow account. Thank you for empowering our residential children."
             </div>
         </div>
 

@@ -74,7 +74,7 @@
     <!-- 2. Combined Giving YTD -->
     <div class="metric-card" style="border-left: 4px solid #10b981;">
         <div class="metric-header">
-            <span class="metric-label" style="font-weight: 800; color: #065f46;">HopeHaven Net Cash Flow</span>
+            <span class="metric-label" style="font-weight: 800; color: #065f46;">IOWRMS Net Cash Flow</span>
             <div class="metric-icon" style="background: rgba(16, 185, 129, 0.12); color: #10b981;">
                 <i class="fas fa-chart-line"></i>
             </div>
@@ -116,7 +116,7 @@
         <i class="fas fa-chart-bar"></i> Top Cash Flow (Different Orphanages)
     </button>
     <button class="tab-btn" data-tab="tab_contributions">
-        <i class="fas fa-receipt"></i> HopeHaven Ledger (0)
+        <i class="fas fa-receipt"></i> IOWRMS Ledger (0)
     </button>
     <button class="tab-btn" data-tab="tab_donors">
         <i class="fas fa-users"></i> Donor Registry (0)
@@ -280,7 +280,7 @@
                 Fund Guidelines
             </h4>
             <p style="font-size: 12px; color: #64748b; margin-bottom: 16px;">
-                Orphanage financial policies for HopeHaven Administration.
+                Orphanage financial policies for IOWRMS Administration.
             </p>
 
             <div style="display: flex; flex-direction: column; gap: 12px; font-size: 12.5px;">
@@ -314,7 +314,7 @@
 </div>
 
 <!-- ==========================================================================
-     TAB 2: CONTRIBUTION LEDGER (HOPEHAVEN)
+     TAB 2: CONTRIBUTION LEDGER (IOWRMS)
      ========================================================================== -->
 <div id="tab_contributions" class="tab-pane" style="display: none;">
     <!-- Search & Filter Bar -->
@@ -380,7 +380,7 @@
 <div id="tab_summaries" class="tab-pane" style="display: none;">
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
         <div class="portal-card" style="padding: 26px;">
-            <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 4px;">HopeHaven Allocation by Orphanage Need</h3>
+            <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 4px;">IOWRMS Allocation by Orphanage Need</h3>
             <p style="font-size: 12px; color: #64748b; margin-bottom: 20px;">How donations are used.</p>
 
             <div style="display: flex; flex-direction: column; gap: 16px; font-size: 12px;">
@@ -551,7 +551,7 @@
         <div style="border: 2px dashed #cbd5e1; border-radius: 8px; padding: 24px; background: #fafbfc;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px;">
                 <div>
-                    <h4 style="font-size: 16px; font-weight: 800; color: var(--primary);">HopeHaven Orphanage</h4>
+                    <h4 style="font-size: 16px; font-weight: 800; color: var(--primary);">IOWRMS</h4>
                     <span style="font-size: 11px; color: #64748b;">501(c)(3) Tax-Exempt Non-Profit orphanage</span>
                 </div>
                 <div style="text-align: right; font-size: 12px;">
@@ -568,7 +568,7 @@
             </div>
 
             <div style="margin-top: 18px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b; font-style: italic;">
-                "HopeHaven Orphanage certifies that no goods or services were provided in exchange for this contribution other than intangible religious and charitable benefits."
+                "IOWRMS certifies that no goods or services were provided in exchange for this contribution other than intangible religious and charitable benefits."
             </div>
         </div>
 
