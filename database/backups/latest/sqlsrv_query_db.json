@@ -1,54 +1,124 @@
 {
-    "approval-history": [
+    "user": [
         {
-            "Approval_Id": 2,
-            "Decision": "Director Approved",
-            "Decision_Date": "2026-12-13 17:41:25",
-            "User_Id": 2,
-            "Request_Id": 1
+            "User_Id": 1,
+            "Username": "Zarul Safuwan Bin Zulkifli (ADM-2026-001)",
+            "Role": "Admin",
+            "Email": "zarulsafuwanzulkifli@gmail.com",
+            "Password": "$2y$12$\/OmFVYGn6\/wzBfosq1x9KuVrPMcwrO27F\/Q0f3Y.fbHOX6lY7FQsa",
+            "Phone": "017-5576859"
         },
+        {
+            "User_Id": 2,
+            "Username": "Nur Qhairunnisa Humaira Binti Azman (DIR-2026-001)",
+            "Role": "Director",
+            "Email": "humaira@gmail.com",
+            "Password": "$2y$12$ADr95PBtnmhrcmQ45cRdseWR3uN87hUsDtyqN\/hv3DnsBvn7n0NwO",
+            "Phone": "011-256785"
+        },
+        {
+            "User_Id": 4,
+            "Username": "Nurul Izzah Binti Mohd Zaharizan (HH-CARE-08)",
+            "Role": "Staff",
+            "Email": "izzah@gmail.com",
+            "Password": "$2y$12$6j8HgtN\/wg71FAeHgYpoy.Ev3ZwyfMs5wZ3XTjMKs.bUVmkNlyPB2",
+            "Phone": "015-976546"
+        },
+        {
+            "User_Id": 5,
+            "Username": "Nurain Izati Binti Kamson (HH-CARE-09)",
+            "Role": "Staff",
+            "Email": "izzati@gmail.com",
+            "Password": "$2y$12$w3.GloIVo80.hHTSysIJweCVSYqg6VmUU32hwA8STEo8CfpmtdT7i",
+            "Phone": null
+        },
+        {
+            "User_Id": 8,
+            "Username": "haziq darwisy",
+            "Role": "Volunteer",
+            "Email": "haziq@gmail.com",
+            "Password": "$2y$12$E7XDH.hq9x4nMYYzQhD.\/eTjNxqsDo1KYCeg9VQpuYw87HhkaeJqW",
+            "Phone": null
+        }
+    ],
+    "orphanage": [
+        {
+            "Orphanage_Id": 2,
+            "Name": "Rumah Anak Yatim Kasih",
+            "Address": "selayang selangor"
+        },
+        {
+            "Orphanage_Id": 3,
+            "Name": "Central Storeroom",
+            "Address": "HopeHaven Campus"
+        }
+    ],
+    "welfare-request": [
+        {
+            "Request_Id": 1,
+            "Request_Date": "2026-12-13 16:41:33",
+            "Status": "Director Approved",
+            "Orphanage_Id": 2,
+            "User_Id": 4
+        },
+        {
+            "Request_Id": 2,
+            "Request_Date": "2026-12-13 16:44:46",
+            "Status": "Director Approved",
+            "Orphanage_Id": 2,
+            "User_Id": 4
+        }
+    ],
+    "request-item": [
+        {
+            "Request_Item_Id": 1,
+            "Request_Id": 1,
+            "Item_Id": 4,
+            "Quantity_Requested": 40,
+            "Quantity_Approved": 40,
+            "Quantity_Fulfilled": 0
+        },
+        {
+            "Request_Item_Id": 2,
+            "Request_Id": 2,
+            "Item_Id": 5,
+            "Quantity_Requested": 40,
+            "Quantity_Approved": 40,
+            "Quantity_Fulfilled": 0
+        }
+    ],
+    "approval-history": [
         {
             "Approval_Id": 1,
             "Decision": "Director Approved",
             "Decision_Date": "2026-12-13 17:40:31",
             "User_Id": 2,
             "Request_Id": 2
+        },
+        {
+            "Approval_Id": 2,
+            "Decision": "Director Approved",
+            "Decision_Date": "2026-12-13 17:41:25",
+            "User_Id": 2,
+            "Request_Id": 1
         }
     ],
     "notification": [
         {
-            "Notification_Id": 10,
-            "Message": "WR #1 Director Approved by Nur Qhairunnisa Humaira Binti Azman (Orphanage Director) | Remarks: Approved by Director",
+            "Notification_Id": 1,
+            "Message": "New Admin account provisioned: Zarul Safuwan Bin Zulkifli (ADM-2026-001) (zarulsafuwanzulkifli@gmail.com)",
+            "Status": "Unread",
+            "User_Id": 1
+        },
+        {
+            "Notification_Id": 2,
+            "Message": "New Director account provisioned: Nur Qhairunnisa Humaira Binti Azman (DIR-2026-001) (humaira@gmail.com) · Orphanage: Rumah Anak Yatim Kasih",
             "Status": "Unread",
             "User_Id": 2
         },
         {
-            "Notification_Id": 9,
-            "Message": "WR #2 Director Approved by Nur Qhairunnisa Humaira Binti Azman (Orphanage Director) | Remarks: Approved by Director",
-            "Status": "Unread",
-            "User_Id": 2
-        },
-        {
-            "Notification_Id": 8,
-            "Message": "New Homepage Event Published: \"tangkap hantu\" at tanah perkuburan wak sindit (2026-12-31 22:00)",
-            "Status": "Unread",
-            "User_Id": 4
-        },
-        {
-            "Notification_Id": 7,
-            "Message": "New Homepage Event Published: \"fun run\" at dewan rumah kasih (2026-12-17 10:00)",
-            "Status": "Unread",
-            "User_Id": 5
-        },
-        {
-            "Notification_Id": 6,
-            "Message": "WR #2: bantuan beli baju sekolah | Child: Rumah Anak Yatim Kasih | Cat: Clothing & Bedding | Urgency: Standard | Note: bajub sekolah",
-            "Status": "Unread",
-            "User_Id": 4
-        },
-        {
-            "Notification_Id": 5,
-            "Message": "WR #1: bantuan beli baju sekolah | Child: Rumah Anak Yatim Kasih | Cat: Education & Tuition | Urgency: Standard | Note: baju sekolah untuk 5 org",
+            "Notification_Id": 3,
+            "Message": "New Staff account provisioned: Nurul Izzah Binti Mohd Zaharizan (HH-CARE-08) (izzah@gmail.com) · Orphanage: Rumah Anak Yatim Kasih (selayang selangor)",
             "Status": "Unread",
             "User_Id": 4
         },
@@ -59,129 +129,40 @@
             "User_Id": 5
         },
         {
-            "Notification_Id": 3,
-            "Message": "New Staff account provisioned: Nurul Izzah Binti Mohd Zaharizan (HH-CARE-08) (izzah@gmail.com) · Orphanage: Rumah Anak Yatim Kasih (selayang selangor)",
+            "Notification_Id": 5,
+            "Message": "WR #1: bantuan beli baju sekolah | Child: Rumah Anak Yatim Kasih | Cat: Education & Tuition | Urgency: Standard | Note: baju sekolah untuk 5 org",
             "Status": "Unread",
             "User_Id": 4
         },
         {
-            "Notification_Id": 2,
-            "Message": "New Director account provisioned: Nur Qhairunnisa Humaira Binti Azman (DIR-2026-001) (humaira@gmail.com) · Orphanage: Rumah Anak Yatim Kasih",
+            "Notification_Id": 6,
+            "Message": "WR #2: bantuan beli baju sekolah | Child: Rumah Anak Yatim Kasih | Cat: Clothing & Bedding | Urgency: Standard | Note: bajub sekolah",
+            "Status": "Unread",
+            "User_Id": 4
+        },
+        {
+            "Notification_Id": 7,
+            "Message": "New Homepage Event Published: \"fun run\" at dewan rumah kasih (2026-12-17 10:00)",
+            "Status": "Unread",
+            "User_Id": 5
+        },
+        {
+            "Notification_Id": 8,
+            "Message": "New Homepage Event Published: \"tangkap hantu\" at tanah perkuburan wak sindit (2026-12-31 22:00)",
+            "Status": "Unread",
+            "User_Id": 4
+        },
+        {
+            "Notification_Id": 9,
+            "Message": "WR #2 Director Approved by Nur Qhairunnisa Humaira Binti Azman (Orphanage Director) | Remarks: Approved by Director",
             "Status": "Unread",
             "User_Id": 2
         },
         {
-            "Notification_Id": 1,
-            "Message": "New Admin account provisioned: Zarul Safuwan Bin Zulkifli (ADM-2026-001) (zarulsafuwanzulkifli@gmail.com)",
+            "Notification_Id": 10,
+            "Message": "WR #1 Director Approved by Nur Qhairunnisa Humaira Binti Azman (Orphanage Director) | Remarks: Approved by Director",
             "Status": "Unread",
-            "User_Id": 1
-        }
-    ],
-    "orphanage": [
-        {
-            "Orphanage_Id": 3,
-            "Name": "Central Storeroom",
-            "Address": "HopeHaven Campus"
-        },
-        {
-            "Orphanage_Id": 2,
-            "Name": "Rumah Anak Yatim Kasih",
-            "Address": "selayang selangor"
-        }
-    ],
-    "request-item": [
-        {
-            "Request_Item_Id": 2,
-            "Request_Id": 2,
-            "Item_Id": 5,
-            "Quantity_Requested": 40,
-            "Quantity_Approved": 40,
-            "Quantity_Fulfilled": 0
-        },
-        {
-            "Request_Item_Id": 1,
-            "Request_Id": 1,
-            "Item_Id": 4,
-            "Quantity_Requested": 40,
-            "Quantity_Approved": 40,
-            "Quantity_Fulfilled": 0
-        }
-    ],
-    "user": [
-        {
-            "User_Id": 8,
-            "Username": "haziq darwisy",
-            "Role": "Volunteer",
-            "Email": "haziq@gmail.com",
-            "Phone": null
-        },
-        {
-            "User_Id": 5,
-            "Username": "Nurain Izati Binti Kamson (HH-CARE-09)",
-            "Role": "Staff",
-            "Email": "izzati@gmail.com",
-            "Phone": null,
-            "Orphanage_Id": 2,
-            "Orphanage_Name": "Rumah Anak Yatim Kasih"
-        },
-        {
-            "User_Id": 4,
-            "Username": "Nurul Izzah Binti Mohd Zaharizan (HH-CARE-08)",
-            "Role": "Staff",
-            "Email": "izzah@gmail.com",
-            "Phone": "015-976546",
-            "Orphanage_Id": 2,
-            "Orphanage_Name": "Rumah Anak Yatim Kasih"
-        },
-        {
-            "User_Id": 2,
-            "Username": "Nur Qhairunnisa Humaira Binti Azman (DIR-2026-001)",
-            "Role": "Director",
-            "Email": "humaira@gmail.com",
-            "Phone": "011-256785",
-            "Orphanage_Id": 2,
-            "Orphanage_Name": "Rumah Anak Yatim Kasih"
-        },
-        {
-            "User_Id": 1,
-            "Username": "Zarul Safuwan Bin Zulkifli (ADM-2026-001)",
-            "Role": "Admin",
-            "Email": "zarulsafuwanzulkifli@gmail.com",
-            "Phone": "017-5576859"
-        }
-    ],
-    "welfare-request": [
-        {
-            "Request_Id": 2,
-            "Request_Date": "2026-12-13 16:44:46",
-            "Status": "Director Approved",
-            "Orphanage_Id": 2,
-            "User_Id": 4
-        },
-        {
-            "Request_Id": 1,
-            "Request_Date": "2026-12-13 16:41:33",
-            "Status": "Director Approved",
-            "Orphanage_Id": 2,
-            "User_Id": 4
-        }
-    ],
-    "inventory": [
-        {
-            "Item_Id": 3,
-            "Name": "bantal",
-            "Quantity": 4,
-            "Minimum_Stock": 3,
-            "Orphanage_Id": 3,
-            "Category_Id": 4
-        },
-        {
-            "Item_Id": 2,
-            "Name": "pampers",
-            "Quantity": 4,
-            "Minimum_Stock": 3,
-            "Orphanage_Id": 3,
-            "Category_Id": 3
+            "User_Id": 2
         }
     ]
 }

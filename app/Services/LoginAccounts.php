@@ -10,11 +10,16 @@ class LoginAccounts
     public function ready(): bool
     {
         try {
-            return (bool) Cache::remember(
-                'sqlsrv_login_accounts_ready',
-                60,
-                fn () => app(WelfareRequestRecords::class)->hasAuthColumns()
-            );
+            if (Cache::get('sqlsrv_login_accounts_ready') === true) {
+                return true;
+            }
+
+            $isReady = app(WelfareRequestRecords::class)->hasAuthColumns();
+            if ($isReady) {
+                Cache::put('sqlsrv_login_accounts_ready', true, 60);
+            }
+
+            return $isReady;
         } catch (Throwable) {
             return false;
         }

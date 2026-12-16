@@ -204,12 +204,26 @@ class WelfareRequestRecords
             throw new RuntimeException("SQL Server temporarily unreachable at {$host}:{$port} (cached circuit).");
         }
 
-        $fp = @fsockopen($host, $port, $errno, $errstr, 1.0);
-        if (! is_resource($fp)) {
-            Cache::put('sqlsrv_unreachable_circuit', true, 30);
-            throw new RuntimeException("SQL Server unreachable at {$host}:{$port} ({$errstr}).");
+        $probeHosts = in_array($host, ['127.0.0.1', 'localhost'], true)
+            ? [$host, 'host.docker.internal']
+            : [$host];
+
+        $reachable = false;
+        $lastErr = '';
+        foreach ($probeHosts as $probeHost) {
+            $fp = @fsockopen($probeHost, $port, $errno, $errstr, 1.5);
+            if (is_resource($fp)) {
+                @fclose($fp);
+                $reachable = true;
+                break;
+            }
+            $lastErr = (string) $errstr;
         }
-        @fclose($fp);
+
+        if (! $reachable) {
+            Cache::put('sqlsrv_unreachable_circuit', true, 30);
+            throw new RuntimeException("SQL Server unreachable at {$host}:{$port} ({$lastErr}).");
+        }
 
         // 1. Use native PHP pdo_sqlsrv whenever available (Linux/macOS/WSL/Windows with sqlsrv driver)
         $pdo = $this->getPdoConnection();
