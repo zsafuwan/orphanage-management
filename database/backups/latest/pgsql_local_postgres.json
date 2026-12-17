@@ -26,9 +26,23 @@
             "Medical_Treatment": "Allergies: lactose intolerance",
             "Medical_Record_Date": "2026-12-10",
             "Child_Id": 25
+        },
+        {
+            "Medical_Id": 26,
+            "Medical_Diagnosis": "asthma",
+            "Medical_Treatment": "Prescriptions: None | Allergies: lactose intolerance | Blood: AB+ | Immunization: Incomplete | Doctor: Not recorded",
+            "Medical_Record_Date": "2026-12-17",
+            "Child_Id": 25
         }
     ],
-    "Health_Appointment": [],
+    "Health_Appointment": [
+        {
+            "Appointment_Id": 2,
+            "Appointment_Date": "2026-11-20",
+            "Appointment_Purpose": "Not recorded",
+            "Child_Id": 25
+        }
+    ],
     "Education_Record": [],
     "Subject_Result": [],
     "Welfare_FollowUp": []

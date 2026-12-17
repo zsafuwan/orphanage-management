@@ -1,34 +1,5 @@
 {
-    "item-category": [
-        {
-            "category_id": 2,
-            "category_name": "Medical"
-        },
-        {
-            "category_id": 3,
-            "category_name": "Hygiene"
-        },
-        {
-            "category_id": 4,
-            "category_name": "Linen"
-        }
-    ],
-    "supplier": [
-        {
-            "supplier_id": 2,
-            "supplier_name": "HopeHaven Central Storeroom",
-            "contact_number": null
-        }
-    ],
     "inventory": [
-        {
-            "item_id": 2,
-            "name": "pampers",
-            "quantity": 4,
-            "minimum_stock": 3,
-            "orphanage_id": 3,
-            "category_id": 3
-        },
         {
             "item_id": 3,
             "name": "bantal",
@@ -36,15 +7,47 @@
             "minimum_stock": 3,
             "orphanage_id": 3,
             "category_id": 4
+        },
+        {
+            "item_id": 2,
+            "name": "pampers",
+            "quantity": 4,
+            "minimum_stock": 3,
+            "orphanage_id": 3,
+            "category_id": 3
+        }
+    ],
+    "item-category": [
+        {
+            "category_id": 4,
+            "category_name": "Linen"
+        },
+        {
+            "category_id": 3,
+            "category_name": "Hygiene"
+        },
+        {
+            "category_id": 2,
+            "category_name": "Medical"
+        }
+    ],
+    "stock-issue": [
+        {
+            "issue_id": 2,
+            "quantity": 1,
+            "issue_date": "2026-12-13",
+            "purpose": "Child: anak toyol · cirit",
+            "item_id": 2,
+            "request_item_id": null
         }
     ],
     "stock-receipt": [
         {
-            "receipt_id": 2,
-            "quantity": 3,
+            "receipt_id": 4,
+            "quantity": 4,
             "receipt_date": "2026-12-13",
             "supplier_id": 2,
-            "item_id": 2,
+            "item_id": 3,
             "received_from": "HopeHaven Central Storeroom"
         },
         {
@@ -56,22 +59,33 @@
             "received_from": "HopeHaven Central Storeroom"
         },
         {
-            "receipt_id": 4,
-            "quantity": 4,
+            "receipt_id": 2,
+            "quantity": 3,
             "receipt_date": "2026-12-13",
             "supplier_id": 2,
-            "item_id": 3,
+            "item_id": 2,
             "received_from": "HopeHaven Central Storeroom"
         }
     ],
-    "stock-issue": [
+    "supplier": [
         {
-            "issue_id": 2,
-            "quantity": 1,
-            "issue_date": "2026-12-13",
-            "purpose": "Child: anak toyol · cirit",
-            "item_id": 2,
-            "request_item_id": null
+            "supplier_id": 2,
+            "supplier_name": "HopeHaven Central Storeroom",
+            "contact_number": null
+        }
+    ],
+    "orphanage": [
+        {
+            "orphanage_id": 2,
+            "organization_id": 1,
+            "name": "Rumah Anak Yatim Kasih",
+            "address": "selayang selangor"
+        },
+        {
+            "orphanage_id": 3,
+            "organization_id": 1,
+            "name": "Central Storeroom",
+            "address": "HopeHaven Campus"
         }
     ]
 }
