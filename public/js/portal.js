@@ -199,6 +199,14 @@ function showPortalToast(message, isSuccess, title, meta) {
             meta: meta
         });
     }
+    if (
+        isSuccess === false &&
+        typeof message === 'string' &&
+        /host\.docker\.internal|pg_hba\.conf|SQLSTATE\[08006\]/i.test(message)
+    ) {
+        return;
+    }
+
     var toast = $("#portal_toast");
     if (!toast.length) {
         $("body").append('<div id="portal_toast"></div>');
@@ -245,6 +253,14 @@ function showPortalToast(message, isSuccess, title, meta) {
 
 // Dedicated Pretty Notification Helper with custom types
 function showPrettyNotification(options) {
+    if (
+        options &&
+        typeof options.message === 'string' &&
+        /host\.docker\.internal|pg_hba\.conf|SQLSTATE\[08006\]/i.test(options.message)
+    ) {
+        return;
+    }
+
     var toast = $("#portal_toast");
     if (!toast.length) {
         $("body").append('<div id="portal_toast"></div>');

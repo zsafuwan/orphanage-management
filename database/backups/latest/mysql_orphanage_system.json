@@ -1,6 +1,14 @@
 {
     "staff": [
         {
+            "Staff_Id": 8,
+            "Name": "Nurul Izzah Binti Mohd Zaharizan",
+            "Position": "warden",
+            "Contact_Number": "015-976546",
+            "Orphanage_Id": 2,
+            "User_Id": 4
+        },
+        {
             "Staff_Id": 9,
             "Name": "Nurain Izati Binti Kamson",
             "Position": "inventory maangement",
@@ -9,38 +17,61 @@
             "User_Id": 5
         },
         {
-            "Staff_Id": 8,
-            "Name": "Nurul Izzah Binti Mohd Zaharizan",
-            "Position": "warden",
-            "Contact_Number": "015-976546",
+            "Staff_Id": 10,
+            "Name": "Nadia Binti Shahrul Azmee",
+            "Position": "Staff Management",
+            "Contact_Number": "013-791 8004",
             "Orphanage_Id": 2,
-            "User_Id": 4
-        }
-    ],
-    "volunteer": [],
-    "duty": [
-        {
-            "Duty_Id": 6,
-            "Duty_name": "Event Lead: tangkap hantu"
+            "User_Id": null
         },
         {
-            "Duty_Id": 5,
-            "Duty_name": "Event Lead: fun run"
+            "Staff_Id": 11,
+            "Name": "Nur Ainul Fatini Binti Zainurin",
+            "Position": "Academic Mentor",
+            "Contact_Number": "012-201 4632",
+            "Orphanage_Id": 2,
+            "User_Id": null
+        }
+    ],
+    "volunteer": [
+        {
+            "Volunteer_Id": 2,
+            "Name": "IZZAH ZAHARIN",
+            "Contact_Number": null,
+            "Email": null
+        }
+    ],
+    "duty": [
+        {
+            "Duty_Id": 3,
+            "Duty_name": "Night (00:00–08:00)"
         },
         {
             "Duty_Id": 4,
             "Duty_name": "Morning (08:00–16:00)"
         },
         {
-            "Duty_Id": 3,
-            "Duty_name": "Night (00:00–08:00)"
+            "Duty_Id": 5,
+            "Duty_name": "Event Lead: fun run"
+        },
+        {
+            "Duty_Id": 6,
+            "Duty_name": "Event Lead: tangkap hantu"
+        },
+        {
+            "Duty_Id": 7,
+            "Duty_name": "Event Lead: Pertandingan Memasak"
+        },
+        {
+            "Duty_Id": 8,
+            "Duty_name": "Evening (16:00–00:00)"
         }
     ],
     "duty-assignment": [
         {
             "Staff_Id": 8,
-            "Duty_Id": 6,
-            "Assignment_date": "2026-12-31"
+            "Duty_Id": 3,
+            "Assignment_date": "2026-12-10"
         },
         {
             "Staff_Id": 8,
@@ -48,14 +79,29 @@
             "Assignment_date": "2026-12-17"
         },
         {
+            "Staff_Id": 8,
+            "Duty_Id": 6,
+            "Assignment_date": "2026-12-31"
+        },
+        {
             "Staff_Id": 9,
             "Duty_Id": 4,
             "Assignment_date": "2026-12-10"
         },
         {
-            "Staff_Id": 8,
-            "Duty_Id": 3,
-            "Assignment_date": "2026-12-10"
+            "Staff_Id": 9,
+            "Duty_Id": 7,
+            "Assignment_date": "2026-12-20"
+        },
+        {
+            "Staff_Id": 10,
+            "Duty_Id": 8,
+            "Assignment_date": "2026-12-17"
+        },
+        {
+            "Staff_Id": 11,
+            "Duty_Id": 8,
+            "Assignment_date": "2026-12-19"
         }
     ],
     "qualification": [
@@ -65,6 +111,13 @@
             "Resume_Path": "staff-resumes\/GDmd6wP4hroB9NRT9IIitELQhHfFGXUh7Ds9n4Nk.pdf",
             "Resume_Name": "resume.pdf",
             "Resume_Uploaded_At": "2026-12-10 07:43:50"
+        },
+        {
+            "Qualification_id": 9,
+            "Qualification_name": "Resume Latest 2026.pdf",
+            "Resume_Path": "staff-resumes\/ZJMjOIDnS9w8Fx5hVatmZJnoxtHe463JCpVzGiXR.pdf",
+            "Resume_Name": "Resume Latest 2026.pdf",
+            "Resume_Uploaded_At": "2026-12-17 14:27:33"
         }
     ],
     "staff-qualification": [
@@ -73,12 +126,30 @@
             "Year_Obtained": "2026",
             "Qualification_Id": 8,
             "Staff_Id": 8
+        },
+        {
+            "Staff_Qualification_Id": 10,
+            "Year_Obtained": "2026",
+            "Qualification_Id": 9,
+            "Staff_Id": 9
         }
     ],
     "training": [],
     "training-record": [],
-    "volunteer-attendance": [],
     "event": [
+        {
+            "Event_ID": 3,
+            "Title": "fun run",
+            "Description": "fin run (Coordinator: Nurul Izzah Binti Mohd Zaharizan) [IMAGE:\/uploads\/events\/event_20261213_173455_927fa2d1.jpg]",
+            "Event_Type": "Arts, Sports & Recreation",
+            "Location": "dewan rumah kasih",
+            "Start_At": "2026-12-17 10:00:00",
+            "End_At": null,
+            "Capacity": 30,
+            "Status": "Upcoming",
+            "User_Id": 5,
+            "Orphanage_ID": 2
+        },
         {
             "Event_ID": 4,
             "Title": "tangkap hantu",
@@ -93,18 +164,47 @@
             "Orphanage_ID": 3
         },
         {
-            "Event_ID": 3,
-            "Title": "fun run",
-            "Description": "fin run (Coordinator: Nurul Izzah Binti Mohd Zaharizan) [IMAGE:\/uploads\/events\/event_20261213_173455_927fa2d1.jpg]",
-            "Event_Type": "Arts, Sports & Recreation",
-            "Location": "dewan rumah kasih",
-            "Start_At": "2026-12-17 10:00:00",
+            "Event_ID": 5,
+            "Title": "Study Camp",
+            "Description": "Volunteer Program at HopeHaven Campus",
+            "Event_Type": "Volunteer Program",
+            "Location": "HopeHaven Campus",
+            "Start_At": "2026-12-17 00:00:00",
             "End_At": null,
             "Capacity": 30,
+            "Status": "Active",
+            "User_Id": null,
+            "Orphanage_ID": null
+        },
+        {
+            "Event_ID": 6,
+            "Title": "Pertandingan Memasak",
+            "Description": "Peringkat Rumah Anak Yatim Kasih \n1 Kumpulan terdiri daripada 5 orang ( 1 Dewasa dan 4 Kanak-kanak) (Coordinator: Nurain Izati Binti Kamson) [IMAGE:\/uploads\/events\/event_20261217_141840_3910192e.jpg]",
+            "Event_Type": "Education & Tutoring",
+            "Location": "Dewan Luqman Al-Hakim",
+            "Start_At": "2026-12-20 10:00:00",
+            "End_At": null,
+            "Capacity": 50,
             "Status": "Upcoming",
-            "User_Id": 5,
+            "User_Id": 4,
             "Orphanage_ID": 2
         }
     ],
-    "event-registration": []
+    "event-registration": [
+        {
+            "Event_Id": 5,
+            "Volunteer_Id": 2,
+            "Registered_At": "2026-12-17 13:50:36",
+            "Status": "Attended"
+        }
+    ],
+    "volunteer-attendance": [
+        {
+            "Attendance_Id": 2,
+            "Activity": "Weekend Math Tutoring Session (2 hrs · Signed: Study Camp)",
+            "Attendance_Date": "2026-12-17",
+            "Event_Id": 5,
+            "Volunteer_Id": 2
+        }
+    ]
 }

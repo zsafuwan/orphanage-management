@@ -5,6 +5,24 @@
             "Donor_name": "robert downey jr",
             "Contact_number": null,
             "Email": "robert@gmail.com"
+        },
+        {
+            "Donor_Id": 3,
+            "Donor_name": "Ahmad",
+            "Contact_number": null,
+            "Email": "ahmad@gmail.com"
+        },
+        {
+            "Donor_Id": 4,
+            "Donor_name": "Hanis Izati",
+            "Contact_number": null,
+            "Email": "hanis@icloud.com"
+        },
+        {
+            "Donor_Id": 5,
+            "Donor_name": "DINA",
+            "Contact_number": "+60139865123",
+            "Email": "dina@gmail.com"
         }
     ],
     "donation": [
@@ -14,6 +32,20 @@
             "Donation_Type": "Monetary · Cash at Front Desk",
             "Amount": "1000.00",
             "Donor_Id": 2
+        },
+        {
+            "Donation_Id": 3,
+            "Donation_Date": "2026-12-17",
+            "Donation_Type": "Monetary · Cash at Front Desk",
+            "Amount": "250.00",
+            "Donor_Id": 3
+        },
+        {
+            "Donation_Id": 4,
+            "Donation_Date": "2026-12-17",
+            "Donation_Type": "Online (Billplz)",
+            "Amount": "20.00",
+            "Donor_Id": 5
         }
     ],
     "donation-item": [
@@ -22,6 +54,18 @@
             "Item_name": "General Orphanage Operations",
             "Quantity": 1,
             "Donation_id": 2
+        },
+        {
+            "Donation_Item_Id": 3,
+            "Item_name": "untuk makan malam",
+            "Quantity": 1,
+            "Donation_id": 3
+        },
+        {
+            "Donation_Item_Id": 4,
+            "Item_name": "General Orphanage Welfare Fund",
+            "Quantity": 1,
+            "Donation_id": 4
         }
     ],
     "donation-allocation": [
@@ -31,6 +75,20 @@
             "Orphanage_Id": 1,
             "Allocation_date": "2026-12-11",
             "Quantity_Allocated": 1
+        },
+        {
+            "Allocation_Id": 3,
+            "Donation_Item_Id": 3,
+            "Orphanage_Id": 1,
+            "Allocation_date": "2026-12-17",
+            "Quantity_Allocated": 1
+        },
+        {
+            "Allocation_Id": 4,
+            "Donation_Item_Id": 4,
+            "Orphanage_Id": 2,
+            "Allocation_date": "2026-12-17",
+            "Quantity_Allocated": 1
         }
     ],
     "donation-receipt": [
@@ -39,6 +97,18 @@
             "Receipt_date": "2026-12-11",
             "Receipt_reference": "RCP-2026-0881",
             "Donation_Id": 2
+        },
+        {
+            "Receipt_id": 3,
+            "Receipt_date": "2026-12-17",
+            "Receipt_reference": "RCP-2026-0882",
+            "Donation_Id": 3
+        },
+        {
+            "Receipt_id": 4,
+            "Receipt_date": "2026-12-17",
+            "Receipt_reference": "BPZ-14D91BBCD3700A9E",
+            "Donation_Id": 4
         }
     ]
 }

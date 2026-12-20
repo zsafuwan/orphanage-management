@@ -67,6 +67,27 @@
             "Status": "Director Approved",
             "Orphanage_Id": 2,
             "User_Id": 4
+        },
+        {
+            "Request_Id": 3,
+            "Request_Date": "2026-12-18 14:39:03",
+            "Status": "Director Approved",
+            "Orphanage_Id": 2,
+            "User_Id": 4
+        },
+        {
+            "Request_Id": 4,
+            "Request_Date": "2026-12-19 16:59:35",
+            "Status": "Director Approved",
+            "Orphanage_Id": 2,
+            "User_Id": 4
+        },
+        {
+            "Request_Id": 5,
+            "Request_Date": "2026-12-19 17:01:32",
+            "Status": "Director Approved",
+            "Orphanage_Id": 2,
+            "User_Id": 4
         }
     ],
     "request-item": [
@@ -85,6 +106,14 @@
             "Quantity_Requested": 40,
             "Quantity_Approved": 40,
             "Quantity_Fulfilled": 0
+        },
+        {
+            "Request_Item_Id": 3,
+            "Request_Id": 3,
+            "Item_Id": 8,
+            "Quantity_Requested": 33,
+            "Quantity_Approved": 33,
+            "Quantity_Fulfilled": 0
         }
     ],
     "approval-history": [
@@ -101,6 +130,27 @@
             "Decision_Date": "2026-12-13 17:41:25",
             "User_Id": 2,
             "Request_Id": 1
+        },
+        {
+            "Approval_Id": 3,
+            "Decision": "Director Approved",
+            "Decision_Date": "2026-12-18 16:36:17",
+            "User_Id": 2,
+            "Request_Id": 3
+        },
+        {
+            "Approval_Id": 4,
+            "Decision": "Director Approved",
+            "Decision_Date": "2026-12-19 17:04:41",
+            "User_Id": 2,
+            "Request_Id": 5
+        },
+        {
+            "Approval_Id": 5,
+            "Decision": "Director Approved",
+            "Decision_Date": "2026-12-19 17:22:31",
+            "User_Id": 2,
+            "Request_Id": 4
         }
     ],
     "notification": [

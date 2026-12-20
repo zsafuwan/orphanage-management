@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class CareRecords
 {
+    public const BACKUP_KEY = 'pgsql_care_records';
     public const TABLES = [
         'organization' => ['Organization', 'Organization_Id', ['Organization_Name' => 'required|string|max:150', 'Organization_Address' => 'required|string', 'Organization_ConNum' => 'required|string|max:30', 'Organization_Email' => 'required|email|max:254']],
         'orphanage' => ['Orphanage', 'Orphanage_Id', ['Orphanage_Name' => 'required|string|max:150', 'Orphanage_Address' => 'required|string', 'Organization_Id' => 'required|integer']],
@@ -42,17 +45,35 @@ class CareRecords
         return $rules;
     }
 
-    public function snapshot(): array
+    public static function defaultSnapshot(): array
     {
-        $result = [];
-        foreach (self::TABLES as $resource => [$table, $key]) {
-            if ($resource === 'orphanage') {
-                $result['orphanage'] = app(OrphanageDirectory::class)->allForCare();
-                continue;
-            }
-            $result[$resource] = DB::table($table)->orderBy($key ?? 'Education_Id')->get();
+        $defaults = [];
+        foreach (array_keys(self::TABLES) as $resource) {
+            $defaults[$resource] = [];
         }
 
-        return $result;
+        return $defaults;
+    }
+
+    public function snapshot(): array
+    {
+        try {
+            $result = [];
+            foreach (self::TABLES as $resource => [$table, $key]) {
+                if ($resource === 'orphanage') {
+                    $result['orphanage'] = app(OrphanageDirectory::class)->allForCare();
+                    continue;
+                }
+                $result[$resource] = DB::table($table)->orderBy($key ?? 'Education_Id')->get();
+            }
+
+            LocalBackupStore::write(self::BACKUP_KEY, $result);
+
+            return $result;
+        } catch (Throwable $e) {
+            Log::warning('CareRecords PostgreSQL snapshot failed, serving local backup: '.$e->getMessage());
+
+            return LocalBackupStore::read(self::BACKUP_KEY, self::defaultSnapshot());
+        }
     }
 }
