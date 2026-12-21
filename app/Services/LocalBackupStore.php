@@ -182,6 +182,21 @@ class LocalBackupStore
         self::writeQueue($entries);
     }
 
+    public static function assertTcpReachable(string $connection, string $host, int $port, float $timeout = 1.5): void
+    {
+        $circuitKey = 'db_tcp_unreachable:'.$connection.':'.$host.':'.$port;
+        if (\Illuminate\Support\Facades\Cache::has($circuitKey)) {
+            throw new \RuntimeException("Database {$connection} temporarily unreachable at {$host}:{$port} (cached circuit).");
+        }
+
+        $fp = @fsockopen($host, $port, $errno, $errstr, $timeout);
+        if (! is_resource($fp)) {
+            \Illuminate\Support\Facades\Cache::put($circuitKey, true, 30);
+            throw new \RuntimeException("Database {$connection} unreachable at {$host}:{$port} ({$errstr}).");
+        }
+        @fclose($fp);
+    }
+
     public static function findOrCreateBy(string $databaseKey, string $resource, string $pkColumn, string $matchColumn, string $matchValue, array $insertPayload, array $defaults = []): array
     {
         $snapshot = self::read($databaseKey, $defaults);

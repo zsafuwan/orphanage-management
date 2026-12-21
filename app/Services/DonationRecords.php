@@ -2,11 +2,18 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class DonationRecords
 {
     public const CONNECTION = 'mariadb';
+    public const SNAPSHOT_CACHE_KEY = 'snapshot_cache:donation_v1';
+
+    public static function forgetSnapshotCache(): void
+    {
+        Cache::forget(self::SNAPSHOT_CACHE_KEY);
+    }
 
     public const TABLES = [
         'donor' => [
@@ -67,6 +74,10 @@ class DonationRecords
         }
 
         try {
+            $host = (string) config('database.connections.'.self::CONNECTION.'.host', '127.0.0.1');
+            $port = (int) config('database.connections.'.self::CONNECTION.'.port', 3306);
+            LocalBackupStore::assertTcpReachable(self::CONNECTION, $host, $port, 1.5);
+
             $conn = DB::connection(self::CONNECTION);
             $conn->getPdo();
             $this->resolvedConnection = self::CONNECTION;
@@ -74,7 +85,9 @@ class DonationRecords
             return $conn;
         } catch (\Throwable $e) {
             $host = config('database.connections.'.self::CONNECTION.'.host');
+            $port = (int) config('database.connections.'.self::CONNECTION.'.port', 3306);
             if ($host && $host !== '127.0.0.1' && $host !== 'localhost') {
+                LocalBackupStore::assertTcpReachable('mariadb_local_fallback', '127.0.0.1', $port, 0.4);
                 config(['database.connections.mariadb_local_fallback' => array_merge(
                     config('database.connections.'.self::CONNECTION, []),
                     ['host' => '127.0.0.1']
@@ -130,17 +143,30 @@ class DonationRecords
         ];
     }
 
-    public function snapshot(): array
+    public function snapshot(bool $fresh = false): array
     {
+        if (! $fresh) {
+            $cached = Cache::get(self::SNAPSHOT_CACHE_KEY);
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
+
         try {
             $conn = $this->db();
             $result = [];
 
             foreach (self::TABLES as $resource => [$table, $key]) {
-                $result[$resource] = $conn->table($table)->orderBy($key, 'desc')->get();
+                $result[$resource] = $conn->table($table)
+                    ->orderBy($key, 'desc')
+                    ->get()
+                    ->map(fn ($r) => (array) $r)
+                    ->values()
+                    ->all();
             }
 
             LocalBackupStore::write(self::BACKUP_KEY, $result);
+            Cache::put(self::SNAPSHOT_CACHE_KEY, $result, 30);
 
             return $result;
         } catch (\Throwable $e) {

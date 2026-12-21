@@ -2,8 +2,16 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
+
 class OrphanageDirectory
 {
+    public const CACHE_KEY = 'orphanage_directory_all_v1';
+
+    public static function forgetCache(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+    }
     public function normalizeRow(object|array $row): array
     {
         $r = (array) $row;
@@ -28,12 +36,22 @@ class OrphanageDirectory
 
     public function all(): array
     {
+        $cached = Cache::get(self::CACHE_KEY);
+        if (is_array($cached) && ! empty($cached)) {
+            return $cached;
+        }
+
         try {
             $rows = app(WelfareRequestRecords::class)->query(
                 'SELECT Orphanage_Id, Name, Address FROM dbo.Orphanage ORDER BY Orphanage_Id ASC'
             );
 
-            return array_values(array_map(fn ($r) => $this->normalizeRow($r), $rows));
+            $normalized = array_values(array_map(fn ($r) => $this->normalizeRow($r), $rows));
+            if (! empty($normalized)) {
+                Cache::put(self::CACHE_KEY, $normalized, 120);
+            }
+
+            return $normalized;
         } catch (\Throwable) {
             $backup = LocalBackupStore::read(
                 WelfareRequestRecords::BACKUP_KEY,
@@ -78,15 +96,7 @@ class OrphanageDirectory
 
     public function count(): int
     {
-        try {
-            $rows = app(WelfareRequestRecords::class)->query(
-                'SELECT COUNT(*) AS cnt FROM dbo.Orphanage'
-            );
-
-            return (int) ($rows[0]['cnt'] ?? 0);
-        } catch (\Throwable) {
-            return count($this->all());
-        }
+        return count($this->all());
     }
 
     public function findById(int $id): ?array
@@ -95,22 +105,13 @@ class OrphanageDirectory
             return null;
         }
 
-        try {
-            $rows = app(WelfareRequestRecords::class)->query(
-                'SELECT TOP 1 Orphanage_Id, Name, Address FROM dbo.Orphanage WHERE Orphanage_Id = @Orphanage_Id',
-                ['Orphanage_Id' => $id]
-            );
-
-            return ! empty($rows) ? $this->normalizeRow($rows[0]) : null;
-        } catch (\Throwable) {
-            foreach ($this->all() as $h) {
-                if ((int) ($h['Orphanage_Id'] ?? 0) === $id) {
-                    return $h;
-                }
+        foreach ($this->all() as $h) {
+            if ((int) ($h['Orphanage_Id'] ?? 0) === $id) {
+                return $h;
             }
-
-            return null;
         }
+
+        return null;
     }
 
     public function findOrCreate(string $name, ?string $address = null): array
@@ -146,6 +147,7 @@ class OrphanageDirectory
                         ['Address' => $cleanAddr, 'Orphanage_Id' => (int) $existing['Orphanage_Id']]
                     );
                     $existing['Address'] = $cleanAddr;
+                    self::forgetCache();
                 }
 
                 return $this->normalizeRow($existing);
@@ -158,6 +160,8 @@ class OrphanageDirectory
                     'Address' => $cleanAddr !== '' ? $cleanAddr : 'HopeHaven Campus',
                 ]
             );
+
+            self::forgetCache();
 
             return $this->normalizeRow($inserted[0]);
         } catch (\Throwable) {

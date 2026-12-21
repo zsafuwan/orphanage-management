@@ -2,11 +2,18 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class InventoryRecords
 {
     public const CONNECTION = 'pgsql_remote';
+    public const SNAPSHOT_CACHE_KEY = 'snapshot_cache:inventory_v1';
+
+    public static function forgetSnapshotCache(): void
+    {
+        Cache::forget(self::SNAPSHOT_CACHE_KEY);
+    }
 
     public const TABLES = [
         'inventory' => [
@@ -77,6 +84,10 @@ class InventoryRecords
         }
 
         try {
+            $host = (string) config('database.connections.'.self::CONNECTION.'.host', '127.0.0.1');
+            $port = (int) config('database.connections.'.self::CONNECTION.'.port', 5432);
+            LocalBackupStore::assertTcpReachable(self::CONNECTION, $host, $port, 1.5);
+
             $conn = DB::connection(self::CONNECTION);
             $conn->getPdo();
             $this->resolvedConnection = self::CONNECTION;
@@ -84,7 +95,9 @@ class InventoryRecords
             return $conn;
         } catch (\Throwable $e) {
             $host = config('database.connections.'.self::CONNECTION.'.host');
+            $port = (int) config('database.connections.'.self::CONNECTION.'.port', 5432);
             if ($host && $host !== '127.0.0.1' && $host !== 'localhost') {
+                LocalBackupStore::assertTcpReachable('pgsql_remote_local_fallback', '127.0.0.1', $port, 0.4);
                 config(['database.connections.pgsql_remote_local_fallback' => array_merge(
                     config('database.connections.'.self::CONNECTION, []),
                     ['host' => '127.0.0.1']
@@ -150,25 +163,47 @@ class InventoryRecords
         ];
     }
 
-    public function snapshot(): array
+    public function snapshot(bool $fresh = false): array
     {
+        if (! $fresh) {
+            $cached = Cache::get(self::SNAPSHOT_CACHE_KEY);
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
+
         $directory = app(OrphanageDirectory::class);
 
         try {
             $conn = $this->db();
-            $result = [];
 
-            foreach (self::TABLES as $resource => [$table, $key]) {
-                if ($resource === 'orphanage') {
-                    continue;
+            // Fetch all 5 remote tables in ONE PostgreSQL round-trip instead of 5 sequential WAN queries
+            $row = $conn->selectOne("
+                SELECT json_build_object(
+                    'inventory', COALESCE((SELECT json_agg(t) FROM (SELECT * FROM inventory ORDER BY item_id DESC) t), '[]'::json),
+                    'item-category', COALESCE((SELECT json_agg(t) FROM (SELECT * FROM item_category ORDER BY category_id DESC) t), '[]'::json),
+                    'stock-issue', COALESCE((SELECT json_agg(t) FROM (SELECT * FROM stock_issue ORDER BY issue_id DESC) t), '[]'::json),
+                    'stock-receipt', COALESCE((SELECT json_agg(t) FROM (SELECT * FROM stock_receipt ORDER BY receipt_id DESC) t), '[]'::json),
+                    'supplier', COALESCE((SELECT json_agg(t) FROM (SELECT * FROM supplier ORDER BY supplier_id DESC) t), '[]'::json)
+                )::text AS payload
+            ");
+
+            $decoded = ($row && isset($row->payload)) ? json_decode((string) $row->payload, true) : null;
+            if (! is_array($decoded)) {
+                $decoded = [];
+                foreach (self::TABLES as $resource => [$table, $key]) {
+                    if ($resource === 'orphanage') {
+                        continue;
+                    }
+                    $decoded[$resource] = $conn->table($table)->orderBy($key, 'desc')->get()->map(fn ($r) => (array) $r)->all();
                 }
-                $result[$resource] = $conn->table($table)->orderBy($key, 'desc')->get();
             }
 
-            $result['orphanage'] = $directory->allForInventory();
-            LocalBackupStore::write(self::BACKUP_KEY, $result);
+            $decoded['orphanage'] = $directory->allForInventory();
+            LocalBackupStore::write(self::BACKUP_KEY, $decoded);
+            Cache::put(self::SNAPSHOT_CACHE_KEY, $decoded, 30);
 
-            return $result;
+            return $decoded;
         } catch (\Throwable $e) {
             $backup = LocalBackupStore::read(self::BACKUP_KEY, self::defaultSnapshot());
             $backup['orphanage'] = $directory->allForInventory();

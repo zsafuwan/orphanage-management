@@ -6,7 +6,11 @@
     const store = () => window.HopeHavenInventory;
     const escape = value => window.HopeHavenSync.escape(value);
     const setText = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = value; };
-    const statusLabels = {Pending: 'Awaiting Approval', Approved: 'Approved', Dispatched: 'Ready to Receive', Received: 'Received', Rejected: 'Returned'};
+    const statusLabels = {Pending: 'Awaiting Approval', 'Pending Director': 'Awaiting Approval', Approved: 'Approved', Dispatched: 'Ready to Receive', Received: 'Received', Rejected: 'Returned'};
+    const isPendingStatus = (status) => {
+        const s = String(status || '').trim();
+        return s === 'Pending' || (/pending/i.test(s) && !/admin/i.test(s));
+    };
     const note = (message, ok = true) => window.showPortalToast ? showPortalToast(message, ok) : alert(message);
     function stockFor(request) {
         return store().getItems().find(item => item.location.toLowerCase().trim() === String(request.destination || '').toLowerCase().trim()
@@ -24,25 +28,26 @@
         }
         const requests = store().getRequisitions();
         const items = store().getItems();
-        setText('stat_pending_count', requests.filter(r => r.status === 'Pending').length);
+        setText('stat_pending_count', requests.filter(r => isPendingStatus(r.status)).length);
         setText('stat_low_stock_count', items.filter(i => Number(i.onHand) <= Number(i.minThreshold)).length);
         setText('stat_stock_item_count', items.length);
         setText('stat_approved_request_count', requests.filter(r => ['Approved', 'Dispatched', 'Received'].includes(r.status)).length);
         document.querySelectorAll('[data-request-count]').forEach(node => {
-            node.textContent = requests.filter(r => node.dataset.requestCount === 'all' || r.status === node.dataset.requestCount).length;
+            node.textContent = requests.filter(r => node.dataset.requestCount === 'all' || (node.dataset.requestCount === 'Pending' ? isPendingStatus(r.status) : r.status === node.dataset.requestCount)).length;
         });
         const search = document.getElementById('inv_search_input').value.toLowerCase().trim();
-        const visible = requests.filter(r => (filter === 'all' || r.status === filter)
+        const visible = requests.filter(r => (filter === 'all' || (filter === 'Pending' ? isPendingStatus(r.status) : r.status === filter))
             && [r.id, r.item, r.destination, r.requestedBy, r.notes].join(' ').toLowerCase().includes(search));
         document.getElementById('director_requests_tbody').innerHTML = visible.map(r => {
             const item = stockFor(r);
-            const state = ['Pending', 'Approved', 'Received', 'Rejected', 'Dispatched'].includes(r.status) ? r.status.toLowerCase() : 'pending';
+            const pending = isPendingStatus(r.status);
+            const state = pending ? 'pending' : (['Approved', 'Received', 'Rejected', 'Dispatched'].includes(r.status) ? r.status.toLowerCase() : 'pending');
             return `<tr><td><strong>${escape(r.requestedBy || 'Not recorded')}</strong><small class="inventory-cell-sub">${escape(r.time || '')}</small></td>
                 <td><strong>${escape(r.item)}</strong><small class="inventory-cell-sub">Requested: ${escape(r.qty)} ${escape(r.unit || item?.unit || 'units')}</small></td>
                 <td><span class="inventory-priority">${escape(r.priority)}</span></td>
                 <td><strong>${escape(item?.onHand ?? 0)}</strong> ${escape(item?.unit || r.unit || 'units')}</td>
                 <td><span class="inventory-status ${state}">${escape(statusLabels[r.status] || r.status)}</span>${r.directorRemarks ? `<small class="inventory-cell-sub">${escape(r.directorRemarks)}</small>` : ''}</td>
-                <td><div class="inventory-review-actions">${r.status === 'Pending' ? `<button type="button" class="btn-sign" data-inventory-action="approve" data-request-id="${escape(r.id)}">Review</button><button type="button" class="btn-outline btn-sm" data-inventory-action="reject" data-request-id="${escape(r.id)}">Return</button>` : `<span class="inventory-cell-sub">${escape(r.reviewedBy || (r.status === 'Received' ? 'Received by staff' : 'Reviewed'))}</span>`}</div></td></tr>`;
+                <td><div class="inventory-review-actions">${pending ? `<button type="button" class="btn-sign" style="background:#059669;color:#fff;" data-inventory-action="approve" data-request-id="${escape(r.id)}"><i class="fas fa-check" aria-hidden="true"></i> Approve</button><button type="button" class="btn-outline btn-sm" style="border-color:#dc2626;color:#dc2626;" data-inventory-action="reject" data-request-id="${escape(r.id)}"><i class="fas fa-times" aria-hidden="true"></i> Reject</button>` : `<span class="inventory-cell-sub">${escape(r.reviewedBy || (r.status === 'Received' ? 'Received by staff' : 'Reviewed'))}</span>`}</div></td></tr>`;
         }).join('') || '<tr><td colspan="6" class="inventory-empty">No requests match these filters.</td></tr>';
         setText('director_requests_summary', visible.length + ' of ' + requests.length + ' requests');
         const stockSearch = document.getElementById('director_stock_search').value.toLowerCase().trim();
@@ -64,7 +69,7 @@
     }
     window.openDirectorSignModal = function (id) {
         const request = store().getRequisitions().find(r => r.id === id);
-        if (!request || request.status !== 'Pending') { note('This request has already been reviewed.', false); return; }
+        if (!request || !isPendingStatus(request.status)) { note('This request has already been reviewed.', false); return; }
         activeRequestId = id;
         const item = stockFor(request);
         setText('sign_req_id', request.id);
@@ -79,7 +84,7 @@
     };
     window.openDirectorRejectModal = function (id) {
         const request = store().getRequisitions().find(r => r.id === id);
-        if (!request || request.status !== 'Pending') { note('This request has already been reviewed.', false); return; }
+        if (!request || !isPendingStatus(request.status)) { note('This request has already been reviewed.', false); return; }
         activeRequestId = id;
         document.getElementById('reject_req_id_input').value = id;
         document.getElementById('director_reject_reason').value = '';
@@ -139,6 +144,6 @@
         document.addEventListener('sqlsrv-welfare-loaded', render);
         window.HopeHavenSync.subscribe([store().keys.items, store().keys.requests], () => window.HopeHavenSync.refreshView(render));
         const requested = new URLSearchParams(window.location.search).get('request');
-        if (requested && store().getRequisitions().some(r => r.id === requested && r.status === 'Pending')) openDirectorSignModal(requested);
+        if (requested && store().getRequisitions().some(r => r.id === requested && isPendingStatus(r.status))) openDirectorSignModal(requested);
     });
 })();

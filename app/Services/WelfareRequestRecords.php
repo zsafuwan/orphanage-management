@@ -337,6 +337,12 @@ class WelfareRequestRecords
     }
 
     public const BACKUP_KEY = 'sqlsrv_query_db';
+    public const SNAPSHOT_CACHE_KEY = 'snapshot_cache:welfare_v1';
+
+    public static function forgetSnapshotCache(): void
+    {
+        Cache::forget(self::SNAPSHOT_CACHE_KEY);
+    }
 
     public static function defaultSnapshot(): array
     {
@@ -382,8 +388,15 @@ class WelfareRequestRecords
         ];
     }
 
-    public function snapshot(): array
+    public function snapshot(bool $fresh = false): array
     {
+        if (! $fresh) {
+            $cached = Cache::get(self::SNAPSHOT_CACHE_KEY);
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
+
         try {
             $batch = [];
             foreach (self::TABLES as $resource => [$table, $key]) {
@@ -420,6 +433,7 @@ class WelfareRequestRecords
             $results['inventory'] = $this->loadRemoteInventoryForWelfare();
 
             LocalBackupStore::write(self::BACKUP_KEY, $results);
+            Cache::put(self::SNAPSHOT_CACHE_KEY, $results, 30);
 
             return $results;
         } catch (\Throwable $e) {

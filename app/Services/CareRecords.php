@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
@@ -10,6 +11,12 @@ use Throwable;
 class CareRecords
 {
     public const BACKUP_KEY = 'pgsql_care_records';
+    public const SNAPSHOT_CACHE_KEY = 'snapshot_cache:care_v1';
+
+    public static function forgetSnapshotCache(): void
+    {
+        Cache::forget(self::SNAPSHOT_CACHE_KEY);
+    }
     public const TABLES = [
         'organization' => ['Organization', 'Organization_Id', ['Organization_Name' => 'required|string|max:150', 'Organization_Address' => 'required|string', 'Organization_ConNum' => 'required|string|max:30', 'Organization_Email' => 'required|email|max:254']],
         'orphanage' => ['Orphanage', 'Orphanage_Id', ['Orphanage_Name' => 'required|string|max:150', 'Orphanage_Address' => 'required|string', 'Organization_Id' => 'required|integer']],
@@ -55,19 +62,32 @@ class CareRecords
         return $defaults;
     }
 
-    public function snapshot(): array
+    public function snapshot(bool $fresh = false): array
     {
+        if (! $fresh) {
+            $cached = Cache::get(self::SNAPSHOT_CACHE_KEY);
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
+
         try {
             $result = [];
             foreach (self::TABLES as $resource => [$table, $key]) {
                 if ($resource === 'orphanage') {
-                    $result['orphanage'] = app(OrphanageDirectory::class)->allForCare();
+                    $result['orphanage'] = array_values(app(OrphanageDirectory::class)->allForCare());
                     continue;
                 }
-                $result[$resource] = DB::table($table)->orderBy($key ?? 'Education_Id')->get();
+                $result[$resource] = DB::table($table)
+                    ->orderBy($key ?? 'Education_Id')
+                    ->get()
+                    ->map(fn ($r) => (array) $r)
+                    ->values()
+                    ->all();
             }
 
             LocalBackupStore::write(self::BACKUP_KEY, $result);
+            Cache::put(self::SNAPSHOT_CACHE_KEY, $result, 30);
 
             return $result;
         } catch (Throwable $e) {

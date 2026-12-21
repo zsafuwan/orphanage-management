@@ -57,7 +57,20 @@
         save: (resource, data) => api('/care-data/' + resource, data),
         removeChild: id => api('/care-data/child/' + encodeURIComponent(id), null, 'DELETE'),
         async refresh() {
-            const data = await api('/care-data');
+            const raw = await api('/care-data');
+            const toArray = (v) => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
+            const data = {
+                ...(raw && typeof raw === 'object' ? raw : {}),
+                organization: toArray(raw?.organization),
+                orphanage: toArray(raw?.orphanage),
+                child: toArray(raw?.child),
+                education: toArray(raw?.education),
+                medical: toArray(raw?.medical),
+                appointment: toArray(raw?.appointment),
+                followup: toArray(raw?.followup),
+                subject: toArray(raw?.subject),
+                'subject-result': toArray(raw?.['subject-result']),
+            };
             db.data = data;
             children = data.child.map(row => {
                 const id = String(row.Child_Id);

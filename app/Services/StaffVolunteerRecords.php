@@ -2,11 +2,18 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class StaffVolunteerRecords
 {
     public const CONNECTION = 'mysql';
+    public const SNAPSHOT_CACHE_KEY = 'snapshot_cache:staff_volunteer_v1';
+
+    public static function forgetSnapshotCache(): void
+    {
+        Cache::forget(self::SNAPSHOT_CACHE_KEY);
+    }
 
     public const TABLES = [
         'staff' => [
@@ -128,6 +135,10 @@ class StaffVolunteerRecords
         }
 
         try {
+            $host = (string) config('database.connections.'.self::CONNECTION.'.host', '127.0.0.1');
+            $port = (int) config('database.connections.'.self::CONNECTION.'.port', 3306);
+            LocalBackupStore::assertTcpReachable(self::CONNECTION, $host, $port, 1.5);
+
             $conn = DB::connection(self::CONNECTION);
             $conn->getPdo();
             $this->resolvedConnection = self::CONNECTION;
@@ -135,7 +146,9 @@ class StaffVolunteerRecords
             return $conn;
         } catch (\Throwable $e) {
             $host = config('database.connections.'.self::CONNECTION.'.host');
+            $port = (int) config('database.connections.'.self::CONNECTION.'.port', 3306);
             if ($host && $host !== '127.0.0.1' && $host !== 'localhost') {
+                LocalBackupStore::assertTcpReachable('mysql_local_fallback', '127.0.0.1', $port, 0.4);
                 config(['database.connections.mysql_local_fallback' => array_merge(
                     config('database.connections.'.self::CONNECTION, []),
                     ['host' => '127.0.0.1']
@@ -207,8 +220,15 @@ class StaffVolunteerRecords
         ];
     }
 
-    public function snapshot(): array
+    public function snapshot(bool $fresh = false): array
     {
+        if (! $fresh) {
+            $cached = Cache::get(self::SNAPSHOT_CACHE_KEY);
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
+
         try {
             $conn = $this->db();
             $result = [];
@@ -222,12 +242,13 @@ class StaffVolunteerRecords
                 } elseif ($table === 'event_registration') {
                     $query->orderBy('Registered_At', 'desc');
                 }
-                $result[$resource] = $query->get();
+                $result[$resource] = $query->get()->map(fn ($r) => (array) $r)->values()->all();
             }
 
             LocalBackupStore::write(self::BACKUP_KEY, $result);
             $result['staff'] = $this->enrichStaffWithResumes($result['staff'] ?? [], $conn);
             $result['qualification'] = $this->sanitizeQualifications($result['qualification'] ?? []);
+            Cache::put(self::SNAPSHOT_CACHE_KEY, $result, 30);
 
             return $result;
         } catch (\Throwable $e) {
