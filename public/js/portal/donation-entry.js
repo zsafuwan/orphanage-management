@@ -1,106 +1,10 @@
 
     const STAFF_DONATIONS_STORAGE_KEY = 'hopehaven_staff_donations_v1';
 
-    // Seed Data
-    const DEFAULT_STAFF_DONATIONS = [
-        {
-            receiptNo: 'RCP-2026-0881',
-            date: '2026-10-20',
-            donor: 'The Meridian Heritage Foundation',
-            type: 'Monetary',
-            amount: 5000.00,
-            channel: 'Direct Bank Wire',
-            fund: 'Child Medical & Dental Care',
-            staff: 'Nurse Mary',
-            notes: 'Quarterly pediatric healthcare fund contribution.'
-        },
-        {
-            receiptNo: 'RCP-2026-0882',
-            date: '2026-10-18',
-            donor: 'Dr. Gregory & Eleanor Vance',
-            type: 'Monetary',
-            amount: 2500.00,
-            channel: 'Cheque Deposit',
-            fund: 'Higher Education & Tuition',
-            staff: 'Sister Grace',
-            notes: 'Secondary school scholarship grant for Elijah and Maya.'
-        },
-        {
-            receiptNo: 'RCP-2026-0883',
-            date: '2026-10-15',
-            donor: 'Evergreen Food Staples Ltd',
-            type: 'In-Kind',
-            amount: 1400.00,
-            channel: 'Hand-Delivered Goods',
-            fund: 'Nutritional Food & Milk Nursery',
-            staff: 'Nurse Mary',
-            notes: '15 sacks jasmine rice, 20 cans formula milk delivered to kitchen.'
-        },
-        {
-            receiptNo: 'RCP-2026-0884',
-            date: '2026-10-14',
-            donor: 'Rotary Club Titiwangsa',
-            type: 'Monetary',
-            amount: 1800.00,
-            channel: 'Cash at Front Desk',
-            fund: 'Child Medical & Dental Care',
-            staff: 'Nurse Mary',
-            notes: 'Special donation handed over during Saturday charity visit.'
-        },
-        {
-            receiptNo: 'RCP-2026-0885',
-            date: '2026-10-10',
-            donor: 'Puan Sri Halimah & Family',
-            type: 'Monetary',
-            amount: 850.00,
-            channel: 'Online Payment Gateway',
-            fund: 'Dorm Clothing & Bedding',
-            staff: 'Brother Thomas',
-            notes: 'Winter fleece blankets and footwear allowance for boys hall.'
-        },
-        {
-            receiptNo: 'RCP-2026-0886',
-            date: '2026-10-08',
-            donor: 'Beacon Medical Logistics',
-            type: 'In-Kind',
-            amount: 1200.00,
-            channel: 'Hand-Delivered Goods',
-            fund: 'Child Medical & Dental Care',
-            staff: 'Nurse Mary',
-            notes: 'Pediatric first aid supplies, gauze packs, and thermometer units.'
-        },
-        {
-            receiptNo: 'RCP-2026-0887',
-            date: '2026-10-05',
-            donor: 'St. Jude Alumni Association',
-            type: 'Monetary',
-            amount: 1100.00,
-            channel: 'Direct Bank Wire',
-            fund: 'Higher Education & Tuition',
-            staff: 'Sister Grace',
-            notes: 'Annual school stationery and computer lab maintenance fund.'
-        },
-        {
-            receiptNo: 'RCP-2026-0888',
-            date: '2026-10-02',
-            donor: 'Local Community Care Circle',
-            type: 'Monetary',
-            amount: 450.00,
-            channel: 'Cash at Front Desk',
-            fund: 'Nutritional Food & Milk Nursery',
-            staff: 'Nurse Mary',
-            notes: 'Collected from weekend community farmers market bake sale.'
-        }
-    ];
+    // Live records are loaded from MariaDB via mariadb-donations.js
+    const DEFAULT_STAFF_DONATIONS = [];
 
-    const DEFAULT_DONORS = [
-        { name: 'The Meridian Heritage Foundation', tier: 'Platinum Patron', total: 'RM 45,000.00', contact: 'giving@meridian.org', category: 'Foundation' },
-        { name: 'Dr. Gregory & Eleanor Vance', tier: 'Gold Donor', total: 'RM 18,500.00', contact: 'vance.family@net.com', category: 'Individual' },
-        { name: 'Evergreen Food Staples Ltd', tier: 'Corporate Sponsor', total: 'RM 12,400.00', contact: 'csr@evergreen.com', category: 'Corporate' },
-        { name: 'Rotary Club Titiwangsa', tier: 'Community Circle', total: 'RM 8,200.00', contact: 'secretary@rotarykl.org', category: 'Civic Club' },
-        { name: 'Puan Sri Halimah & Family', tier: 'Silver Friend', total: 'RM 4,800.00', contact: 'halimah.charity@my.org', category: 'Individual' },
-        { name: 'Beacon Medical Logistics', tier: 'Healthcare Partner', total: 'RM 6,500.00', contact: 'supplies@beaconmed.com', category: 'Corporate' }
-    ];
+    const DEFAULT_DONORS = [];
 
     const StaffDonationsStore = {
         getAll: function() {

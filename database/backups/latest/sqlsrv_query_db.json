@@ -1,209 +1,35 @@
 {
-    "approval-history": [
-        {
-            "Approval_Id": 6,
-            "Decision": "Director Approved",
-            "Decision_Date": "2026-12-21 02:08:43",
-            "User_Id": 10,
-            "Request_Id": 6
-        },
-        {
-            "Approval_Id": 5,
-            "Decision": "Director Approved",
-            "Decision_Date": "2026-12-19 17:22:31",
-            "User_Id": 2,
-            "Request_Id": 4
-        },
-        {
-            "Approval_Id": 4,
-            "Decision": "Director Approved",
-            "Decision_Date": "2026-12-19 17:04:41",
-            "User_Id": 2,
-            "Request_Id": 5
-        },
-        {
-            "Approval_Id": 3,
-            "Decision": "Director Approved",
-            "Decision_Date": "2026-12-18 16:36:17",
-            "User_Id": 2,
-            "Request_Id": 3
-        },
-        {
-            "Approval_Id": 2,
-            "Decision": "Director Approved",
-            "Decision_Date": "2026-12-13 17:41:25",
-            "User_Id": 2,
-            "Request_Id": 1
-        },
-        {
-            "Approval_Id": 1,
-            "Decision": "Director Approved",
-            "Decision_Date": "2026-12-13 17:40:31",
-            "User_Id": 2,
-            "Request_Id": 2
-        }
-    ],
-    "notification": [
-        {
-            "Notification_Id": 14,
-            "Message": "WR #8: Cooking oil (5 units) | Child: Central Storeroom | Cat: Nutrition | Urgency: High | Note: Routine supply request",
-            "Status": "Unread",
-            "User_Id": 5
-        },
-        {
-            "Notification_Id": 13,
-            "Message": "WR #7: Cooking oil (2 units) | Child: Central Storeroom | Cat: Nutrition | Urgency: Standard | Note: Routine supply request",
-            "Status": "Unread",
-            "User_Id": 5
-        },
-        {
-            "Notification_Id": 12,
-            "Message": "WR #6 Director Approved by DEMO SV Director | Remarks: Disemak untuk demo SV dan dihantar kepada Admin untuk keputusan akhir.",
-            "Status": "Unread",
-            "User_Id": 10
-        },
-        {
-            "Notification_Id": 11,
-            "Message": "WR #6: DEMO SV - Permohonan Kebajikan | Child: Central Storeroom | Cat: Clothing & Bedding | Urgency: Standard | Note: Permohonan ujian untuk demonstrasi aliran kelulusan SV.",
-            "Status": "Unread",
-            "User_Id": 9
-        },
-        {
-            "Notification_Id": 10,
-            "Message": "WR #1 Director Approved by Nur Qhairunnisa Humaira Binti Azman (Orphanage Director) | Remarks: Approved by Director",
-            "Status": "Unread",
-            "User_Id": 2
-        },
-        {
-            "Notification_Id": 9,
-            "Message": "WR #2 Director Approved by Nur Qhairunnisa Humaira Binti Azman (Orphanage Director) | Remarks: Approved by Director",
-            "Status": "Unread",
-            "User_Id": 2
-        },
-        {
-            "Notification_Id": 8,
-            "Message": "New Homepage Event Published: \"tangkap hantu\" at tanah perkuburan wak sindit (2026-12-31 22:00)",
-            "Status": "Unread",
-            "User_Id": 4
-        },
-        {
-            "Notification_Id": 7,
-            "Message": "New Homepage Event Published: \"fun run\" at dewan rumah kasih (2026-12-17 10:00)",
-            "Status": "Unread",
-            "User_Id": 5
-        },
-        {
-            "Notification_Id": 6,
-            "Message": "WR #2: bantuan beli baju sekolah | Child: Rumah Anak Yatim Kasih | Cat: Clothing & Bedding | Urgency: Standard | Note: bajub sekolah",
-            "Status": "Unread",
-            "User_Id": 4
-        },
-        {
-            "Notification_Id": 5,
-            "Message": "WR #1: bantuan beli baju sekolah | Child: Rumah Anak Yatim Kasih | Cat: Education & Tuition | Urgency: Standard | Note: baju sekolah untuk 5 org",
-            "Status": "Unread",
-            "User_Id": 4
-        },
-        {
-            "Notification_Id": 4,
-            "Message": "New Staff account provisioned: Nurain Izati Binti Kamson (HH-CARE-09) (izzati@gmail.com) · Orphanage: Rumah Anak Yatim Kasih",
-            "Status": "Unread",
-            "User_Id": 5
-        },
-        {
-            "Notification_Id": 3,
-            "Message": "New Staff account provisioned: Nurul Izzah Binti Mohd Zaharizan (HH-CARE-08) (izzah@gmail.com) · Orphanage: Rumah Anak Yatim Kasih (selayang selangor)",
-            "Status": "Unread",
-            "User_Id": 4
-        },
-        {
-            "Notification_Id": 2,
-            "Message": "New Director account provisioned: Nur Qhairunnisa Humaira Binti Azman (DIR-2026-001) (humaira@gmail.com) · Orphanage: Rumah Anak Yatim Kasih",
-            "Status": "Unread",
-            "User_Id": 2
-        },
-        {
-            "Notification_Id": 1,
-            "Message": "New Admin account provisioned: Zarul Safuwan Bin Zulkifli (ADM-2026-001) (zarulsafuwanzulkifli@gmail.com)",
-            "Status": "Unread",
-            "User_Id": 1
-        }
-    ],
-    "orphanage": [
-        {
-            "Orphanage_Id": 3,
-            "Name": "Central Storeroom",
-            "Address": "HopeHaven Campus"
-        },
-        {
-            "Orphanage_Id": 2,
-            "Name": "Rumah Anak Yatim Kasih",
-            "Address": "selayang selangor"
-        }
-    ],
-    "request-item": [
-        {
-            "Request_Item_Id": 6,
-            "Request_Id": 8,
-            "Item_Id": 10,
-            "Quantity_Requested": 5,
-            "Quantity_Approved": 0,
-            "Quantity_Fulfilled": 0
-        },
-        {
-            "Request_Item_Id": 5,
-            "Request_Id": 7,
-            "Item_Id": 10,
-            "Quantity_Requested": 2,
-            "Quantity_Approved": 0,
-            "Quantity_Fulfilled": 0
-        },
-        {
-            "Request_Item_Id": 4,
-            "Request_Id": 6,
-            "Item_Id": 3,
-            "Quantity_Requested": 50,
-            "Quantity_Approved": 0,
-            "Quantity_Fulfilled": 0
-        },
-        {
-            "Request_Item_Id": 3,
-            "Request_Id": 3,
-            "Item_Id": 8,
-            "Quantity_Requested": 33,
-            "Quantity_Approved": 33,
-            "Quantity_Fulfilled": 0
-        },
-        {
-            "Request_Item_Id": 2,
-            "Request_Id": 2,
-            "Item_Id": 5,
-            "Quantity_Requested": 40,
-            "Quantity_Approved": 40,
-            "Quantity_Fulfilled": 0
-        },
-        {
-            "Request_Item_Id": 1,
-            "Request_Id": 1,
-            "Item_Id": 4,
-            "Quantity_Requested": 40,
-            "Quantity_Approved": 40,
-            "Quantity_Fulfilled": 0
-        }
-    ],
     "user": [
         {
-            "User_Id": 10,
-            "Username": "DEMO SV Director",
-            "Role": "Director",
-            "Email": "director-sv-179938496c@example.test",
-            "Phone": null
+            "User_Id": 1,
+            "Username": "Zarul Safuwan Bin Zulkifli (ADM-2026-001)",
+            "Role": "Admin",
+            "Email": "zarulsafuwanzulkifli@gmail.com",
+            "Password": "$2y$12$\/OmFVYGn6\/wzBfosq1x9KuVrPMcwrO27F\/Q0f3Y.fbHOX6lY7FQsa",
+            "Phone": "017-5576859"
         },
         {
-            "User_Id": 9,
-            "Username": "DEMO SV Staff",
+            "User_Id": 2,
+            "Username": "Nur Qhairunnisa Humaira Binti Azman (DIR-2026-001)",
+            "Role": "Director",
+            "Email": "humaira@gmail.com",
+            "Password": "$2y$12$ADr95PBtnmhrcmQ45cRdseWR3uN87hUsDtyqN\/hv3DnsBvn7n0NwO",
+            "Phone": "011-256785"
+        },
+        {
+            "User_Id": 4,
+            "Username": "Nurul Izzah Binti Mohd Zaharizan (HH-CARE-08)",
             "Role": "Staff",
-            "Email": "staff-sv-179938496c@example.test",
+            "Email": "izzah@gmail.com",
+            "Password": "$2y$12$6j8HgtN\/wg71FAeHgYpoy.Ev3ZwyfMs5wZ3XTjMKs.bUVmkNlyPB2",
+            "Phone": "015-976546"
+        },
+        {
+            "User_Id": 5,
+            "Username": "Nurain Izati Binti Kamson (HH-CARE-09)",
+            "Role": "Staff",
+            "Email": "izzati@gmail.com",
+            "Password": "$2y$12$w3.GloIVo80.hHTSysIJweCVSYqg6VmUU32hwA8STEo8CfpmtdT7i",
             "Phone": null
         },
         {
@@ -211,82 +37,42 @@
             "Username": "haziq darwisy",
             "Role": "Volunteer",
             "Email": "haziq@gmail.com",
+            "Password": "$2y$12$E7XDH.hq9x4nMYYzQhD.\/eTjNxqsDo1KYCeg9VQpuYw87HhkaeJqW",
             "Phone": null
         },
         {
-            "User_Id": 5,
-            "Username": "Nurain Izati Binti Kamson (HH-CARE-09)",
+            "User_Id": 9,
+            "Username": "DEMO SV Staff",
             "Role": "Staff",
-            "Email": "izzati@gmail.com",
-            "Phone": null,
-            "Orphanage_Id": 2,
-            "Orphanage_Name": "Rumah Anak Yatim Kasih"
+            "Email": "staff-sv-179938496c@example.test",
+            "Password": null,
+            "Phone": null
         },
         {
-            "User_Id": 4,
-            "Username": "Nurul Izzah Binti Mohd Zaharizan (HH-CARE-08)",
-            "Role": "Staff",
-            "Email": "izzah@gmail.com",
-            "Phone": "015-976546",
-            "Orphanage_Id": 2,
-            "Orphanage_Name": "Rumah Anak Yatim Kasih"
-        },
-        {
-            "User_Id": 2,
-            "Username": "Nur Qhairunnisa Humaira Binti Azman (DIR-2026-001)",
+            "User_Id": 10,
+            "Username": "DEMO SV Director",
             "Role": "Director",
-            "Email": "humaira@gmail.com",
-            "Phone": "011-256785",
+            "Email": "director-sv-179938496c@example.test",
+            "Password": null,
+            "Phone": null
+        }
+    ],
+    "orphanage": [
+        {
             "Orphanage_Id": 2,
-            "Orphanage_Name": "Rumah Anak Yatim Kasih"
+            "Name": "Rumah Anak Yatim Kasih",
+            "Address": "selayang selangor"
         },
         {
-            "User_Id": 1,
-            "Username": "Zarul Safuwan Bin Zulkifli (ADM-2026-001)",
-            "Role": "Admin",
-            "Email": "zarulsafuwanzulkifli@gmail.com",
-            "Phone": "017-5576859"
+            "Orphanage_Id": 3,
+            "Name": "Central Storeroom",
+            "Address": "HopeHaven Campus"
         }
     ],
     "welfare-request": [
         {
-            "Request_Id": 8,
-            "Request_Date": "2026-12-21 03:09:46",
-            "Status": "Pending Director",
-            "Orphanage_Id": 3,
-            "User_Id": 5
-        },
-        {
-            "Request_Id": 7,
-            "Request_Date": "2026-12-21 03:02:58",
-            "Status": "Pending Director",
-            "Orphanage_Id": 3,
-            "User_Id": 5
-        },
-        {
-            "Request_Id": 6,
-            "Request_Date": "2026-12-21 02:08:29",
-            "Status": "Pending Admin",
-            "Orphanage_Id": 3,
-            "User_Id": 9
-        },
-        {
-            "Request_Id": 5,
-            "Request_Date": "2026-12-19 17:01:32",
-            "Status": "Director Approved",
-            "Orphanage_Id": 2,
-            "User_Id": 4
-        },
-        {
-            "Request_Id": 4,
-            "Request_Date": "2026-12-19 16:59:35",
-            "Status": "Director Approved",
-            "Orphanage_Id": 2,
-            "User_Id": 4
-        },
-        {
-            "Request_Id": 3,
-            "Request_Date": "2026-12-18 14:39:03",
+            "Request_Id": 1,
+            "Request_Date": "2026-12-13 16:41:33",
             "Status": "Director Approved",
             "Orphanage_Id": 2,
             "User_Id": 4
@@ -299,69 +85,252 @@
             "User_Id": 4
         },
         {
-            "Request_Id": 1,
-            "Request_Date": "2026-12-13 16:41:33",
+            "Request_Id": 3,
+            "Request_Date": "2026-12-18 14:39:03",
             "Status": "Director Approved",
             "Orphanage_Id": 2,
             "User_Id": 4
+        },
+        {
+            "Request_Id": 4,
+            "Request_Date": "2026-12-19 16:59:35",
+            "Status": "Director Approved",
+            "Orphanage_Id": 2,
+            "User_Id": 4
+        },
+        {
+            "Request_Id": 5,
+            "Request_Date": "2026-12-19 17:01:32",
+            "Status": "Director Approved",
+            "Orphanage_Id": 2,
+            "User_Id": 4
+        },
+        {
+            "Request_Id": 6,
+            "Request_Date": "2026-12-21 02:08:29",
+            "Status": "Pending Admin",
+            "Orphanage_Id": 3,
+            "User_Id": 9
+        },
+        {
+            "Request_Id": 7,
+            "Request_Date": "2026-12-21 03:02:58",
+            "Status": "Director Approved",
+            "Orphanage_Id": 3,
+            "User_Id": 5
+        },
+        {
+            "Request_Id": 8,
+            "Request_Date": "2026-12-21 03:09:46",
+            "Status": "Director Approved",
+            "Orphanage_Id": 3,
+            "User_Id": 5
         }
     ],
-    "inventory": [
+    "request-item": [
         {
-            "Item_Id": 11,
-            "Name": "Pencil",
-            "Quantity": 20,
-            "Minimum_Stock": 5,
-            "Orphanage_Id": 3,
-            "Category_Id": 6
+            "Request_Item_Id": 1,
+            "Request_Id": 1,
+            "Item_Id": 4,
+            "Quantity_Requested": 40,
+            "Quantity_Approved": 40,
+            "Quantity_Fulfilled": 0
         },
         {
-            "Item_Id": 10,
-            "Name": "Cooking oil",
-            "Quantity": 3,
-            "Minimum_Stock": 5,
-            "Orphanage_Id": 3,
-            "Category_Id": 5
+            "Request_Item_Id": 2,
+            "Request_Id": 2,
+            "Item_Id": 5,
+            "Quantity_Requested": 40,
+            "Quantity_Approved": 40,
+            "Quantity_Fulfilled": 0
         },
         {
+            "Request_Item_Id": 3,
+            "Request_Id": 3,
             "Item_Id": 8,
-            "Name": "UBAT BATU DAN PENADOL",
-            "Quantity": 33,
-            "Minimum_Stock": 5,
-            "Orphanage_Id": 2,
-            "Category_Id": null
+            "Quantity_Requested": 33,
+            "Quantity_Approved": 33,
+            "Quantity_Fulfilled": 0
         },
         {
-            "Item_Id": 7,
-            "Name": "ayam mentah",
-            "Quantity": 50,
-            "Minimum_Stock": 5,
-            "Orphanage_Id": 3,
-            "Category_Id": 5
-        },
-        {
-            "Item_Id": 6,
-            "Name": "Betadine",
-            "Quantity": 10,
-            "Minimum_Stock": 5,
-            "Orphanage_Id": 3,
-            "Category_Id": 2
-        },
-        {
+            "Request_Item_Id": 4,
+            "Request_Id": 6,
             "Item_Id": 3,
-            "Name": "bantal",
-            "Quantity": 4,
-            "Minimum_Stock": 3,
-            "Orphanage_Id": 3,
-            "Category_Id": 4
+            "Quantity_Requested": 50,
+            "Quantity_Approved": 0,
+            "Quantity_Fulfilled": 0
         },
         {
-            "Item_Id": 2,
-            "Name": "pampers",
-            "Quantity": 4,
-            "Minimum_Stock": 3,
-            "Orphanage_Id": 3,
-            "Category_Id": 3
+            "Request_Item_Id": 5,
+            "Request_Id": 7,
+            "Item_Id": 10,
+            "Quantity_Requested": 2,
+            "Quantity_Approved": 2,
+            "Quantity_Fulfilled": 0
+        },
+        {
+            "Request_Item_Id": 6,
+            "Request_Id": 8,
+            "Item_Id": 10,
+            "Quantity_Requested": 5,
+            "Quantity_Approved": 5,
+            "Quantity_Fulfilled": 0
+        }
+    ],
+    "approval-history": [
+        {
+            "Approval_Id": 1,
+            "Decision": "Director Approved",
+            "Decision_Date": "2026-12-13 17:40:31",
+            "User_Id": 2,
+            "Request_Id": 2
+        },
+        {
+            "Approval_Id": 2,
+            "Decision": "Director Approved",
+            "Decision_Date": "2026-12-13 17:41:25",
+            "User_Id": 2,
+            "Request_Id": 1
+        },
+        {
+            "Approval_Id": 3,
+            "Decision": "Director Approved",
+            "Decision_Date": "2026-12-18 16:36:17",
+            "User_Id": 2,
+            "Request_Id": 3
+        },
+        {
+            "Approval_Id": 4,
+            "Decision": "Director Approved",
+            "Decision_Date": "2026-12-19 17:04:41",
+            "User_Id": 2,
+            "Request_Id": 5
+        },
+        {
+            "Approval_Id": 5,
+            "Decision": "Director Approved",
+            "Decision_Date": "2026-12-19 17:22:31",
+            "User_Id": 2,
+            "Request_Id": 4
+        },
+        {
+            "Approval_Id": 6,
+            "Decision": "Director Approved",
+            "Decision_Date": "2026-12-21 02:08:43",
+            "User_Id": 10,
+            "Request_Id": 6
+        },
+        {
+            "Approval_Id": 7,
+            "Decision": "Director Approved",
+            "Decision_Date": "2026-12-21 04:43:47",
+            "User_Id": 2,
+            "Request_Id": 8
+        },
+        {
+            "Approval_Id": 8,
+            "Decision": "Director Approved",
+            "Decision_Date": "2026-12-21 05:15:28",
+            "User_Id": 2,
+            "Request_Id": 7
+        }
+    ],
+    "notification": [
+        {
+            "Notification_Id": 1,
+            "Message": "New Admin account provisioned: Zarul Safuwan Bin Zulkifli (ADM-2026-001) (zarulsafuwanzulkifli@gmail.com)",
+            "Status": "Unread",
+            "User_Id": 1
+        },
+        {
+            "Notification_Id": 2,
+            "Message": "New Director account provisioned: Nur Qhairunnisa Humaira Binti Azman (DIR-2026-001) (humaira@gmail.com) · Orphanage: Rumah Anak Yatim Kasih",
+            "Status": "Unread",
+            "User_Id": 2
+        },
+        {
+            "Notification_Id": 3,
+            "Message": "New Staff account provisioned: Nurul Izzah Binti Mohd Zaharizan (HH-CARE-08) (izzah@gmail.com) · Orphanage: Rumah Anak Yatim Kasih (selayang selangor)",
+            "Status": "Unread",
+            "User_Id": 4
+        },
+        {
+            "Notification_Id": 4,
+            "Message": "New Staff account provisioned: Nurain Izati Binti Kamson (HH-CARE-09) (izzati@gmail.com) · Orphanage: Rumah Anak Yatim Kasih",
+            "Status": "Unread",
+            "User_Id": 5
+        },
+        {
+            "Notification_Id": 5,
+            "Message": "WR #1: bantuan beli baju sekolah | Child: Rumah Anak Yatim Kasih | Cat: Education & Tuition | Urgency: Standard | Note: baju sekolah untuk 5 org",
+            "Status": "Unread",
+            "User_Id": 4
+        },
+        {
+            "Notification_Id": 6,
+            "Message": "WR #2: bantuan beli baju sekolah | Child: Rumah Anak Yatim Kasih | Cat: Clothing & Bedding | Urgency: Standard | Note: bajub sekolah",
+            "Status": "Unread",
+            "User_Id": 4
+        },
+        {
+            "Notification_Id": 7,
+            "Message": "New Homepage Event Published: \"fun run\" at dewan rumah kasih (2026-12-17 10:00)",
+            "Status": "Unread",
+            "User_Id": 5
+        },
+        {
+            "Notification_Id": 8,
+            "Message": "New Homepage Event Published: \"tangkap hantu\" at tanah perkuburan wak sindit (2026-12-31 22:00)",
+            "Status": "Unread",
+            "User_Id": 4
+        },
+        {
+            "Notification_Id": 9,
+            "Message": "WR #2 Director Approved by Nur Qhairunnisa Humaira Binti Azman (Orphanage Director) | Remarks: Approved by Director",
+            "Status": "Unread",
+            "User_Id": 2
+        },
+        {
+            "Notification_Id": 10,
+            "Message": "WR #1 Director Approved by Nur Qhairunnisa Humaira Binti Azman (Orphanage Director) | Remarks: Approved by Director",
+            "Status": "Unread",
+            "User_Id": 2
+        },
+        {
+            "Notification_Id": 11,
+            "Message": "WR #6: DEMO SV - Permohonan Kebajikan | Child: Central Storeroom | Cat: Clothing & Bedding | Urgency: Standard | Note: Permohonan ujian untuk demonstrasi aliran kelulusan SV.",
+            "Status": "Unread",
+            "User_Id": 9
+        },
+        {
+            "Notification_Id": 12,
+            "Message": "WR #6 Director Approved by DEMO SV Director | Remarks: Disemak untuk demo SV dan dihantar kepada Admin untuk keputusan akhir.",
+            "Status": "Unread",
+            "User_Id": 10
+        },
+        {
+            "Notification_Id": 13,
+            "Message": "WR #7: Cooking oil (2 units) | Child: Central Storeroom | Cat: Nutrition | Urgency: Standard | Note: Routine supply request",
+            "Status": "Unread",
+            "User_Id": 5
+        },
+        {
+            "Notification_Id": 14,
+            "Message": "WR #8: Cooking oil (5 units) | Child: Central Storeroom | Cat: Nutrition | Urgency: High | Note: Routine supply request",
+            "Status": "Unread",
+            "User_Id": 5
+        },
+        {
+            "Notification_Id": 15,
+            "Message": "WR #8 Director Approved by Nur Qhairunnisa Humaira Binti Azman (Orphanage Director) | Remarks: Approved by Director",
+            "Status": "Unread",
+            "User_Id": 2
+        },
+        {
+            "Notification_Id": 16,
+            "Message": "WR #7 Director Approved by Nur Qhairunnisa Humaira Binti Azman (Orphanage Director) | Remarks: Approved by Director",
+            "Status": "Unread",
+            "User_Id": 2
         }
     ]
 }

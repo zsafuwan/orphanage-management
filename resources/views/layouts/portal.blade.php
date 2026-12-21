@@ -26,7 +26,6 @@
     
     <!-- Page-Specific Stylesheet Stack -->
     @stack('styles')
-    <link rel="stylesheet" href="{{ asset('css/portal/table-alignment.css') }}?v={{ substr(hash_file('sha256', public_path('css/portal/table-alignment.css')), 0, 12) }}">
     
     <link rel="stylesheet" href="{{ asset('css/care-workspace.css') }}?v={{ substr(hash_file('sha256', public_path('css/care-workspace.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/portal/staff-theme.css') }}?v={{ substr(hash_file('sha256', public_path('css/portal/staff-theme.css')), 0, 12) }}">
@@ -38,6 +37,7 @@
     <link rel="stylesheet" href="{{ asset('css/floating-cards.css') }}?v={{ substr(hash_file('sha256', public_path('css/floating-cards.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/upload-button.css') }}?v={{ file_exists(public_path('css/upload-button.css')) ? substr(hash_file('sha256', public_path('css/upload-button.css')), 0, 12) : '1' }}">
     <link rel="stylesheet" href="{{ asset('css/download-button.css') }}?v={{ file_exists(public_path('css/download-button.css')) ? substr(hash_file('sha256', public_path('css/download-button.css')), 0, 12) : '1' }}">
+    <link rel="stylesheet" href="{{ asset('css/portal/table-alignment.css') }}?v={{ substr(hash_file('sha256', public_path('css/portal/table-alignment.css')), 0, 12) }}">
     @include('partials.global-loader-head')
 </head>
 @php

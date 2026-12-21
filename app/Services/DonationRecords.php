@@ -120,26 +120,11 @@ class DonationRecords
     public static function defaultSnapshot(): array
     {
         return [
-            'donor' => [
-                ['Donor_Id' => 1, 'Donor_name' => 'Tan Sri Dr. Jeffrey Cheah', 'Contact_number' => '+60 3-5639 8888', 'Email' => 'foundation@sunway.com.my'],
-                ['Donor_Id' => 2, 'Donor_name' => 'Yayasan Hasanah Grants', 'Contact_number' => '+60 3-2272 6288', 'Email' => 'grants@hasanah.org.my'],
-                ['Donor_Id' => 3, 'Donor_name' => 'Hajah Faridah Binti Mansor', 'Contact_number' => '+60 12-881 9200', 'Email' => 'faridah.mansor@gmail.com'],
-            ],
-            'donation' => [
-                ['Donation_Id' => 1, 'Donation_Date' => '2026-10-19', 'Donation_Type' => 'Monetary', 'Amount' => 10000.00, 'Donor_Id' => 1],
-                ['Donation_Id' => 2, 'Donation_Date' => '2026-10-15', 'Donation_Type' => 'Education Grant', 'Amount' => 8000.00, 'Donor_Id' => 2],
-            ],
-            'donation-item' => [
-                ['Donation_Item_Id' => 1, 'Item_name' => 'Emergency Pediatric Medical Care Fund', 'Quantity' => 1, 'Donation_id' => 1],
-                ['Donation_Item_Id' => 2, 'Item_name' => 'Secondary & SPM Exam Grants', 'Quantity' => 1, 'Donation_id' => 2],
-            ],
-            'donation-allocation' => [
-                ['Allocation_Id' => 1, 'Donation_Item_Id' => 1, 'Orphanage_Id' => 1, 'Allocation_date' => '2026-10-19', 'Quantity_Allocated' => 1],
-            ],
-            'donation-receipt' => [
-                ['Receipt_id' => 1, 'Receipt_date' => '2026-10-19', 'Receipt_reference' => 'RCP-2026-0881', 'Donation_Id' => 1],
-                ['Receipt_id' => 2, 'Receipt_date' => '2026-10-15', 'Receipt_reference' => 'RCP-2026-0882', 'Donation_Id' => 2],
-            ],
+            'donor' => [],
+            'donation' => [],
+            'donation-item' => [],
+            'donation-allocation' => [],
+            'donation-receipt' => [],
         ];
     }
 

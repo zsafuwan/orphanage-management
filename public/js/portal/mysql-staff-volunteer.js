@@ -5,14 +5,8 @@
     const SYNC_KEY = 'hopehaven_mysql_sync_ts';
     const DIR_CTX_KEY = 'hopehaven_active_director_id';
     const STAFF_ORPH_KEY = 'hopehaven_active_staff_orphanage_id';
-    const DEFAULT_ORPHANAGES = [
-        {Orphanage_Id: 1, Name: 'Rumah Anak Yatim Kasih', Address: 'Melaka'},
-        {Orphanage_Id: 2, Name: 'Rumah Kebajikan Harapan', Address: 'Kuala Lumpur'}
-    ];
-    const DEFAULT_DIRECTORS = [
-        {User_Id: 5, Username: 'Sister Sarah (DIR-2026-001)', Role: 'Director', Orphanage_Id: 1, Orphanage_Name: 'Rumah Anak Yatim Kasih'},
-        {User_Id: 6, Username: 'Encik Hafiz Rahman (DIR-2026-002)', Role: 'Director', Orphanage_Id: 2, Orphanage_Name: 'Rumah Kebajikan Harapan'}
-    ];
+    const DEFAULT_ORPHANAGES = [];
+    const DEFAULT_DIRECTORS = [];
     const esc = value => window.HopeHavenSync ? window.HopeHavenSync.escape(value) : String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const today = () => new Date().toLocaleDateString('en-CA');
     const initials = name => {
