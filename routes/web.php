@@ -30,6 +30,8 @@ Route::prefix('staff-volunteer-data')->group(function () {
     Route::post('/attendance', [StaffVolunteerRecordController::class, 'attendance']);
     Route::post('/credential', [StaffVolunteerRecordController::class, 'credential']);
     Route::post('/event', [StaffVolunteerRecordController::class, 'event']);
+    Route::put('/{resource}/{id}', [StaffVolunteerRecordController::class, 'update'])->whereNumber('id');
+    Route::delete('/{resource}/{id}', [StaffVolunteerRecordController::class, 'destroy'])->whereNumber('id');
     Route::post('/{resource}', [StaffVolunteerRecordController::class, 'save']);
 });
 
