@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BillplzPaymentController;
 use App\Http\Controllers\CareRecordController;
 use App\Http\Controllers\DevelopmentRevisionController;
@@ -88,6 +89,8 @@ Route::middleware(['auth', EnsurePortalRole::class.':admin'])->group(function ()
     Route::view('/donations', 'portal.donations')->name('donations');
     Route::view('/register-admin', 'portal.register')->name('register.admin');
     Route::view('/register-director', 'portal.register-director')->name('register.director');
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs');
+    Route::get('/audit-logs/data', [AuditLogController::class, 'data'])->name('audit-logs.data');
     Route::get('/profile', [PortalProfileController::class, 'show'])->name('profile');
 });
 

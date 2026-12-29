@@ -71,6 +71,14 @@
             "Email": "usop@gmail.com",
             "Password": "$2y$12$w08Pyl4EAkHN\/o\/t.FuxMeW7r\/ggtVYnlk5qYgWU2lSMWPy9duvC6",
             "Phone": null
+        },
+        {
+            "User_Id": 13,
+            "Username": "Zarul Safuwan Bin Zulkifli (Administrator)",
+            "Role": "Admin",
+            "Email": null,
+            "Password": null,
+            "Phone": null
         }
     ],
     "orphanage": [
@@ -129,7 +137,7 @@
         {
             "Request_Id": 6,
             "Request_Date": "2026-12-21 02:08:29",
-            "Status": "Pending Admin",
+            "Status": "Approved",
             "Orphanage_Id": 2,
             "User_Id": 9
         },
@@ -254,6 +262,13 @@
             "Decision_Date": "2026-12-21 05:15:28",
             "User_Id": 2,
             "Request_Id": 7
+        },
+        {
+            "Approval_Id": 9,
+            "Decision": "Admin Approved",
+            "Decision_Date": "2026-12-29 18:06:30",
+            "User_Id": 13,
+            "Request_Id": 6
         }
     ],
     "notification": [
@@ -364,6 +379,12 @@
             "Message": "New Director account provisioned: usop wheelchair (DIR-2026-004) (usop@gmail.com) · Orphanage: rumah anak yatim kampung nenas",
             "Status": "Unread",
             "User_Id": 12
+        },
+        {
+            "Notification_Id": 19,
+            "Message": "WR #6 Admin Approved by Zarul Safuwan Bin Zulkifli (Administrator) | Fund: General Orphanage Welfare Allocation | Remarks: Approved by Admin and paid via Billplz payment gateway. (Billplz Paid: RM 750.00, Ref: BPZ-WR-8AF85514D48F4B11)",
+            "Status": "Unread",
+            "User_Id": 13
         }
     ]
 }

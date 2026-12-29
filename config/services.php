@@ -45,8 +45,11 @@ return [
         'api_key' => env('BILLPLZ_API_KEY', ''),
         'collection_id' => env('BILLPLZ_COLLECTION_ID', ''),
         'x_signature_key' => env('BILLPLZ_X_SIGNATURE_KEY', ''),
+        'https_host' => env('BILLPLZ_HTTPS_HOST', 'orphanage-management.test'),
         'callback_url' => env('BILLPLZ_CALLBACK_URL'),
         'redirect_url' => env('BILLPLZ_REDIRECT_URL'),
+        'welfare_callback_url' => env('BILLPLZ_WELFARE_CALLBACK_URL'),
+        'welfare_redirect_url' => env('BILLPLZ_WELFARE_REDIRECT_URL'),
     ],
 
 ];

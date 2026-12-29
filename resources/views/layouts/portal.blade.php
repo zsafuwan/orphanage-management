@@ -160,6 +160,10 @@
                             <i class="fas fa-crown"></i>
                             <span>Register Director</span>
                         </a>
+                        <a href="{{ route('audit-logs') }}" class="nav-item {{ request()->routeIs('audit-logs*') ? 'active' : '' }}">
+                            <i class="fas fa-shield-halved"></i>
+                            <span>Audit Logs</span>
+                        </a>
                         @endif
                     @endif
                 </div>

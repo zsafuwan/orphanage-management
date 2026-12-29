@@ -154,7 +154,7 @@
         <div class="admin-card-head">
             <div class="card-title-wrap">
                 <span class="eyebrow">Action Required</span>
-                <h2 class="card-title">Pending Approvals & Action Queue</h2>
+                <h2 class="card-title">Pending Approvals</h2>
             </div>
             <a class="card-action-link" href="{{ route('welfare-requests') }}">Review Queue <i class="fas fa-arrow-right"></i></a>
         </div>

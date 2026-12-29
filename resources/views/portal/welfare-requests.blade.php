@@ -1,7 +1,7 @@
 @extends('layouts.portal')
 
-@section('title', 'Welfare Requests & Multi-Tier Approvals (Admin Review)')
-@section('breadcrumb', 'Welfare Approvals & Review')
+@section('title', 'Support Requests & Approvals')
+@section('breadcrumb', 'Request Approvals')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/portal/welfare-requests.css') }}?v={{ substr(hash_file('sha256', public_path('css/portal/welfare-requests.css')), 0, 12) }}">
@@ -17,16 +17,16 @@
         <div style="max-width: 680px;">
             
             <h1 style="font-size: 24px; font-weight: 800; margin: 0 0 8px 0; letter-spacing: -0.5px;">
-                Welfare Requests & Request Approvals
+                Support Requests &amp; Approvals
             </h1>
             <p style="font-size: 13.5px; opacity: 0.92; margin: 0; line-height: 1.5;">
-                Review staff support requests after Director approval. Approve or reject forwarded requests; your final decision appears to both Director and Staff.
+                Review staff requests after Director approval. Approve or reject requests here — your decision is shared with both Director and Staff.
             </p>
         </div>
 
         <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
             <button class="btn-primary" style="background: #10b981; border-color: #10b981; font-weight: 700;" onclick="filterAdminRequestsByTab('Pending Admin Approval', $('.tab-btn[data-filter=\'Pending Admin Approval\']'))">
-                <i class="fas fa-stamp"></i> Review Pending Queue
+                <i class="fas fa-stamp"></i> View Pending Requests
             </button>
         </div>
     </div>

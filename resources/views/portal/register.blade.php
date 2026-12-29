@@ -44,7 +44,7 @@
             <i class="fas fa-users-cog"></i>
         </div>
         <div class="prov-metric-info">
-            <div class="m-label">Active Administrators</div>
+            <div class="m-label">Active Admins</div>
             <div class="m-val" id="stat_total_admins">0 Admins</div>
         </div>
     </div>
@@ -62,8 +62,8 @@
             <i class="fas fa-shield-alt"></i>
         </div>
         <div class="prov-metric-info">
-            <div class="m-label">Enforced 2FA Status</div>
-            <div class="m-val">100% Compliant</div>
+            <div class="m-label">Security Check</div>
+            <div class="m-val">Active</div>
         </div>
     </div>
     <div class="prov-metric-card">
@@ -84,10 +84,10 @@
         <div class="provision-card-header">
             <div>
                 <h2 class="provision-card-title">
-                    <i class="fas fa-user-plus" style="color: var(--primary);"></i> Register New Administrator
+                    <i class="fas fa-user-plus" style="color: var(--primary);"></i> Add New Admin
                 </h2>
                 <p class="provision-card-subtitle">
-                    Enter full legal name, official email address, initial password, and institutional Admin ID.
+                    Enter full name, email address, password, and Admin ID.
                 </p>
             </div>
             <span class="badge-role super" style="font-size: 11.5px;">

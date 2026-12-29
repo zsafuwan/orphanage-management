@@ -39,6 +39,33 @@ class BillplzService
             : 'https://www.billplz.com/api/v3';
     }
 
+    public function normalizeBillplzUrl(?string $url): ?string
+    {
+        $raw = trim((string) ($url ?? ''));
+        if ($raw === '') {
+            return null;
+        }
+
+        $parts = parse_url($raw);
+        if (! is_array($parts) || empty($parts['host'])) {
+            return $raw;
+        }
+
+        $host = strtolower((string) $parts['host']);
+        $isLocalOrIp = in_array($host, ['localhost', '127.0.0.1', '0.0.0.0'], true)
+            || filter_var($host, FILTER_VALIDATE_IP) !== false;
+
+        // Billplz strictly requires an HTTPS URL on port 443 with a valid domain host.
+        $targetHost = $isLocalOrIp
+            ? trim((string) config('services.billplz.https_host', 'orphanage-management.test'))
+            : $host;
+
+        $path = (string) ($parts['path'] ?? '/');
+        $query = isset($parts['query']) && $parts['query'] !== '' ? '?'.$parts['query'] : '';
+
+        return 'https://'.$targetHost.$path.$query;
+    }
+
     public function createBill(array $params): array
     {
         if (! $this->isConfigured()) {
@@ -51,8 +78,8 @@ class BillplzService
             'mobile' => ! empty($params['mobile']) ? $params['mobile'] : null,
             'name' => mb_substr(trim((string) ($params['name'] ?? 'IOWRMS Donor')), 0, 255),
             'amount' => (int) ($params['amount'] ?? 0),
-            'callback_url' => $params['callback_url'] ?? null,
-            'redirect_url' => $params['redirect_url'] ?? null,
+            'callback_url' => $this->normalizeBillplzUrl($params['callback_url'] ?? null),
+            'redirect_url' => $this->normalizeBillplzUrl($params['redirect_url'] ?? null),
             'description' => mb_substr(trim((string) ($params['description'] ?? 'IOWRMS Donation')), 0, 200),
             'reference_1_label' => mb_substr(trim((string) ($params['reference_1_label'] ?? 'Fund')), 0, 20),
             'reference_1' => mb_substr(trim((string) ($params['reference_1'] ?? $params['fund'] ?? 'General Orphanage Welfare Fund')), 0, 120),

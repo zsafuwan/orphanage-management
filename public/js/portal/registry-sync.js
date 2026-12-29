@@ -16,6 +16,55 @@
     const level = child => { const grade = Number(String(child.grade).match(/\d+/)?.[0]); return grade <= 6 ? 'primary' : grade <= 9 ? 'lower_secondary' : grade ? 'upper_secondary' : 'other'; };
     const dateLabel = date => date ? new Date(date+'T12:00:00').toLocaleDateString('en-MY',{day:'numeric',month:'short',year:'numeric'}) : 'Not scheduled';
 
+    const DISMISSED_ALERTS_KEY = 'hh_dismissed_duty_alerts_v1';
+    function getDismissedDutyAlerts() {
+        try {
+            const raw = sessionStorage.getItem(DISMISSED_ALERTS_KEY);
+            const arr = raw ? JSON.parse(raw) : [];
+            return new Set(Array.isArray(arr) ? arr : []);
+        } catch (_) {
+            return new Set();
+        }
+    }
+    function updateDutyAlertCounts(cards) {
+        const counts = {
+            all: cards.length,
+            clinical: cards.filter(a => a.cat === 'clinical').length,
+            medication: cards.filter(a => a.cat === 'medication').length,
+            supplies: cards.filter(a => a.cat === 'supplies').length,
+        };
+        const labels = {all: 'All', clinical: 'Health', medication: 'Meds', supplies: 'Supplies'};
+        document.querySelectorAll('[data-alert-filter]').forEach(btn => {
+            const k = btn.dataset.alertFilter;
+            if (labels[k]) btn.textContent = `${labels[k]} (${counts[k] ?? 0})`;
+        });
+        const badgeNum = document.getElementById('duty_badge_num');
+        if (badgeNum) badgeNum.textContent = String(cards.length);
+    }
+    window.dismissDutyAlert = function (alertId) {
+        if (!alertId) return;
+        const set = getDismissedDutyAlerts();
+        set.add(String(alertId));
+        try { sessionStorage.setItem(DISMISSED_ALERTS_KEY, JSON.stringify(Array.from(set))); } catch (_) {}
+        const card = document.getElementById(alertId);
+        if (card) {
+            card.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.96)';
+            setTimeout(() => {
+                card.remove();
+                const remaining = Array.from(document.querySelectorAll('.duty-alert-card')).map(el => ({
+                    cat: el.dataset.category || 'medication',
+                }));
+                updateDutyAlertCounts(remaining);
+                const dutyBox = document.getElementById('duty_alerts_grid');
+                if (dutyBox && remaining.length === 0) {
+                    dutyBox.innerHTML = '<div style="padding: 20px; text-align: center; color: #64748b; font-size: 13px;">No active duty alerts.</div>';
+                }
+            }, 200);
+        }
+    };
+
     function renderMedical(children) {
         const table = document.querySelector('.med-table tbody');
         if (!table) return;
@@ -171,31 +220,28 @@
                     };
                 }),
             ];
-            dutyBox.innerHTML = alertCards.length > 0
-                ? alertCards.map(item => `
-                    <div class="duty-alert-card" id="${escape(item.id)}" data-category="${escape(item.cat)}">
-                        <div class="duty-alert-icon"><i class="fas ${escape(item.icon)}"></i></div>
+            const dismissedSet = getDismissedDutyAlerts();
+            const visibleAlerts = alertCards.filter(item => !dismissedSet.has(item.id));
+            dutyBox.innerHTML = visibleAlerts.length > 0
+                ? visibleAlerts.map(item => {
+                    const tagLabel = item.cat === 'clinical' ? 'Health' : (item.cat === 'medication' ? 'Care Note' : 'Supplies');
+                    return `
+                    <div class="duty-alert-card alert-${escape(item.cat)}" id="${escape(item.id)}" data-category="${escape(item.cat)}">
+                        <div class="duty-alert-icon"><i class="fas ${escape(item.icon)}" aria-hidden="true"></i></div>
                         <div class="duty-alert-body">
+                            <div class="duty-alert-top-row">
+                                <span class="duty-alert-tag">${escape(tagLabel)}</span>
+                            </div>
                             <div class="duty-alert-title">${escape(item.title)}</div>
                             <div class="duty-alert-desc">${escape(item.desc)}</div>
                         </div>
-                        <button type="button" class="duty-dismiss-btn" onclick="dismissDutyAlert('${escape(item.id)}')" title="Dismiss alert">&times;</button>
-                    </div>
-                `).join('')
-                : '<div style="padding: 18px; text-align: center; color: #64748b; font-size: 13px;">No active duty alerts.</div>';
-            const counts = {
-                all: alertCards.length,
-                clinical: alertCards.filter(a => a.cat === 'clinical').length,
-                medication: alertCards.filter(a => a.cat === 'medication').length,
-                supplies: 0,
-            };
-            const labels = {all: 'All', clinical: 'Health', medication: 'Meds', supplies: 'Supplies'};
-            document.querySelectorAll('[data-alert-filter]').forEach(btn => {
-                const k = btn.dataset.alertFilter;
-                if (labels[k]) btn.textContent = `${labels[k]} (${counts[k] ?? 0})`;
-            });
-            const badgeNum = document.getElementById('duty_badge_num');
-            if (badgeNum) badgeNum.textContent = String(alertCards.length);
+                        <button type="button" class="duty-dismiss-btn" onclick="dismissDutyAlert('${escape(item.id)}')" title="Dismiss alert" aria-label="Dismiss alert">
+                            <i class="fas fa-times" aria-hidden="true"></i>
+                        </button>
+                    </div>`;
+                }).join('')
+                : '<div style="padding: 20px; text-align: center; color: #64748b; font-size: 13px;">No active duty alerts.</div>';
+            updateDutyAlertCounts(visibleAlerts);
         }
         const clinicCountEl = document.getElementById('admin_queue_clinic_count');
         if (clinicCountEl && careLoaded) {

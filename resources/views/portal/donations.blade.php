@@ -1,7 +1,7 @@
 @extends('layouts.portal')
 
-@section('title', 'Executive Donations & Spending Overview')
-@section('breadcrumb', 'Workspace | Admin Donations & Cash Flow')
+@section('title', 'Donations & Spending')
+@section('breadcrumb', 'Donations')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/portal/donations.css') }}?v={{ substr(hash_file('sha256', public_path('css/portal/donations.css')), 0, 12) }}">
@@ -28,10 +28,10 @@
 
         <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
             <button type="button" class="btn-primary" onclick="openModal('modal_record_donation')">
-                <i class="fas fa-plus-circle"></i> Record Contribution
+                <i class="fas fa-plus-circle"></i> Add Donation
             </button>
             <button type="button" class="btn-outline" onclick="openModal('modal_register_donor')">
-                <i class="fas fa-user-plus"></i> Register Donor
+                <i class="fas fa-user-plus"></i> Add Donor
             </button>
         </div>
     </div>

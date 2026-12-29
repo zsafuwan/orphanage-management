@@ -12,17 +12,17 @@
 <div class="page-header-card">
     <div>
         
-        <h1 class="page-title">Inventory Balances, Suppliers & Welfare Distribution</h1>
+        <h1 class="page-title">Inventory, Suppliers &amp; Supplies</h1>
         <p class="page-desc">
-            Monitor storeroom inventory levels and minimum reorder thresholds, record delivery receipts & issues, manage certified suppliers, and trace supplies distributed to approved welfare requests.
+            Track storeroom stock and low-stock alerts, log incoming and outgoing supplies, manage suppliers, and follow approved requests.
         </p>
     </div>
     <div class="header-action-group">
         <button class="btn-primary" onclick="openModal('modal_stock_receipt')">
-            <i class="fas fa-arrow-down"></i> Record Stock Receipt
+            <i class="fas fa-arrow-down"></i> Add Incoming Stock
         </button>
         <button class="btn-outline" onclick="openModal('modal_stock_issue')">
-            <i class="fas fa-arrow-up"></i> Record Stock Issue
+            <i class="fas fa-arrow-up"></i> Give Out Stock
         </button>
         <button class="btn-outline" onclick="openModal('modal_add_supplier')">
             <i class="fas fa-truck"></i> Add Supplier
@@ -40,7 +40,7 @@
             </div>
         </div>
         <div class="metric-val">0 Units</div>
-        <div class="metric-sub">0 active SKU lines in storeroom</div>
+        <div class="metric-sub">0 items in storeroom</div>
     </div>
 
     <div class="metric-card">

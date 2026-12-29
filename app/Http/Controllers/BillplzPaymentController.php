@@ -168,8 +168,8 @@ class BillplzPaymentController extends Controller
                 : redirect()->route('welfare-requests')->with('welfare_payment_status', ['paid' => false, 'error' => $msg]);
         }
 
-        $callbackUrl = route('billplz.welfare.callback');
-        $redirectUrl = route('billplz.welfare.redirect');
+        $callbackUrl = config('services.billplz.welfare_callback_url') ?: route('billplz.welfare.callback');
+        $redirectUrl = config('services.billplz.welfare_redirect_url') ?: route('billplz.welfare.redirect');
         $ticketLabel = trim((string) ($data['ticket_id'] ?? '')) ?: ('WR-'.date('Y').'-'.str_pad((string) $requestId, 3, '0', STR_PAD_LEFT));
         $approvedBy = trim((string) ($data['approved_by'] ?? '')) ?: 'Sister Grace (Orphanage Admin)';
         $email = trim((string) ($data['email'] ?? '')) ?: 'admin@hopehaven.org.my';

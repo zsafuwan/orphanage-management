@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Auth\SqlsrvUser;
+use App\Services\DatabaseSecurityService;
 use App\Services\PortalProfileService;
 use App\Services\StaffResumes;
 use App\Services\StaffVolunteerRecords;
@@ -71,6 +72,19 @@ class PortalProfileController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
+        app(DatabaseSecurityService::class)->logAuditEvent(
+            'dbo.User',
+            'PROFILE_UPDATED',
+            $user->email ?: (string) $user->getAuthIdentifier(),
+            [
+                'email' => strtolower(trim((string) $user->email)),
+                'username' => $user->name,
+                'role' => $user->role,
+                'shift_status' => $data['shift_status'] ?? null,
+            ],
+            $request->ip()
+        );
+
         return response()->json([
             'saved' => true,
             'profile' => $updated,
@@ -90,6 +104,18 @@ class PortalProfileController extends Controller
         ]);
 
         $profiles->updatePassword($user, $data['current_password'], $data['new_password']);
+
+        app(DatabaseSecurityService::class)->logAuditEvent(
+            'dbo.User',
+            'PASSWORD_CHANGED',
+            $user->email ?: (string) $user->getAuthIdentifier(),
+            [
+                'email' => strtolower(trim((string) $user->email)),
+                'username' => $user->name,
+                'role' => $user->role,
+            ],
+            $request->ip()
+        );
 
         return response()->json([
             'saved' => true,
@@ -113,6 +139,19 @@ class PortalProfileController extends Controller
             $user,
             $data['shift_status'] ?? null,
             $data['shift_note'] ?? null
+        );
+
+        app(DatabaseSecurityService::class)->logAuditEvent(
+            'dbo.User',
+            'PROFILE_UPDATED',
+            $user->email ?: (string) $user->getAuthIdentifier(),
+            [
+                'email' => strtolower(trim((string) $user->email)),
+                'username' => $user->name,
+                'role' => $user->role,
+                'shift_status' => $data['shift_status'] ?? null,
+            ],
+            $request->ip()
         );
 
         return response()->json([
