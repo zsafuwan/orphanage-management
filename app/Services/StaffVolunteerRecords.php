@@ -491,4 +491,92 @@ class StaffVolunteerRecords
             ]);
         }
     }
+
+    public function updateStaff(int $staffId, array $data): bool
+    {
+        $conn = $this->db();
+        $updates = [];
+
+        if (array_key_exists('Name', $data) && $data['Name'] !== null) {
+            $updates['Name'] = mb_substr(trim((string) $data['Name']), 0, 100);
+        }
+        if (array_key_exists('Position', $data)) {
+            $updates['Position'] = $data['Position'] !== null ? mb_substr(trim((string) $data['Position']), 0, 50) : null;
+        }
+        if (array_key_exists('Contact_Number', $data)) {
+            $updates['Contact_Number'] = $data['Contact_Number'] !== null ? mb_substr(trim((string) $data['Contact_Number']), 0, 20) : null;
+        }
+        if (array_key_exists('Orphanage_Id', $data)) {
+            $updates['Orphanage_Id'] = $data['Orphanage_Id'] !== null ? (int) $data['Orphanage_Id'] : null;
+        }
+        if (array_key_exists('User_Id', $data)) {
+            $updates['User_Id'] = $data['User_Id'] !== null ? (int) $data['User_Id'] : null;
+        }
+
+        if (empty($updates)) {
+            return false;
+        }
+
+        return $conn->table('staff')
+            ->where('Staff_Id', $staffId)
+            ->update($updates) > 0;
+    }
+
+    public function deleteStaff(int $staffId, bool $deleteRelated = false): bool
+    {
+        $conn = $this->db();
+
+        return $conn->transaction(function () use ($conn, $staffId, $deleteRelated) {
+            if ($deleteRelated) {
+                $conn->table('duty_assignment')->where('Staff_Id', $staffId)->delete();
+                $conn->table('staff_qualification')->where('Staff_Id', $staffId)->delete();
+                $conn->table('training_record')->where('Staff_Id', $staffId)->delete();
+            }
+
+            return $conn->table('staff')
+                ->where('Staff_Id', $staffId)
+                ->delete() > 0;
+        });
+    }
+
+    public function updateVolunteer(int $volunteerId, array $data): bool
+    {
+        $conn = $this->db();
+        $updates = [];
+
+        if (array_key_exists('Name', $data) && $data['Name'] !== null) {
+            $updates['Name'] = mb_substr(trim((string) $data['Name']), 0, 100);
+        }
+        if (array_key_exists('Contact_Number', $data)) {
+            $updates['Contact_Number'] = $data['Contact_Number'] !== null ? mb_substr(trim((string) $data['Contact_Number']), 0, 20) : null;
+        }
+        if (array_key_exists('Email', $data)) {
+            $updates['Email'] = $data['Email'] !== null ? mb_substr(strtolower(trim((string) $data['Email'])), 0, 100) : null;
+        }
+
+        if (empty($updates)) {
+            return false;
+        }
+
+        return $conn->table('volunteer')
+            ->where('Volunteer_Id', $volunteerId)
+            ->update($updates) > 0;
+    }
+
+    public function deleteVolunteer(int $volunteerId, bool $deleteRelated = false): bool
+    {
+        $conn = $this->db();
+
+        return $conn->transaction(function () use ($conn, $volunteerId, $deleteRelated) {
+            if ($deleteRelated) {
+                $conn->table('event_registration')->where('Volunteer_Id', $volunteerId)->delete();
+                $conn->table('volunteer_attendance')->where('Volunteer_Id', $volunteerId)->delete();
+                $conn->table('training_record')->where('Volunteer_Id', $volunteerId)->delete();
+            }
+
+            return $conn->table('volunteer')
+                ->where('Volunteer_Id', $volunteerId)
+                ->delete() > 0;
+        });
+    }
 }

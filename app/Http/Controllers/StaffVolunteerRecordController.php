@@ -565,42 +565,276 @@ class StaffVolunteerRecordController extends Controller
         }
         $id = $request->validate(['record_id' => 'nullable|integer|min:1'])['record_id'] ?? null;
 
-        $row = $records->db()->transaction(function () use ($records, $table, $key, $data, $id) {
-            $conn = $records->db();
-            if ($key && $id) {
-                abort_unless($conn->table($table)->where($key, $id)->exists(), 404);
-                $conn->table($table)->where($key, $id)->update($data);
-            } elseif ($key) {
-                $id = $conn->table($table)->insertGetId($data, $key);
-            } elseif ($table === 'duty_assignment') {
-                $records->assignDuty((int) $data['Staff_Id'], (int) $data['Duty_Id'], $data['Assignment_date'] ?? null);
+        try {
+            $row = $records->db()->transaction(function () use ($records, $table, $key, $data, $id) {
+                $conn = $records->db();
+                if ($key && $id) {
+                    abort_unless($conn->table($table)->where($key, $id)->exists(), 404);
+                    $conn->table($table)->where($key, $id)->update($data);
+                } elseif ($key) {
+                    $id = $conn->table($table)->insertGetId($data, $key);
+                } elseif ($table === 'duty_assignment') {
+                    $records->assignDuty((int) $data['Staff_Id'], (int) $data['Duty_Id'], $data['Assignment_date'] ?? null);
 
-                return $data;
-            } elseif ($table === 'event_registration') {
-                $exists = $conn->table('event_registration')
-                    ->where('Event_Id', $data['Event_Id'])
-                    ->where('Volunteer_Id', $data['Volunteer_Id'])
-                    ->exists();
-                if ($exists) {
-                    $conn->table('event_registration')
+                    return $data;
+                } elseif ($table === 'event_registration') {
+                    $exists = $conn->table('event_registration')
                         ->where('Event_Id', $data['Event_Id'])
                         ->where('Volunteer_Id', $data['Volunteer_Id'])
-                        ->update(['Status' => $data['Status'] ?? 'Registered']);
-                } else {
-                    $conn->table('event_registration')->insert([
-                        'Event_Id' => $data['Event_Id'],
-                        'Volunteer_Id' => $data['Volunteer_Id'],
-                        'Registered_At' => $data['Registered_At'] ?? now()->toDateTimeString(),
-                        'Status' => $data['Status'] ?? 'Registered',
-                    ]);
+                        ->exists();
+                    if ($exists) {
+                        $conn->table('event_registration')
+                            ->where('Event_Id', $data['Event_Id'])
+                            ->where('Volunteer_Id', $data['Volunteer_Id'])
+                            ->update(['Status' => $data['Status'] ?? 'Registered']);
+                    } else {
+                        $conn->table('event_registration')->insert([
+                            'Event_Id' => $data['Event_Id'],
+                            'Volunteer_Id' => $data['Volunteer_Id'],
+                            'Registered_At' => $data['Registered_At'] ?? now()->toDateTimeString(),
+                            'Status' => $data['Status'] ?? 'Registered',
+                        ]);
+                    }
+
+                    return $data;
                 }
 
-                return $data;
+                $row = $conn->table($table)->where($key, $id)->first();
+                $records->snapshot();
+
+                return $row;
+            });
+
+            return response()->json(['record' => $row]);
+        } catch (\Throwable $e) {
+            if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
             }
 
-            return $conn->table($table)->where($key, $id)->first();
-        });
+            if (! $key) {
+                throw $e;
+            }
 
-        return response()->json(['record' => $row]);
+            $defaults = StaffVolunteerRecords::defaultSnapshot();
+            $row = LocalBackupStore::upsert(
+                StaffVolunteerRecords::BACKUP_KEY,
+                $resource,
+                $key,
+                $data,
+                $id ? (int) $id : null,
+                $defaults
+            );
+
+            return response()->json(['record' => $row, 'backup_failover' => true]);
+        }
+    }
+
+    public function update(Request $request, string $resource, int $id, StaffVolunteerRecords $records)
+    {
+        if ($resource === 'staff') {
+            $data = $request->validate([
+                'Name' => 'required|string|max:100',
+                'Position' => 'nullable|string|max:50',
+                'Contact_Number' => 'nullable|string|max:20',
+                'Orphanage_Id' => 'nullable|integer',
+                'User_Id' => 'nullable|integer',
+            ]);
+
+            try {
+                $updated = $records->updateStaff($id, $data);
+                $row = $records->db()->table('staff')->where('Staff_Id', $id)->first();
+                $records->snapshot();
+
+                return response()->json([
+                    'ok' => $updated || $row !== null,
+                    'record' => $row,
+                    'message' => 'Staff updated.',
+                ]);
+            } catch (\Throwable $e) {
+                if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                    throw $e;
+                }
+
+                $defaults = StaffVolunteerRecords::defaultSnapshot();
+                $row = LocalBackupStore::upsert(
+                    StaffVolunteerRecords::BACKUP_KEY,
+                    'staff',
+                    'Staff_Id',
+                    $data,
+                    $id,
+                    $defaults
+                );
+
+                return response()->json([
+                    'ok' => true,
+                    'record' => $row,
+                    'backup_failover' => true,
+                    'message' => 'Staff updated.',
+                ]);
+            }
+        }
+
+        if ($resource === 'volunteer') {
+            $data = $request->validate([
+                'Name' => 'required|string|max:100',
+                'Contact_Number' => 'nullable|string|max:20',
+                'Email' => 'nullable|email|max:100',
+            ]);
+
+            try {
+                $updated = $records->updateVolunteer($id, $data);
+                $row = $records->db()->table('volunteer')->where('Volunteer_Id', $id)->first();
+                $records->snapshot();
+
+                return response()->json([
+                    'ok' => $updated || $row !== null,
+                    'record' => $row,
+                    'message' => 'Volunteer updated.',
+                ]);
+            } catch (\Throwable $e) {
+                if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                    throw $e;
+                }
+
+                $defaults = StaffVolunteerRecords::defaultSnapshot();
+                $row = LocalBackupStore::upsert(
+                    StaffVolunteerRecords::BACKUP_KEY,
+                    'volunteer',
+                    'Volunteer_Id',
+                    $data,
+                    $id,
+                    $defaults
+                );
+
+                return response()->json([
+                    'ok' => true,
+                    'record' => $row,
+                    'backup_failover' => true,
+                    'message' => 'Volunteer updated.',
+                ]);
+            }
+        }
+
+        abort(404);
+    }
+
+    public function destroy(Request $request, string $resource, StaffVolunteerRecords $records, ?int $id = null)
+    {
+        if ($id !== null && ! $request->has('record_id')) {
+            $request->merge(['record_id' => $id]);
+        }
+
+        [$table, $key] = $records->definition($resource);
+        $deleteRelated = $request->boolean('delete_related', false);
+
+        if ($key) {
+            $recordId = (int) $request->validate(['record_id' => 'required|integer|min:1'])['record_id'];
+
+            try {
+                $deleted = $records->db()->transaction(function () use ($records, $table, $key, $recordId, $deleteRelated) {
+                    $conn = $records->db();
+
+                    if ($deleteRelated && $table === 'staff') {
+                        $conn->table('duty_assignment')->where('Staff_Id', $recordId)->delete();
+                        $conn->table('staff_qualification')->where('Staff_Id', $recordId)->delete();
+                        $conn->table('training_record')->where('Staff_Id', $recordId)->delete();
+                    } elseif ($deleteRelated && $table === 'volunteer') {
+                        $conn->table('event_registration')->where('Volunteer_Id', $recordId)->delete();
+                        $conn->table('volunteer_attendance')->where('Volunteer_Id', $recordId)->delete();
+                        $conn->table('training_record')->where('Volunteer_Id', $recordId)->delete();
+                    }
+
+                    return $conn->table($table)->where($key, $recordId)->delete() > 0;
+                });
+
+                abort_unless($deleted, 404);
+                $records->snapshot();
+
+                return response()->json([
+                    'deleted' => true,
+                    'resource' => $resource,
+                    'record_id' => $recordId,
+                ]);
+            } catch (\Throwable $e) {
+                if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                    throw $e;
+                }
+
+                $defaults = StaffVolunteerRecords::defaultSnapshot();
+                $snapshot = LocalBackupStore::read(StaffVolunteerRecords::BACKUP_KEY, $defaults);
+                $rows = $snapshot[$resource] ?? [];
+                $remaining = array_values(array_filter(
+                    $rows,
+                    fn ($item) => (int) (is_array($item) ? ($item[$key] ?? 0) : ($item->{$key} ?? 0)) !== $recordId
+                ));
+
+                abort_unless(count($remaining) < count($rows), 404);
+
+                $snapshot[$resource] = $remaining;
+                if ($deleteRelated && $table === 'staff') {
+                    $snapshot['duty-assignment'] = array_values(array_filter(
+                        $snapshot['duty-assignment'] ?? [],
+                        fn ($item) => (int) (is_array($item) ? ($item['Staff_Id'] ?? 0) : ($item->Staff_Id ?? 0)) !== $recordId
+                    ));
+                    $snapshot['staff-qualification'] = array_values(array_filter(
+                        $snapshot['staff-qualification'] ?? [],
+                        fn ($item) => (int) (is_array($item) ? ($item['Staff_Id'] ?? 0) : ($item->Staff_Id ?? 0)) !== $recordId
+                    ));
+                    $snapshot['training-record'] = array_values(array_filter(
+                        $snapshot['training-record'] ?? [],
+                        fn ($item) => (int) (is_array($item) ? ($item['Staff_Id'] ?? 0) : ($item->Staff_Id ?? 0)) !== $recordId
+                    ));
+                } elseif ($deleteRelated && $table === 'volunteer') {
+                    $snapshot['event-registration'] = array_values(array_filter(
+                        $snapshot['event-registration'] ?? [],
+                        fn ($item) => (int) (is_array($item) ? ($item['Volunteer_Id'] ?? 0) : ($item->Volunteer_Id ?? 0)) !== $recordId
+                    ));
+                    $snapshot['volunteer-attendance'] = array_values(array_filter(
+                        $snapshot['volunteer-attendance'] ?? [],
+                        fn ($item) => (int) (is_array($item) ? ($item['Volunteer_Id'] ?? 0) : ($item->Volunteer_Id ?? 0)) !== $recordId
+                    ));
+                    $snapshot['training-record'] = array_values(array_filter(
+                        $snapshot['training-record'] ?? [],
+                        fn ($item) => (int) (is_array($item) ? ($item['Volunteer_Id'] ?? 0) : ($item->Volunteer_Id ?? 0)) !== $recordId
+                    ));
+                }
+
+                LocalBackupStore::write(StaffVolunteerRecords::BACKUP_KEY, $snapshot);
+
+                return response()->json([
+                    'deleted' => true,
+                    'resource' => $resource,
+                    'record_id' => $recordId,
+                    'backup_failover' => true,
+                ]);
+            }
+        }
+
+        if ($table === 'duty_assignment') {
+            $data = $request->validate([
+                'Staff_Id' => 'required|integer|min:1',
+                'Duty_Id' => 'required|integer|min:1',
+            ]);
+            $deleted = $records->db()->table('duty_assignment')
+                ->where('Staff_Id', (int) $data['Staff_Id'])
+                ->where('Duty_Id', (int) $data['Duty_Id'])
+                ->delete() > 0;
+        } elseif ($table === 'event_registration') {
+            $data = $request->validate([
+                'Event_Id' => 'required|integer|min:1',
+                'Volunteer_Id' => 'required|integer|min:1',
+            ]);
+            $deleted = $records->db()->table('event_registration')
+                ->where('Event_Id', (int) $data['Event_Id'])
+                ->where('Volunteer_Id', (int) $data['Volunteer_Id'])
+                ->delete() > 0;
+        } else {
+            abort(400, 'Unsupported delete target.');
+        }
+
+        abort_unless($deleted, 404);
+        $records->snapshot();
+
+        return response()->json(['deleted' => true, 'resource' => $resource]);
     }
 }

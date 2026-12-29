@@ -523,7 +523,7 @@
 
             return `
                 <div class="searchable-staff" data-category="Staff" data-staff-id="${esc(s.Staff_Id)}" data-orphanage-id="${esc(s.Orphanage_Id ?? '')}">
-                    <div class="child-profile-card">
+                    <div class="child-profile-card" data-id="${esc(s.Staff_Id)}" data-type="staff">
                         <div>
                             <div class="card-top-info">
                                 <img src="${photo}" class="avatar-large" alt="${esc(s.Name)}">
@@ -576,7 +576,7 @@
 
             return `
                 <div class="searchable-staff" data-category="Volunteer" data-volunteer-id="${esc(v.Volunteer_Id)}">
-                    <div class="child-profile-card">
+                    <div class="child-profile-card" data-id="${esc(v.Volunteer_Id)}" data-type="volunteer">
                         <div>
                             <div class="card-top-info">
                                 <img src="${photo}" class="avatar-large" alt="${esc(v.Name)}">
