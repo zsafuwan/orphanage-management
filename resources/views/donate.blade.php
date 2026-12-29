@@ -73,12 +73,14 @@
 
                 <label for="donate-orphanage">Beneficiary Orphanage <span>*</span></label>
                 <select id="donate-orphanage" name="orphanage_id" class="form-control" required>
-                    @foreach(($orphanages ?? [['Orphanage_Id' => 1, 'Name' => 'Rumah Anak Yatim Kasih']]) as $home)
-                        @php $homeId = (string) ($home['Orphanage_Id'] ?? 1); @endphp
-                        <option value="{{ $homeId }}" @selected((string) old('orphanage_id', '1') === $homeId)>
+                    @forelse($orphanages as $home)
+                        @php $homeId = (string) $home['Orphanage_Id']; @endphp
+                        <option value="{{ $homeId }}" @selected((string) old('orphanage_id') === $homeId)>
                             {{ $home['Name'] ?? 'IOWRMS Home' }}@if(!empty($home['Address'])) ({{ $home['Address'] }})@endif
                         </option>
-                    @endforeach
+                    @empty
+                        <option value="">No registered orphanages available</option>
+                    @endforelse
                 </select>
 
                 <label for="donate-fund">Fund allocation <span>*</span></label>

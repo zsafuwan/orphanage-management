@@ -38,7 +38,7 @@
 </div>
 
 @php
-    $adminAccount = $portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin');
+    $adminAccount = $portalAccount;
 @endphp
 <!-- Clearance Level Ribbon -->
 <div class="rbac-banner" style="margin-bottom: 20px;">

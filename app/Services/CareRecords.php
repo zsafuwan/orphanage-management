@@ -93,7 +93,10 @@ class CareRecords
         } catch (Throwable $e) {
             Log::warning('CareRecords PostgreSQL snapshot failed, serving local backup: '.$e->getMessage());
 
-            return LocalBackupStore::read(self::BACKUP_KEY, self::defaultSnapshot());
+            $backup = LocalBackupStore::read(self::BACKUP_KEY, self::defaultSnapshot());
+            $backup['orphanage'] = app(OrphanageDirectory::class)->allForCare();
+
+            return $backup;
         }
     }
 }

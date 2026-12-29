@@ -9,7 +9,6 @@
 @endpush
 
 @php
-    $profile = $profile ?? app(\App\Services\PortalProfileService::class)->buildFull(auth()->user(), 'staff');
     $inputEmail = in_array($profile['email'], ['Not set', 'Not signed in'], true) ? '' : $profile['email'];
     $inputPhone = $profile['phone'] === 'Not set' ? '' : $profile['phone'];
     $inputAddress = $profile['address'] === 'Not set' ? '' : $profile['address'];

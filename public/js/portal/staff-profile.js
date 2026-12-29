@@ -238,7 +238,7 @@ function updateProfileDOM(fullname, username, affiliation, ward, email, phone, a
     $('#hero_avatar_display').text(initials);
     $('.user-avatar, .topbar-avatar').text(initials);
     $('.user-meta-name').text(fullname);
-    $('.topbar-username').text(username);
+    $('.topbar-username').text(fullname);
 
     $('#display_username').text(username);
     $('#hero_username_text').text(username);

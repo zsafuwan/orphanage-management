@@ -11,7 +11,7 @@
 @section('content')
 
 @php
-    $adminAuthorizer = $portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin');
+    $adminAuthorizer = $portalAccount;
     $authorizerTag = $adminAuthorizer['full_name'].' ('.$adminAuthorizer['staff_code'].')';
 @endphp
 <!-- Restricted Administrative Context Hero -->
@@ -603,7 +603,7 @@
         $('#modal_director_voucher').fadeOut(200);
     }
 
-    function handleDirectorProvision(e) {
+    async function handleDirectorProvision(e) {
         e.preventDefault();
 
         var orphanageName = ($('#director_orphanage_name').val() || '').trim();
@@ -643,40 +643,12 @@
 
         btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Creating Director ' + escDirHtml(directorId) + '...');
 
-        setTimeout(function() {
-            btn.prop('disabled', false).html(originalBtnHtml);
-
-            var initials = fullName.split(' ').filter(Boolean).map(function(n) { return n[0]; }).join('').substring(0, 2).toUpperCase() || 'DR';
-            var newRow =
-                '<tr class="newly-added" data-director-id="' + escDirHtml(directorId) + '">' +
-                    '<td><span class="badge-admin-id"><i class="fas fa-id-badge"></i> ' + escDirHtml(directorId) + '</span></td>' +
-                    '<td>' +
-                        '<div class="admin-profile-cell">' +
-                            '<div class="admin-avatar" style="background: #3f4e63;">' + escDirHtml(initials) + '</div>' +
-                            '<div>' +
-                                '<div class="admin-cell-name">' + escDirHtml(fullName) + '</div>' +
-                                '<div class="admin-cell-email">Orphanage Director</div>' +
-                            '</div>' +
-                        '</div>' +
-                    '</td>' +
-                    '<td><span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef2e5;color:#2f6145;"><i class="fas fa-home"></i> ' + escDirHtml(orphanageName) + '</span></td>' +
-                    '<td><code>' + escDirHtml(email) + '</code></td>' +
-                    '<td><span style="color: #334155; font-size: 12px; font-weight: 500;">' + escDirHtml(currentDirectorAuthorizer) + '</span></td>' +
-                    '<td><span class="status-indicator active"><span class="status-dot"></span> Active</span></td>' +
-                    '<td style="text-align: right;">' +
-                        '<button class="table-action-btn" onclick="viewDirectorVoucherModal(\'' + escDirAttr(directorId) + '\', \'' + escDirAttr(fullName) + '\', \'' + escDirAttr(orphanageName) + '\', \'' + escDirAttr(email) + '\', \'' + escDirAttr(currentDirectorAuthorizer) + '\', \'' + escDirAttr(password) + '\')">' +
-                            '<i class="fas fa-file-invoice"></i> Voucher' +
-                        '</button>' +
-                    '</td>' +
-                '</tr>';
-
-            $('#directors_tbody').prepend(newRow);
-
+        try {
+            await window.HopeHavenSqlsrvWelfare.provisionAccount({
+                username: fullName, role: 'Director', email, password,
+                admin_id: directorId, orphanage_name: orphanageName
+            });
             nextDirectorIdNumber++;
-            var totalDirectors = $('#directors_tbody tr').length;
-            $('#stat_total_directors').text(totalDirectors + ' Directors');
-            $('#director_count_badge').text(totalDirectors + ' Registered');
-
             var year = new Date().getFullYear();
             var nextFormatted = "DIR-" + year + "-" + String(nextDirectorIdNumber).padStart(3, '0');
             $('#stat_next_director_id').text(nextFormatted);
@@ -689,7 +661,11 @@
             $('#director_id').val(nextFormatted);
             $('#dir_pw_strength_fill').removeClass('weak medium strong').css('width', '0%');
             $('#dir_pw_strength_text').text('Minimum 8 characters with letters & numbers').css('color', '#64748b');
-        }, 350);
+        } catch (error) {
+            showDirToast(escDirHtml(error.message || 'Could not create account.'), false);
+        } finally {
+            btn.prop('disabled', false).html(originalBtnHtml);
+        }
     }
 
     function filterDirectors(query) {

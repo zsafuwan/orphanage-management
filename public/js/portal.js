@@ -400,7 +400,7 @@ function handleStockReceiptSubmit(event) {
             <td style="font-weight: 700; color: #10b981;">+${qty} units</td>
             <td style="font-size: 12px; color: #64748b;">Today</td>
             <td>${supplier}</td>
-            <td><span class="badge badge-secondary">Central Storeroom</span></td>
+            <td><span class="badge badge-secondary">Received</span></td>
         </tr>
     `;
 

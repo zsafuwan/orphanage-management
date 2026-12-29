@@ -180,14 +180,8 @@
         })).filter(h => h.Orphanage_Id > 0 && h.Name);
     }
 
-    function getRegisteredOrphanageCount(staffList = db.data.staff || []) {
-        const homesCount = getOrphanages().length;
-        if (homesCount > 0) return homesCount;
-        return new Set(
-            staffList
-                .map(s => s.Orphanage_Id)
-                .filter(v => v !== null && v !== undefined && v !== '')
-        ).size;
+    function getRegisteredOrphanageCount() {
+        return getOrphanages().length;
     }
 
     function getOrphanageById(orphanageId) {
@@ -1422,20 +1416,19 @@
                     .replace(/\s*\([^)]*\)\s*$/, '')
                     .trim() || getOrphanageLabel(orphanageId);
 
-                if (window.HopeHavenSqlsrvWelfare?.save) {
-                    try {
-                        await window.HopeHavenSqlsrvWelfare.save('user', {
-                            username: name || email,
-                            role: 'Staff',
-                            email,
-                            password,
-                            admin_id: newStaffId,
-                            staff_id: res.record?.Staff_Id || null,
-                            orphanage_id: orphanageId,
-                            orphanage_name: orphanageName
-                        });
-                        window.HopeHavenSqlsrvWelfare.refresh?.().catch(() => {});
-                    } catch (_) {}
+                try {
+                    await window.HopeHavenSqlsrvWelfare.provisionAccount({
+                        username: name || email,
+                        role: 'Staff',
+                        email,
+                        password,
+                        admin_id: newStaffId,
+                        staff_id: res.record?.Staff_Id || null,
+                        orphanage_id: orphanageId,
+                        orphanage_name: orphanageName
+                    });
+                } catch (error) {
+                    throw new Error('Staff record saved separately. Login unconfirmed. ' + error.message);
                 }
 
                 const activeDir = getActiveDirector();

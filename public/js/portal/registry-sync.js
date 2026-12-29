@@ -109,8 +109,7 @@
         const children=window.HopeHavenChildStore.getAll();
         const careLoaded=!window.HopeHavenDatabase||Array.isArray(window.HopeHavenDatabase.data?.child);
         const registeredOrphanages=Array.isArray(window.HopeHavenDatabase?.data?.orphanage)?window.HopeHavenDatabase.data.orphanage:[];
-        const distinctChildOrphanages=new Set(children.map(c=>c.orphanageId||c.dorm).filter(Boolean)).size;
-        const orphanageCount=registeredOrphanages.length||distinctChildOrphanages;
+        const orphanageCount=registeredOrphanages.length;
         document.querySelectorAll('[data-child-count]').forEach(node=>{node.textContent=children.length;});
         const welfareMeta=document.querySelector('.subsystem-admin-card.s-welfare .s-meta');
         if(welfareMeta&&careLoaded){

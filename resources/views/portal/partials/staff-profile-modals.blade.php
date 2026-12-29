@@ -1,5 +1,5 @@
 @php
-    $profile = $profile ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'staff');
+    $profile = $profile ?? $portalAccount;
 @endphp
 <!-- ========================================================================= -->
 <!-- MODAL 1: EDIT STAFF PROFILE DETAILS (Dedicated Edit Modal) -->

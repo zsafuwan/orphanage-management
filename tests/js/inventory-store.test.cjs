@@ -10,6 +10,9 @@ function setup() {
         document: {addEventListener() {}, querySelectorAll() {return [];}}, addEventListener() {}});
     context.window = context;
     for (const file of ['live-sync.js', 'inventory-store.js']) vm.runInContext(fs.readFileSync('public/js/portal/' + file, 'utf8'), context);
+    data.set(context.HopeHavenInventory.keys.items, JSON.stringify([
+        {id: 'INV-1', name: 'Gauze', location: 'Clinic', category: 'Medical', unit: 'packs', onHand: 5, minThreshold: 2}
+    ]));
     return {store: context.HopeHavenInventory, sync: context.HopeHavenSync, data, localStorage};
 }
 function requestData(store, overrides = {}) {

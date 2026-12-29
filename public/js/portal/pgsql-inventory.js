@@ -98,7 +98,7 @@
                 name: row.name,
                 category: normalizeCategoryForUi(rawCat),
                 rawCategory: rawCat,
-                location: home ? home.name : 'Ward Alpha Cupboard',
+                location: home ? home.name : 'Unassigned',
                 onHand: Number(row.quantity) || 0,
                 minThreshold: Number(row.minimum_stock) || 5,
                 unit: 'units',
@@ -237,7 +237,7 @@
                             <td><strong>${esc(item ? item.name : 'Item #' + r.item_id)}</strong></td>
                             <td style="font-weight: 700; color: #10b981;">+${esc(r.quantity)} units</td>
                             <td style="font-size: 12px; color: #64748b;">${esc(r.receipt_date)}</td>
-                            <td>${esc(r.received_from || sup?.supplier_name || 'Central Storeroom')}</td>
+                            <td>${esc(r.received_from || sup?.supplier_name || 'Not recorded')}</td>
                             <td><span class="badge badge-secondary">Stock Receipt</span></td>
                         </tr>
                     `);
@@ -330,7 +330,7 @@
             const category = document.getElementById('stock_item_category')?.value || 'Medical';
             const qty = parseInt(document.getElementById('stock_item_qty')?.value, 10);
             const min = parseInt(document.getElementById('stock_item_min')?.value, 10);
-            const location = document.getElementById('stock_item_location')?.value?.trim() || 'Central Storeroom';
+            const location = document.getElementById('stock_item_location')?.value?.trim() || null;
             const batch = document.getElementById('stock_item_batch')?.value?.trim() || '';
 
             if (!name || !Number.isInteger(qty) || qty < 0) {
@@ -349,7 +349,7 @@
                     location: location,
                     quantity: qty,
                     minimum_stock: Number.isInteger(min) && min >= 0 ? min : 5,
-                    supplier_name: batch ? `Batch ${batch}` : 'HopeHaven Central Storeroom'
+                    supplier_name: batch ? `Batch ${batch}` : null
                 });
 
                 form.reset();
@@ -398,7 +398,7 @@
                     ...(dbId ? {item_id: dbId} : {}),
                     name: storeItem?.name || itemInput,
                     category: storeItem?.category || 'Medical',
-                    location: storeItem?.location || 'Ward Alpha Cupboard',
+                    location: storeItem?.location || null,
                     quantity: qty,
                     purpose: `Child: ${childName} · ${reason}`.slice(0, 255)
                 });
@@ -463,7 +463,7 @@
         if (form.closest('#modal_staff_request_supplies')) {
             const cat = document.getElementById('req_category_select')?.value || 'Medical';
             const itemName = document.getElementById('req_item_input')?.value?.trim() || '';
-            const dest = document.getElementById('req_destination_input')?.value?.trim() || 'Ward Alpha Cupboard';
+            const dest = document.getElementById('req_destination_input')?.value?.trim() || null;
             if (itemName) {
                 const existing = (db.data.inventory || []).find(i => i.name.toLowerCase() === itemName.toLowerCase());
                 if (!existing) {
@@ -622,7 +622,7 @@
                         ...(dbId ? {item_id: dbId} : {}),
                         name: request.item,
                         category: request.category || 'Medical',
-                        location: request.destination || 'Ward Alpha Cupboard',
+                        location: request.destination || null,
                         quantity: Number(request.qty) || 1,
                         supplier_name: 'Director Approved Requisition',
                         received_from: `Approved Request ${request.id}`

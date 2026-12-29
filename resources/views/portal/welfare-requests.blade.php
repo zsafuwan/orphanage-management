@@ -199,13 +199,13 @@
                     <option value="Hope Memorial Education Scholarship Fund">Hope Memorial Education Scholarship Fund</option>
                     <option value="General Orphanage Welfare Allocation">General Orphanage Welfare Allocation</option>
                     <option value="Rotary Club Pediatric Medical Grant">Rotary Club Pediatric Medical Grant</option>
-                    <option value="Central Storeroom Inventory Allocation">Central Storeroom Inventory Allocation</option>
+                    <option value="Inventory Allocation">Inventory Allocation</option>
                 </select>
             </div>
 
             <div class="form-group">
                 <label class="form-label">Authorizing Admin</label>
-                <input type="text" id="approve_admin_name" class="form-control" value="{{ ($portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin'))['full_name'] }} ({{ ($portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin'))['role_label'] }})" readonly style="background: #f1f5f9; font-weight: 700;">
+                <input type="text" id="approve_admin_name" class="form-control" value="{{ $portalAccount['full_name'] }} ({{ $portalAccount['role_label'] }})" readonly style="background: #f1f5f9; font-weight: 700;">
             </div>
 
             <div class="form-group">
@@ -246,7 +246,7 @@
 
             <div class="form-group">
                 <label class="form-label">Reviewing Admin</label>
-                <input type="text" id="reject_admin_name" class="form-control" value="{{ ($portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin'))['full_name'] }} ({{ ($portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin'))['role_label'] }})" readonly style="background: #f1f5f9; font-weight: 700;">
+                <input type="text" id="reject_admin_name" class="form-control" value="{{ $portalAccount['full_name'] }} ({{ $portalAccount['role_label'] }})" readonly style="background: #f1f5f9; font-weight: 700;">
             </div>
 
             <div class="modal-footer">

@@ -339,7 +339,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Supervisor Signoff</label>
-                    <input type="text" class="form-control" value="{{ ($portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin'))['full_name'] }}">
+                    <input type="text" class="form-control" value="{{ $portalAccount['full_name'] }}">
                 </div>
             </div>
 

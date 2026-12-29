@@ -30,7 +30,7 @@
             "Role": "Staff",
             "Email": "izzati@gmail.com",
             "Password": "$2y$12$w3.GloIVo80.hHTSysIJweCVSYqg6VmUU32hwA8STEo8CfpmtdT7i",
-            "Phone": null
+            "Phone": "015-5856452"
         },
         {
             "User_Id": 8,
@@ -55,6 +55,22 @@
             "Email": "director-sv-179938496c@example.test",
             "Password": null,
             "Phone": null
+        },
+        {
+            "User_Id": 11,
+            "Username": "awiee rock (DIR-2026-003)",
+            "Role": "Director",
+            "Email": "awie@gmail.com",
+            "Password": "$2y$12$wySm2HAZx7hLw\/ivufsQ5.HSFDo5LckO1nEBJYGfDL3MDkvaXOCTe",
+            "Phone": null
+        },
+        {
+            "User_Id": 12,
+            "Username": "usop wheelchair (DIR-2026-004)",
+            "Role": "Director",
+            "Email": "usop@gmail.com",
+            "Password": "$2y$12$w08Pyl4EAkHN\/o\/t.FuxMeW7r\/ggtVYnlk5qYgWU2lSMWPy9duvC6",
+            "Phone": null
         }
     ],
     "orphanage": [
@@ -64,8 +80,13 @@
             "Address": "selayang selangor"
         },
         {
-            "Orphanage_Id": 3,
-            "Name": "Central Storeroom",
+            "Orphanage_Id": 4,
+            "Name": "rumah anak yatim kampung pisang",
+            "Address": "HopeHaven Campus"
+        },
+        {
+            "Orphanage_Id": 5,
+            "Name": "rumah anak yatim kampung nenas",
             "Address": "HopeHaven Campus"
         }
     ],
@@ -109,21 +130,21 @@
             "Request_Id": 6,
             "Request_Date": "2026-12-21 02:08:29",
             "Status": "Pending Admin",
-            "Orphanage_Id": 3,
+            "Orphanage_Id": 2,
             "User_Id": 9
         },
         {
             "Request_Id": 7,
             "Request_Date": "2026-12-21 03:02:58",
             "Status": "Director Approved",
-            "Orphanage_Id": 3,
+            "Orphanage_Id": 2,
             "User_Id": 5
         },
         {
             "Request_Id": 8,
             "Request_Date": "2026-12-21 03:09:46",
             "Status": "Director Approved",
-            "Orphanage_Id": 3,
+            "Orphanage_Id": 2,
             "User_Id": 5
         }
     ],
@@ -298,7 +319,7 @@
         },
         {
             "Notification_Id": 11,
-            "Message": "WR #6: DEMO SV - Permohonan Kebajikan | Child: Central Storeroom | Cat: Clothing & Bedding | Urgency: Standard | Note: Permohonan ujian untuk demonstrasi aliran kelulusan SV.",
+            "Message": "WR #6: DEMO SV - Permohonan Kebajikan | Child: Rumah Anak Yatim Kasih | Cat: Clothing & Bedding | Urgency: Standard | Note: Permohonan ujian untuk demonstrasi aliran kelulusan SV.",
             "Status": "Unread",
             "User_Id": 9
         },
@@ -310,13 +331,13 @@
         },
         {
             "Notification_Id": 13,
-            "Message": "WR #7: Cooking oil (2 units) | Child: Central Storeroom | Cat: Nutrition | Urgency: Standard | Note: Routine supply request",
+            "Message": "WR #7: Cooking oil (2 units) | Child: Rumah Anak Yatim Kasih | Cat: Nutrition | Urgency: Standard | Note: Routine supply request",
             "Status": "Unread",
             "User_Id": 5
         },
         {
             "Notification_Id": 14,
-            "Message": "WR #8: Cooking oil (5 units) | Child: Central Storeroom | Cat: Nutrition | Urgency: High | Note: Routine supply request",
+            "Message": "WR #8: Cooking oil (5 units) | Child: Rumah Anak Yatim Kasih | Cat: Nutrition | Urgency: High | Note: Routine supply request",
             "Status": "Unread",
             "User_Id": 5
         },
@@ -331,6 +352,18 @@
             "Message": "WR #7 Director Approved by Nur Qhairunnisa Humaira Binti Azman (Orphanage Director) | Remarks: Approved by Director",
             "Status": "Unread",
             "User_Id": 2
+        },
+        {
+            "Notification_Id": 17,
+            "Message": "New Director account provisioned: awiee rock (DIR-2026-003) (awie@gmail.com) · Orphanage: rumah anak yatim kampung pisang",
+            "Status": "Unread",
+            "User_Id": 11
+        },
+        {
+            "Notification_Id": 18,
+            "Message": "New Director account provisioned: usop wheelchair (DIR-2026-004) (usop@gmail.com) · Orphanage: rumah anak yatim kampung nenas",
+            "Status": "Unread",
+            "User_Id": 12
         }
     ]
 }

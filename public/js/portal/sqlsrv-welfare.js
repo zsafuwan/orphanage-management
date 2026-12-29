@@ -989,7 +989,7 @@
             const cat = document.getElementById('req_category_select')?.value || 'Medical';
             const itemName = document.getElementById('req_item_input')?.value?.trim() || '';
             const qty = parseInt(document.getElementById('req_qty_input')?.value, 10) || 1;
-            const dest = document.getElementById('req_destination_input')?.value?.trim() || 'Rumah Anak Yatim Kasih';
+            const dest = document.getElementById('req_destination_input')?.value?.trim() || null;
             const priority = document.getElementById('req_priority_select')?.value || 'Normal';
             const notes = document.getElementById('req_notes_input')?.value?.trim() || 'Routine supply request';
 
@@ -1012,62 +1012,26 @@
             return;
         }
 
-        // 5. Admin Provision Form (#admin_provision_form on /register) -> saves Admin to SQL Server dbo.[User] & dbo.Notification
-        if (form.id === 'admin_provision_form') {
-            const fullName = document.getElementById('admin_full_name')?.value?.trim() || '';
-            const email = document.getElementById('admin_email')?.value?.trim() || '';
-            const adminId = document.getElementById('admin_id')?.value?.trim() || '';
-            const pw = document.getElementById('admin_password')?.value || '';
-            const pwConfirm = document.getElementById('admin_password_confirmation')?.value || '';
+    }, true);
 
-            if (fullName && pw && pw === pwConfirm) {
-                db.save('user', {
-                    username: fullName,
-                    role: 'Admin',
-                    email: email,
-                    password: pw,
-                    admin_id: adminId
-                }).then(() => {
-                    broadcastSync();
-                    return db.refresh();
-                }).catch(err => console.warn('SQL Server user save error:', err.message));
-            }
-            return;
-        }
-
-        // 5b. Director Provision Form (#director_provision_form on /register-director) -> saves Director + Orphanage to dbo.[User]
-        if (form.id === 'director_provision_form') {
-            const orphanageName = document.getElementById('director_orphanage_name')?.value?.trim() || '';
-            const normalizedHomeInput = orphanageName.toLowerCase();
+    db.provisionAccount = async function (payload) {
+        if (payload.role === 'Director') {
+            const normalizedHomeInput = payload.orphanage_name.toLowerCase();
             const matchedHome = (db.data.orphanage || []).find(h => {
                 const base = String(h.Name || '').trim().toLowerCase();
                 const full = h.Address ? `${base} (${String(h.Address).trim().toLowerCase()})` : base;
                 return base === normalizedHomeInput || full === normalizedHomeInput;
             });
-            const orphanageId = matchedHome ? Number(matchedHome.Orphanage_Id) : null;
-            const fullName = document.getElementById('director_full_name')?.value?.trim() || '';
-            const email = document.getElementById('director_email')?.value?.trim() || '';
-            const directorId = document.getElementById('director_id')?.value?.trim() || '';
-            const pw = document.getElementById('director_password')?.value || '';
-            const pwConfirm = document.getElementById('director_password_confirmation')?.value || '';
-
-            if (fullName && orphanageName && pw && pw === pwConfirm) {
-                db.save('user', {
-                    username: fullName,
-                    role: 'Director',
-                    email: email,
-                    password: pw,
-                    admin_id: directorId,
-                    orphanage_id: orphanageId,
-                    orphanage_name: orphanageName
-                }).then(() => {
-                    broadcastSync();
-                    return db.refresh();
-                }).catch(err => console.warn('SQL Server director save error:', err.message));
-            }
-            return;
+            payload.orphanage_id = matchedHome ? Number(matchedHome.Orphanage_Id) : null;
         }
-    }, true);
+        const result = await db.save('user', payload);
+        if (!result.saved || result.backup_failover || !result.user?.User_Id) {
+            throw new Error('Account creation could not be confirmed.');
+        }
+        broadcastSync();
+        db.refresh().catch(() => notify('Account saved. Reload to refresh the directory.', false));
+        return result.user;
+    };
 
     function applyWelfareOverrides() {
         // Wrap Director Broadcast Directive to persist into SQL Server dbo.Notification
@@ -1116,11 +1080,11 @@
                 activeOrphId = Number(localStorage.getItem('hopehaven_active_staff_orphanage_id') || 1) || 1;
             } catch (_) {}
             const home = (db.data.orphanage || []).find(h => Number(h.Orphanage_Id) === activeOrphId);
-            const homeName = home ? home.Name : 'Rumah Anak Yatim Kasih';
+            const homeName = home?.Name || null;
 
             try {
                 const res = await db.save('request', {
-                    title: `Storeroom Supply: ${desc}`.slice(0, 150),
+                    title: `Supply request: ${desc}`.slice(0, 150),
                     category: cat,
                     beneficiary_name: 'Residential Ward',
                     dorm: homeName,
@@ -1180,7 +1144,7 @@
                             stage: 'director_inventory',
                             decision: 'Approved',
                             approved_by: currentPortalUserLabel(),
-                            funding_source: 'Central Storeroom Inventory Allocation',
+                            funding_source: 'Inventory Allocation',
                             remarks: remarks
                         });
                         broadcastSync();

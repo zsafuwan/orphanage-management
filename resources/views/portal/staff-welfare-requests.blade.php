@@ -11,7 +11,7 @@
 
 @section('content')
 @php
-    $staffAccount = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'staff');
+    $staffAccount = $portalAccount;
 @endphp
 
 <!-- Staff Hero Header -->
@@ -161,51 +161,6 @@
         </div>
 
         <form onsubmit="handleStaffSubmitRequestForm(event)">
-            @php
-                $staffWelfareOrphanage = '';
-                if (auth()->check()) {
-                    $uid = (int) auth()->id();
-                    $snap = \App\Services\LocalBackupStore::read(
-                        \App\Services\WelfareRequestRecords::BACKUP_KEY,
-                        \App\Services\WelfareRequestRecords::defaultSnapshot()
-                    );
-                    $orphId = null;
-                    foreach ($snap['user'] ?? [] as $uRow) {
-                        if ((int) ($uRow['User_Id'] ?? 0) === $uid) {
-                            if (! empty($uRow['Orphanage_Id'])) {
-                                $orphId = (int) $uRow['Orphanage_Id'];
-                            }
-                            if (! empty($uRow['Orphanage_Name'])) {
-                                $staffWelfareOrphanage = trim((string) preg_replace('/\s*\([^)]*\)\s*$/', '', (string) $uRow['Orphanage_Name']));
-                            }
-                            break;
-                        }
-                    }
-                    if (! $orphId) {
-                        $mysqlSnap = \App\Services\LocalBackupStore::read(
-                            \App\Services\StaffVolunteerRecords::BACKUP_KEY,
-                            \App\Services\StaffVolunteerRecords::defaultSnapshot()
-                        );
-                        foreach ($mysqlSnap['staff'] ?? [] as $sRow) {
-                            if ((int) ($sRow['User_Id'] ?? 0) === $uid && ! empty($sRow['Orphanage_Id'])) {
-                                $orphId = (int) $sRow['Orphanage_Id'];
-                                break;
-                            }
-                        }
-                    }
-                    if ($orphId) {
-                        foreach ($snap['orphanage'] ?? [] as $hRow) {
-                            if ((int) ($hRow['Orphanage_Id'] ?? 0) === $orphId && ! empty($hRow['Name'])) {
-                                $staffWelfareOrphanage = trim((string) $hRow['Name']);
-                                break;
-                            }
-                        }
-                    }
-                    if ($staffWelfareOrphanage === '' && ! empty($snap['orphanage'][0]['Name'])) {
-                        $staffWelfareOrphanage = trim((string) $snap['orphanage'][0]['Name']);
-                    }
-                }
-            @endphp
             <div class="form-group">
                 <label class="form-label" for="req_child_select">Orphanage *</label>
                 <input type="text" id="req_child_select" class="form-control" value="{{ $staffWelfareOrphanage }}" placeholder="Assigned staff orphanage" readonly style="background: #f1f5f9; color: #0f172a; font-weight: 600; cursor: not-allowed;" required>

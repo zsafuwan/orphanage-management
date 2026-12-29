@@ -8,7 +8,24 @@
             "Organization_Email": "zarulsafuwanzulkifli@gmail.com"
         }
     ],
-    "Subject": [],
+    "Subject": [
+        {
+            "Subject_Id": 9,
+            "Subject_Name": "Mathematics"
+        },
+        {
+            "Subject_Id": 10,
+            "Subject_Name": "Science"
+        },
+        {
+            "Subject_Id": 11,
+            "Subject_Name": "English Language"
+        },
+        {
+            "Subject_Id": 12,
+            "Subject_Name": "Bahasa Melayu"
+        }
+    ],
     "Child": [
         {
             "Child_Id": 25,
@@ -17,6 +34,14 @@
             "Child_Gender": "Male",
             "Orphanage_Id": 2,
             "Child_Photo_Path": "child-photos\/AdjtRRp4KEvrgKxCEbsa6lYjnwWNNX5ajjKCWzep.png"
+        },
+        {
+            "Child_Id": 27,
+            "Child_Name": "anak ponti",
+            "Child_Date_Of_Birth": "2017-07-15",
+            "Child_Gender": "Male",
+            "Orphanage_Id": 2,
+            "Child_Photo_Path": null
         }
     ],
     "Medical_Record": [
@@ -33,6 +58,20 @@
             "Medical_Treatment": "Prescriptions: None | Allergies: lactose intolerance | Blood: AB+ | Immunization: Incomplete | Doctor: Not recorded",
             "Medical_Record_Date": "2026-12-17",
             "Child_Id": 25
+        },
+        {
+            "Medical_Id": 28,
+            "Medical_Diagnosis": "asthma",
+            "Medical_Treatment": "Allergies: peanut allergy",
+            "Medical_Record_Date": "2026-12-22",
+            "Child_Id": 27
+        },
+        {
+            "Medical_Id": 29,
+            "Medical_Diagnosis": "asthma",
+            "Medical_Treatment": "Prescriptions: None | Allergies: peanut allergy | Blood: AB- | Immunization: Up to Date | Doctor: octo clinic | Notes: prepare penicilin",
+            "Medical_Record_Date": "2026-12-22",
+            "Child_Id": 27
         }
     ],
     "Health_Appointment": [
@@ -41,9 +80,67 @@
             "Appointment_Date": "2026-11-20",
             "Appointment_Purpose": "Not recorded",
             "Child_Id": 25
+        },
+        {
+            "Appointment_Id": 4,
+            "Appointment_Date": "2026-11-20",
+            "Appointment_Purpose": "octo clinic",
+            "Child_Id": 27
         }
     ],
-    "Education_Record": [],
-    "Subject_Result": [],
-    "Welfare_FollowUp": []
+    "Education_Record": [
+        {
+            "Education_Id": 3,
+            "Academic_Year": "2026",
+            "Child_Attendance": 270,
+            "Child_Id": 27,
+            "Child_Result": "71.25"
+        }
+    ],
+    "Subject_Result": [
+        {
+            "Education_Id": 3,
+            "Subject_Id": 9,
+            "Subject_Score": "50",
+            "Subject_Grade": "C"
+        },
+        {
+            "Education_Id": 3,
+            "Subject_Id": 10,
+            "Subject_Score": "80",
+            "Subject_Grade": "B+"
+        },
+        {
+            "Education_Id": 3,
+            "Subject_Id": 11,
+            "Subject_Score": "70",
+            "Subject_Grade": "B"
+        },
+        {
+            "Education_Id": 3,
+            "Subject_Id": 12,
+            "Subject_Score": "85",
+            "Subject_Grade": "A"
+        }
+    ],
+    "Welfare_FollowUp": [
+        {
+            "Followup_Id": 4,
+            "Followup_Date": "2026-12-22",
+            "Followup_Remarks": "prepare penicilin",
+            "Child_Id": 27
+        },
+        {
+            "Followup_Id": 5,
+            "Followup_Date": "2026-12-22",
+            "Followup_Remarks": "prepare penicilin",
+            "Child_Id": 27
+        },
+        {
+            "Followup_Id": 6,
+            "Followup_Date": "2026-12-22",
+            "Followup_Remarks": "[ACADEMIC #3] School: sk tanjung rambutan | Exam: peperiksaan pertengahan tahun | ExamDate: 2026-12-22 | Remarks: need improvement on mathematic",
+            "Child_Id": 27
+        }
+    ]
 }

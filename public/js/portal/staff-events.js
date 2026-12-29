@@ -118,7 +118,7 @@
                 <div class="staff-event-card-badges">
                     <span class="staff-event-id-badge">EVT-${String(ev.Event_ID).padStart(3, '0')}</span>
                     <span class="req-status-pill ${statusClass}">
-                        <i class="fas fa-bullhorn" aria-hidden="true"></i> ${esc(status)} &middot; Homepage Live
+                        <i class="fas fa-bullhorn" aria-hidden="true"></i> ${esc(status)}
                     </span>
                 </div>
             </div>
@@ -375,12 +375,45 @@
         return COVER_GALLERY[idx];
     }
 
+    // MySQL stores campus times without an offset. Interpret them in Malaysia.
+    function campusTime(raw) {
+        if (!raw) return NaN;
+        const value = String(raw).trim().replace(' ', 'T');
+        if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return Date.parse(value + 'T00:00:00+08:00');
+        return Date.parse(/(Z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : value + '+08:00');
+    }
+
+    let scheduleTimer;
+    function scheduledEvents(events) {
+        clearTimeout(scheduleTimer);
+        const now = Date.now();
+        let nextChange = Infinity;
+        const result = events.map(event => {
+            const status = event.Status || 'Upcoming';
+            if (!['Upcoming', 'Scheduled', 'Active'].includes(status)) return event;
+            const start = campusTime(event.Start_At);
+            if (!Number.isFinite(start)) return {...event, Status: 'Unscheduled'};
+            const end = campusTime(event.End_At);
+            const day = 86400000;
+            const offset = 8 * 3600000;
+            const finish = end > start ? end : (Math.floor((start + offset) / day) + 1) * day - offset;
+            if (now >= finish) return {...event, Status: 'Completed'};
+            nextChange = Math.min(nextChange, now < start ? start : finish);
+            return {...event, Status: now >= start ? 'Active' : status === 'Scheduled' ? 'Scheduled' : 'Upcoming'};
+        });
+        if (Number.isFinite(nextChange)) {
+            scheduleTimer = setTimeout(window.renderStaffEventsList, Math.min(nextChange - now, 2147483647));
+        }
+        return result;
+    }
+
     function formatEventSchedule(startRaw, endRaw) {
         const formatOne = raw => {
             if (!raw) return '';
-            const dt = new Date(String(raw).replace(' ', 'T'));
+            const dt = new Date(campusTime(raw));
             if (isNaN(dt.getTime())) return String(raw).slice(0, 16);
             return dt.toLocaleString('en-MY', {
+                timeZone: 'Asia/Kuala_Lumpur',
                 day: 'numeric',
                 month: 'short',
                 year: 'numeric',
@@ -390,7 +423,7 @@
         };
         const startText = formatOne(startRaw);
         const endText = formatOne(endRaw);
-        if (!startText) return 'Upcoming';
+        if (!startText) return 'Date not set';
         return endText ? `${startText} to ${endText}` : startText;
     }
 
@@ -531,24 +564,21 @@
         const mariadb = window.HopeHavenMariadbDonations?.data || {};
         const children = window.HopeHavenChildStore?.getAll?.() || [];
 
-        // 1. Orphanage Homes from SQL Server (QUERY_DB) + Remote PostgreSQL (workshop2_izzah)
+        // 1. Registered orphanages from the admin directory
         const orphSelect = document.getElementById('event_orphanage_select');
         if (orphSelect) {
             const homesMap = new Map();
             (sqlsrv.orphanage || []).forEach(h => {
-                const id = Number(h.Orphanage_Id) || 1;
+                const id = Number(h.Orphanage_Id);
+                if (!id) return;
                 const label = `${h.Name}${h.Address ? ' (' + h.Address + ')' : ''}`;
                 homesMap.set(label.toLowerCase(), {id, label});
             });
-            (pgsqlInv.orphanage || []).forEach(h => {
-                const id = Number(h.orphanage_id) || 1;
-                const label = `${h.name}${h.address ? ' (' + h.address + ')' : ''}`;
-                if (!homesMap.has(label.toLowerCase())) {
-                    homesMap.set(label.toLowerCase(), {id, label});
-                }
-            });
 
-            if (homesMap.size > 0) {
+
+            if (!homesMap.size) {
+                orphSelect.innerHTML = '<option value="">No registered orphanage available</option>';
+            } else {
                 const current = orphSelect.value;
                 orphSelect.innerHTML = Array.from(homesMap.values()).map(h =>
                     `<option value="${esc(h.id)}|${esc(h.label)}">${esc(h.label)}</option>`
@@ -716,7 +746,7 @@
 
         const mysql = window.HopeHavenMysqlDatabase?.data || {};
         const sqlsrv = window.HopeHavenSqlsrvWelfare?.data || {};
-        const events = mysql.event || [];
+        const events = scheduledEvents(mysql.event || []);
         const regs = mysql['event-registration'] || [];
         const volunteers = mysql.volunteer || [];
         const homes = sqlsrv.orphanage || [];
@@ -724,14 +754,17 @@
         const search = (document.getElementById('staff_event_search')?.value || '').toLowerCase().trim();
         const statusFilter = document.getElementById('staff_event_status_filter')?.value || 'all';
 
-        const upcomingCount = events.filter(e => ['Upcoming', 'Active', 'Scheduled'].includes(e.Status || 'Upcoming')).length;
+        const upcoming = events.filter(e => e.Status === 'Upcoming' || e.Status === 'Scheduled');
+        const upcomingIds = new Set(upcoming.map(e => Number(e.Event_ID)));
         const setEl = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
         setEl('kpi_events_total', `${events.length} Events`);
-        setEl('kpi_events_upcoming', `${upcomingCount} Upcoming`);
-        setEl('kpi_events_registrations', `${regs.length} Assigned`);
+        setEl('kpi_events_upcoming', `${upcoming.length} Upcoming`);
+        setEl('kpi_events_registrations', `${regs.filter(r => upcomingIds.has(Number(r.Event_Id))).length} Assigned`);
 
         const filtered = events.filter(e => {
-            const matchesStatus = statusFilter === 'all' || String(e.Status || 'Upcoming').toLowerCase() === statusFilter.toLowerCase();
+            const matchesStatus = statusFilter === 'all' || (statusFilter === 'Upcoming'
+                ? upcomingIds.has(Number(e.Event_ID))
+                : e.Status === statusFilter);
             const textBlob = [e.Title, e.Description, e.Event_Type, e.Location, e.Status].join(' ').toLowerCase();
             return matchesStatus && (!search || textBlob.includes(search));
         });
@@ -812,7 +845,7 @@
                         <div class="staff-event-card-badges">
                             <span class="staff-event-id-badge">EVT-${String(ev.Event_ID).padStart(3, '0')}</span>
                             <span class="req-status-pill ${statusClass}">
-                                <i class="fas fa-bullhorn" aria-hidden="true"></i> ${esc(status)} &middot; Homepage Live
+                                <i class="fas fa-bullhorn" aria-hidden="true"></i> ${esc(status)}
                             </span>
                         </div>
                     </div>
@@ -934,8 +967,9 @@
             const capacity = parseInt(document.getElementById('event_capacity_input')?.value, 10) || 30;
             const rawDesc = document.getElementById('event_description_input')?.value?.trim() || '';
 
-            const orphVal = document.getElementById('event_orphanage_select')?.value || '1|Rumah Anak Yatim Kasih';
-            const orphanageId = parseInt(orphVal.split('|')[0], 10) || 1;
+            const orphVal = document.getElementById('event_orphanage_select')?.value || '';
+            const orphanageId = Number(orphVal.split('|')[0]);
+            if (!orphanageId) return notify('Select a registered orphanage.', false);
 
             const staffSelect = document.getElementById('event_staff_select');
             const staffId = staffSelect?.value ? parseInt(staffSelect.value, 10) : null;

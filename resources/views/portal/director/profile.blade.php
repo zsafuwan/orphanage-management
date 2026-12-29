@@ -8,7 +8,6 @@
 @endpush
 
 @php
-    $profile = $profile ?? app(\App\Services\PortalProfileService::class)->buildFull(auth()->user(), 'director');
     $inputEmail = in_array($profile['email'], ['Not set', 'Not signed in'], true) ? '' : $profile['email'];
     $inputPhone = $profile['phone'] === 'Not set' ? '' : $profile['phone'];
     $inputAddress = $profile['address'] === 'Not set' ? '' : $profile['address'];
@@ -768,7 +767,7 @@
         $('#hero_avatar_display').text(initials);
         $('.user-avatar, .topbar-avatar').text(initials);
         $('.user-meta-name').text(fullname);
-        $('.topbar-username').text(username);
+        $('.topbar-username').text(fullname);
 
         $('#display_username').text(username);
         $('#hero_username_text').text(username);

@@ -11,7 +11,7 @@
 @section('content')
 
 @php
-    $adminAuthorizer = $portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin');
+    $adminAuthorizer = $portalAccount;
     $authorizerTag = $adminAuthorizer['full_name'].' ('.$adminAuthorizer['staff_code'].')';
 @endphp
 <!-- Restricted Administrative Context Hero -->
@@ -599,7 +599,7 @@
     }
 
     // Form Submission: Admin Provisions Another Admin
-    function handleAdminProvision(e) {
+    async function handleAdminProvision(e) {
         e.preventDefault();
 
         var fullName = $('#admin_full_name').val().trim();
@@ -634,44 +634,12 @@
 
         btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Creating account ' + escHtml(adminId) + '...');
 
-        setTimeout(function() {
-            btn.prop('disabled', false).html(originalBtnHtml);
-
-            // Compute initials
-            var initials = fullName.split(' ').filter(Boolean).map(function(n) { return n[0]; }).join('').substring(0, 2).toUpperCase() || 'AD';
-
-            // Append to table
-            var newRow = 
-                '<tr class="newly-added" data-admin-id="' + escHtml(adminId) + '" data-name="' + escHtml(fullName) + '" data-email="' + escHtml(email) + '">' +
-                    '<td><span class="badge-admin-id"><i class="fas fa-id-badge"></i> ' + escHtml(adminId) + '</span></td>' +
-                    '<td>' +
-                        '<div class="admin-profile-cell">' +
-                            '<div class="admin-avatar" style="background: #355a53;">' + escHtml(initials) + '</div>' +
-                            '<div>' +
-                                '<div class="admin-cell-name">' + escHtml(fullName) + '</div>' +
-                                '<div class="admin-cell-email">' + escHtml(selectedDepartment) + '</div>' +
-                            '</div>' +
-                        '</div>' +
-                    '</td>' +
-                    '<td><code>' + escHtml(email) + '</code></td>' +
-                    '<td><span class="badge-role super"><i class="fas fa-user-shield"></i> ' + escHtml(selectedTierTitle) + '</span></td>' +
-                    '<td><span style="color: #334155; font-size: 12px; font-weight: 500;">' + escHtml(currentAdminAuthorizer) + '</span></td>' +
-                    '<td><span class="status-indicator active"><span class="status-dot"></span> Active</span></td>' +
-                    '<td style="text-align: right;">' +
-                        '<button class="table-action-btn" onclick="viewCredentialsModal(\'' + escAttr(adminId) + '\', \'' + escAttr(fullName) + '\', \'' + escAttr(email) + '\', \'' + escAttr(selectedTierTitle) + '\', \'' + escAttr(currentAdminAuthorizer) + '\', \'' + escAttr(password) + '\')">' +
-                            '<i class="fas fa-file-invoice"></i> Voucher' +
-                        '</button>' +
-                    '</td>' +
-                '</tr>';
-
-            $('#admins_tbody').prepend(newRow);
-
-            // Update stats
+        try {
+            await window.HopeHavenSqlsrvWelfare.provisionAccount({
+                username: fullName, role: 'Admin', email, password,
+                admin_id: adminId
+            });
             nextIdNumber++;
-            var totalAdmins = $('#admins_tbody tr').length;
-            $('#stat_total_admins').text(totalAdmins + ' Admins');
-            $('#admin_count_badge').text(totalAdmins + ' Registered');
-
             var year = new Date().getFullYear();
             var nextFormatted = "ADM-" + year + "-" + String(nextIdNumber).padStart(3, '0');
             $('#stat_next_id').text(nextFormatted);
@@ -687,7 +655,11 @@
             $('#pw_strength_fill').removeClass('weak medium strong').css('width', '0%');
             $('#pw_strength_text').text('Minimum 8 characters with letters & numbers').css('color', '#64748b');
 
-        }, 350);
+        } catch (error) {
+            showToast(escHtml(error.message || 'Could not create account.'), false);
+        } finally {
+            btn.prop('disabled', false).html(originalBtnHtml);
+        }
     }
 
     // Filter directory table

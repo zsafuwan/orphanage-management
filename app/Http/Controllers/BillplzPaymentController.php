@@ -14,11 +14,6 @@ class BillplzPaymentController extends Controller
     public function showDonateForm(BillplzService $billplz, OrphanageDirectory $orphanageDirectory)
     {
         $orphanages = $orphanageDirectory->allForSqlsrv();
-        if (empty($orphanages)) {
-            $orphanages = [
-                ['Orphanage_Id' => 1, 'Name' => 'Rumah Anak Yatim Kasih'],
-            ];
-        }
 
         return view('donate', [
             'isSandbox' => $billplz->isSandbox(),
@@ -35,7 +30,7 @@ class BillplzPaymentController extends Controller
             'mobile' => 'nullable|string|max:20',
             'amount' => 'required|numeric|min:1|max:100000',
             'fund' => 'required|string|max:100',
-            'orphanage_id' => 'nullable|integer|min:1',
+            'orphanage_id' => 'required|integer|min:1',
         ]);
 
         if (! $billplz->isConfigured()) {
@@ -54,7 +49,7 @@ class BillplzPaymentController extends Controller
         $callbackUrl = config('services.billplz.callback_url') ?: route('billplz.callback');
         $redirectUrl = config('services.billplz.redirect_url') ?: route('billplz.redirect');
         $fund = trim((string) $data['fund']);
-        $orphanageId = ! empty($data['orphanage_id']) ? (int) $data['orphanage_id'] : 1;
+        $orphanageId = app(OrphanageDirectory::class)->resolveIdOrName($data['orphanage_id'])['Orphanage_Id'];
 
         try {
             $bill = $billplz->createBill([

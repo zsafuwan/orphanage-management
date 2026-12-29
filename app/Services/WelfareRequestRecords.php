@@ -362,6 +362,7 @@ class WelfareRequestRecords
         if (! $fresh) {
             $cached = Cache::get(self::SNAPSHOT_CACHE_KEY);
             if (is_array($cached)) {
+                $cached['orphanage'] = OrphanageDirectory::registeredRows($cached['orphanage'] ?? []);
                 return $cached;
             }
         }
@@ -391,6 +392,7 @@ class WelfareRequestRecords
                 }
             }
 
+            $results['orphanage'] = OrphanageDirectory::registeredRows($results['orphanage'] ?? []);
             if (isset($results['user']) && is_array($results['user'])) {
                 $results['user'] = $this->enrichUsersWithOrphanageMeta(
                     $results['user'],
@@ -407,6 +409,7 @@ class WelfareRequestRecords
             return $results;
         } catch (\Throwable $e) {
             $fallback = LocalBackupStore::read(self::BACKUP_KEY, self::defaultSnapshot());
+            $fallback['orphanage'] = OrphanageDirectory::registeredRows($fallback['orphanage'] ?? []);
             if (isset($fallback['user']) && is_array($fallback['user'])) {
                 $fallback['user'] = $this->enrichUsersWithOrphanageMeta(
                     $fallback['user'],
@@ -654,7 +657,7 @@ SQL;
         }
     }
 
-    public function findUserByEmail(string $email): ?array
+    public function findUserByEmail(string $email, bool $forLogin = false): ?array
     {
         $normalized = strtolower(trim($email));
         if ($normalized === '') {
@@ -671,9 +674,15 @@ SQL;
         } catch (\Throwable) {
             foreach ($this->backupUsers() as $u) {
                 $candidate = strtolower(trim((string) ($u['Email'] ?? '')));
-                if ($candidate !== '' && $candidate === $normalized) {
+                if ($candidate === $normalized && (! $forLogin || ! empty($u['Password']))) {
                     return $u;
                 }
+            }
+
+            if ($forLogin) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'email' => 'Sign-in is temporarily unavailable. Please try again in a moment.',
+                ]);
             }
 
             return null;
@@ -786,116 +795,48 @@ SQL;
         );
     }
 
-    public function upsertAuthUser(string $username, string $role = 'Staff', ?string $email = null, ?string $plainPassword = null): array
+    public function createAuthUser(string $username, string $role, string $email, #[\SensitiveParameter] string $plainPassword): array
     {
-        $username = mb_substr(trim($username), 0, 100);
-        $role = mb_substr(trim($role), 0, 50);
-        $normalizedEmail = $email !== null ? strtolower(trim($email)) : null;
-        if ($normalizedEmail === '') {
-            $normalizedEmail = null;
-        } elseif ($normalizedEmail !== null) {
-            $normalizedEmail = mb_substr($normalizedEmail, 0, 254);
-        }
-
-        $hashedPassword = ($plainPassword !== null && $plainPassword !== '')
-            ? Hash::make($plainPassword)
-            : null;
-
+        $email = strtolower(trim($email));
+        $hash = Hash::make($plainPassword);
         try {
             $this->ensureAuthColumns();
-
-            $existing = $normalizedEmail !== null ? $this->findUserByEmail($normalizedEmail) : null;
-            if (! $existing) {
-                $byName = $this->query(
-                    'SELECT TOP 1 * FROM dbo.[User] WHERE LOWER(Username) = LOWER(@Username)',
-                    ['Username' => $username]
-                );
-                $existing = $byName[0] ?? null;
-            }
-
-            if ($existing) {
-                $userId = (int) $existing['User_Id'];
-                $finalEmail = $normalizedEmail ?? ($existing['Email'] ?? null);
-                if ($hashedPassword !== null) {
-                    $this->statement(
-                        'UPDATE dbo.[User] SET Username = @Username, Role = @Role, Email = @Email, Password = @Password WHERE User_Id = @User_Id',
-                        [
-                            'User_Id' => $userId,
-                            'Username' => $username,
-                            'Role' => $role,
-                            'Email' => $finalEmail,
-                            'Password' => $hashedPassword,
-                        ]
-                    );
-                } else {
-                    $this->statement(
-                        'UPDATE dbo.[User] SET Username = @Username, Role = @Role, Email = @Email WHERE User_Id = @User_Id',
-                        [
-                            'User_Id' => $userId,
-                            'Username' => $username,
-                            'Role' => $role,
-                            'Email' => $finalEmail,
-                        ]
-                    );
-                }
-                Cache::forget("sqlsrv_auth_user:{$userId}");
-
-                return $this->findUserById($userId) ?? $existing;
-            }
-
             $rows = $this->query(
-                'INSERT INTO dbo.[User] (Username, Role, Email, Password) OUTPUT INSERTED.* VALUES (@Username, @Role, @Email, @Password)',
+                'INSERT INTO dbo.[User] (Username, Role, Email, Password)
+                 OUTPUT INSERTED.*
+                 SELECT @Username, @Role, @Email, @Password
+                 WHERE NOT EXISTS (
+                     SELECT 1 FROM dbo.[User] WITH (UPDLOCK, HOLDLOCK)
+                     WHERE LOWER(LTRIM(RTRIM(Email))) = @LookupEmail
+                 )',
                 [
-                    'Username' => $username,
+                    'Username' => mb_substr(trim($username), 0, 100),
                     'Role' => $role,
-                    'Email' => $normalizedEmail,
-                    'Password' => $hashedPassword,
+                    'Email' => $email,
+                    'Password' => $hash,
+                    'LookupEmail' => $email,
                 ]
             );
-
-            return $rows[0];
         } catch (\Throwable) {
-            $existing = $normalizedEmail !== null ? $this->findUserByEmail($normalizedEmail) : null;
-            $payload = [
-                'Username' => $username,
-                'Role' => $role,
-                'Email' => $normalizedEmail ?? ($existing['Email'] ?? null),
-            ];
-            if ($hashedPassword !== null) {
-                $payload['Password'] = $hashedPassword;
-            }
-
-            return LocalBackupStore::upsert(
-                self::BACKUP_KEY,
-                'user',
-                'User_Id',
-                $payload,
-                $existing ? (int) ($existing['User_Id'] ?? 0) : null,
-                self::defaultSnapshot()
-            );
-        }
-    }
-
-    public function findOrCreateOrphanage(string $name, string $address = 'HopeHaven Campus'): array
-    {
-        $name = mb_substr(trim($name), 0, 150);
-        $address = mb_substr(trim($address), 0, 255);
-
-        $rows = $this->query(
-            'SELECT TOP 1 * FROM dbo.Orphanage WHERE LOWER(Name) = LOWER(@Name)',
-            ['Name' => $name]
-        );
-
-        if (! empty($rows)) {
-            return $rows[0];
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'email' => 'Could not confirm account creation. Check the account list before retrying.',
+            ]);
         }
 
-        $rows = $this->query(
-            'INSERT INTO dbo.Orphanage (Name, Address) OUTPUT INSERTED.* VALUES (@Name, @Address)',
-            ['Name' => $name, 'Address' => $address]
-        );
+        if ($rows === []) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['email' => 'This email is already registered.']);
+        }
+        $user = $rows[0];
+        if (empty($user['User_Id']) || ($user['Password'] ?? null) !== $hash
+            || strtolower(trim($user['Email'] ?? '')) !== $email || ($user['Role'] ?? null) !== $role) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['email' => 'Could not verify the saved account. Contact your administrator.']);
+        }
 
-        return $rows[0];
+        self::forgetSnapshotCache();
+        Cache::forget("sqlsrv_auth_user:{$user['User_Id']}");
+        Cache::put('sqlsrv_login_accounts_ready', true, 60);
+
+        return $user;
     }
 
     public function findOrCreateInventoryItem(string $name, int $orphanageId, int $initialQty = 20, int $minStock = 5): array

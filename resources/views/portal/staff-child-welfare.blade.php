@@ -14,7 +14,7 @@
 
 @section('content')
 @php
-    $staffAccount = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'staff');
+    $staffAccount = $portalAccount;
 @endphp
 
 <!-- Staff Duty Hero Section -->
@@ -31,7 +31,7 @@
             </span>
         </div>
         <h1 class="hero-title">
-            Welcome on duty, <span class="accent-name" style="color: #059669;">{{ $staffAccount['username'] }}</span>
+            Welcome on duty, <span class="accent-name" style="color: #059669;">{{ $staffAccount['full_name'] }}</span>
         </h1>
         <p class="hero-sub">
             <strong>{{ $staffAccount['shift_label'] }}</strong> · <strong>{{ $staffAccount['ward'] }}</strong> · <span data-child-count>0</span> children
@@ -522,48 +522,6 @@
                 </div>
 
                 <div class="staff-field-group">
-                    @php
-                        $staffAssignedOrphanage = '';
-                        if (auth()->check()) {
-                            $uid = (int) auth()->id();
-                            $snap = \App\Services\LocalBackupStore::read(
-                                \App\Services\WelfareRequestRecords::BACKUP_KEY,
-                                \App\Services\WelfareRequestRecords::defaultSnapshot()
-                            );
-                            $orphId = null;
-                            foreach ($snap['user'] ?? [] as $uRow) {
-                                if ((int) ($uRow['User_Id'] ?? 0) === $uid) {
-                                    if (! empty($uRow['Orphanage_Id'])) {
-                                        $orphId = (int) $uRow['Orphanage_Id'];
-                                    }
-                                    if (! empty($uRow['Orphanage_Name'])) {
-                                        $staffAssignedOrphanage = trim((string) preg_replace('/\s*\([^)]*\)\s*$/', '', (string) $uRow['Orphanage_Name']));
-                                    }
-                                    break;
-                                }
-                            }
-                            if (! $orphId) {
-                                $mysqlSnap = \App\Services\LocalBackupStore::read(
-                                    \App\Services\StaffVolunteerRecords::BACKUP_KEY,
-                                    \App\Services\StaffVolunteerRecords::defaultSnapshot()
-                                );
-                                foreach ($mysqlSnap['staff'] ?? [] as $sRow) {
-                                    if ((int) ($sRow['User_Id'] ?? 0) === $uid && ! empty($sRow['Orphanage_Id'])) {
-                                        $orphId = (int) $sRow['Orphanage_Id'];
-                                        break;
-                                    }
-                                }
-                            }
-                            if ($orphId) {
-                                foreach ($snap['orphanage'] ?? [] as $hRow) {
-                                    if ((int) ($hRow['Orphanage_Id'] ?? 0) === $orphId && ! empty($hRow['Name'])) {
-                                        $staffAssignedOrphanage = trim((string) $hRow['Name']);
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    @endphp
                     <label class="staff-field-label">Orphanage *</label>
                     <input type="text" id="staff_add_dorm" class="staff-input-control" value="{{ $staffAssignedOrphanage }}" placeholder="Assigned staff orphanage" readonly style="background: #f1f5f9; color: #0f172a; font-weight: 600; cursor: not-allowed;" required>
                     <small style="display: block; margin-top: 4px; font-size: 11px; color: #64748b;"><i class="fas fa-lock"></i> Assigned to your staff orphanage</small>

@@ -64,7 +64,7 @@ class DirectorInventoryApprovalTest extends TestCase
             'stage' => 'director_inventory',
             'decision' => 'Approved',
             'approved_by' => 'Sister Sarah (Orphanage Director)',
-            'funding_source' => 'Central Storeroom Inventory Allocation',
+            'funding_source' => 'Inventory Allocation',
             'remarks' => 'Approved for immediate inventory restock.',
         ]);
 

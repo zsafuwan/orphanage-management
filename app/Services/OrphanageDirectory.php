@@ -3,10 +3,11 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\ValidationException;
 
 class OrphanageDirectory
 {
-    public const CACHE_KEY = 'orphanage_directory_all_v1';
+    public const CACHE_KEY = 'orphanage_directory_all_v2';
 
     public static function forgetCache(): void
     {
@@ -34,6 +35,16 @@ class OrphanageDirectory
         ];
     }
 
+    public static function registeredRows(array $rows): array
+    {
+        return array_values(array_filter($rows, static function ($row) {
+            $row = (array) $row;
+            $name = trim($row['Name'] ?? $row['Orphanage_Name'] ?? $row['name'] ?? '');
+
+            return $name !== '' && ! preg_match('/\bstoreroom\b/i', $name);
+        }));
+    }
+
     public function all(): array
     {
         $cached = Cache::get(self::CACHE_KEY);
@@ -46,7 +57,7 @@ class OrphanageDirectory
                 'SELECT Orphanage_Id, Name, Address FROM dbo.Orphanage ORDER BY Orphanage_Id ASC'
             );
 
-            $normalized = array_values(array_map(fn ($r) => $this->normalizeRow($r), $rows));
+            $normalized = array_map(fn ($r) => $this->normalizeRow($r), self::registeredRows($rows));
             if (! empty($normalized)) {
                 Cache::put(self::CACHE_KEY, $normalized, 120);
             }
@@ -60,7 +71,7 @@ class OrphanageDirectory
 
             return array_values(array_map(
                 fn ($r) => $this->normalizeRow($r),
-                $backup['orphanage'] ?? []
+                self::registeredRows($backup['orphanage'] ?? [])
             ));
         }
     }
@@ -114,11 +125,12 @@ class OrphanageDirectory
         return null;
     }
 
-    public function findOrCreate(string $name, ?string $address = null): array
+    public function register(string $name, ?string $address = null): array
     {
+        abort_unless(in_array(strtolower(auth()->user()?->role ?? ''), ['admin', 'administrator'], true), 403);
         $trimmed = mb_substr(trim($name), 0, 150);
-        if ($trimmed === '') {
-            $trimmed = 'HopeHaven Orphanage';
+        if ($trimmed === '' || preg_match('/\bstoreroom\b/i', $trimmed)) {
+            throw ValidationException::withMessages(['orphanage_name' => 'Enter a valid orphanage name.']);
         }
 
         $baseName = trim((string) preg_replace('/\s*\([^)]*\)\s*$/', '', $trimmed));
@@ -182,16 +194,39 @@ class OrphanageDirectory
         }
     }
 
-    public function resolveIdOrName(string|int $raw, ?string $address = null): array
+    public function resolveIdOrName(string|int $raw): array
     {
         $rawStr = trim((string) $raw);
-        if (ctype_digit($rawStr)) {
-            $found = $this->findById((int) $rawStr);
-            if ($found) {
-                return $found;
+        foreach ($this->all() as $home) {
+            if ((string) $home['Orphanage_Id'] === $rawStr
+                || strcasecmp($home['Name'], $rawStr) === 0
+                || strcasecmp($home['Name'].' ('.$home['Address'].')', $rawStr) === 0) {
+                return $home;
             }
         }
 
-        return $this->findOrCreate($rawStr, $address);
+        throw ValidationException::withMessages(['orphanage' => 'Select an orphanage registered by an administrator.']);
+    }
+
+    public function forRequest(?string $name = null): array
+    {
+        $user = auth()->user();
+        if ($user && in_array(strtolower($user->role), ['staff', 'staff caregiver', 'caregiver'], true)) {
+            try {
+                $id = app(StaffVolunteerRecords::class)->db()->table('staff')
+                    ->where('User_Id', $user->getAuthIdentifier())->value('Orphanage_Id');
+            } catch (\Throwable) {
+                $staff = LocalBackupStore::read(StaffVolunteerRecords::BACKUP_KEY)['staff'] ?? [];
+                $id = collect($staff)->firstWhere('User_Id', $user->getAuthIdentifier())['Orphanage_Id'] ?? null;
+            }
+            if ($id) {
+                return $this->resolveIdOrName($id);
+            }
+        }
+        if (blank($name) && count($homes = $this->all()) === 1) {
+            return $homes[0];
+        }
+
+        return $this->resolveIdOrName($name ?? '');
     }
 }

@@ -64,7 +64,7 @@ class FortifyServiceProvider extends ServiceProvider
                 ]);
             }
 
-            $row = $email !== '' ? app(WelfareRequestRecords::class)->findUserByEmail($email) : null;
+            $row = $email !== '' ? app(WelfareRequestRecords::class)->findUserByEmail($email, forLogin: true) : null;
             if ($row && ! empty($row['Password']) && Hash::check($password, (string) $row['Password']) && $accounts->destination($row['Role'] ?? null)) {
                 $security->recordSuccessfulLogin($email, $request->ip());
 

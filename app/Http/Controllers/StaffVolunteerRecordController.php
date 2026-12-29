@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\LocalBackupStore;
+use App\Services\OrphanageDirectory;
 use App\Services\StaffResumes;
 use App\Services\StaffVolunteerRecords;
 use Illuminate\Http\Request;
@@ -50,6 +51,9 @@ class StaffVolunteerRecordController extends Controller
         ]);
 
         $isVolunteer = in_array($data['type'] ?? 'staff', ['volunteer', 'Active Volunteer'], true);
+        if (! $isVolunteer && isset($data['Orphanage_Id'])) {
+            app(OrphanageDirectory::class)->resolveIdOrName($data['Orphanage_Id']);
+        }
 
         try {
             return $records->db()->transaction(function () use ($records, $data, $isVolunteer) {
@@ -159,7 +163,7 @@ class StaffVolunteerRecordController extends Controller
             }
 
             $position = $data['Position'] ?? ($data['Department'] ?? 'Caregiver Staff');
-            $orphanageId = isset($data['Orphanage_Id']) ? (int) $data['Orphanage_Id'] : 1;
+            $orphanageId = $data['Orphanage_Id'] ?? null;
             $userId = isset($data['User_Id']) ? (int) $data['User_Id'] : null;
             $row = LocalBackupStore::upsert($key, 'staff', 'Staff_Id', [
                 'Name' => mb_substr(trim($data['Name']), 0, 100),
@@ -411,6 +415,9 @@ class StaffVolunteerRecordController extends Controller
             'Image_Url' => 'nullable|string|max:255',
         ]);
 
+        if (isset($data['Orphanage_ID'])) {
+            app(OrphanageDirectory::class)->resolveIdOrName($data['Orphanage_ID']);
+        }
         $imageUrl = $data['Image_Url'] ?? null;
         if (! empty($data['Image_Data']) && preg_match('/^data:image\/(jpeg|jpg|png|webp|gif);base64,(.+)$/i', $data['Image_Data'], $matches)) {
             $ext = strtolower($matches[1]) === 'jpeg' ? 'jpg' : strtolower($matches[1]);
@@ -552,6 +559,10 @@ class StaffVolunteerRecordController extends Controller
     {
         [$table, $key] = $records->definition($resource);
         $data = $request->validate($records->rules($resource));
+        $homeId = $data['Orphanage_Id'] ?? $data['Orphanage_ID'] ?? null;
+        if ($homeId !== null) {
+            app(OrphanageDirectory::class)->resolveIdOrName($homeId);
+        }
         $id = $request->validate(['record_id' => 'nullable|integer|min:1'])['record_id'] ?? null;
 
         $row = $records->db()->transaction(function () use ($records, $table, $key, $data, $id) {

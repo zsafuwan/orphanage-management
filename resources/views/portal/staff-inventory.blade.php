@@ -222,7 +222,7 @@
                 <input type="text" id="req_item_input" class="form-control" placeholder="Enter the supply item needed" required>
             </div>
 
-            <input type="hidden" id="req_destination_input" value="Rumah Anak Yatim Kasih">
+            <input type="hidden" id="req_destination_input" value="">
 
             <div class="form-row">
                 <div class="form-group">
@@ -268,47 +268,6 @@
         </div>
 
         <form onsubmit="handleChildDispenseSubmit(event)">
-            @php
-                $dispenseChildren = collect();
-                try {
-                    $staffOrphanageId = null;
-                    if (auth()->check()) {
-                        $uid = (int) auth()->id();
-                        $snap = \App\Services\LocalBackupStore::read(
-                            \App\Services\WelfareRequestRecords::BACKUP_KEY,
-                            \App\Services\WelfareRequestRecords::defaultSnapshot()
-                        );
-                        foreach ($snap['user'] ?? [] as $uRow) {
-                            if ((int) ($uRow['User_Id'] ?? 0) === $uid && ! empty($uRow['Orphanage_Id'])) {
-                                $staffOrphanageId = (int) $uRow['Orphanage_Id'];
-                                break;
-                            }
-                        }
-                        if (! $staffOrphanageId) {
-                            $mysqlSnap = \App\Services\LocalBackupStore::read(
-                                \App\Services\StaffVolunteerRecords::BACKUP_KEY,
-                                \App\Services\StaffVolunteerRecords::defaultSnapshot()
-                            );
-                            foreach ($mysqlSnap['staff'] ?? [] as $sRow) {
-                                if ((int) ($sRow['User_Id'] ?? 0) === $uid && ! empty($sRow['Orphanage_Id'])) {
-                                    $staffOrphanageId = (int) $sRow['Orphanage_Id'];
-                                    break;
-                                }
-                            }
-                        }
-                    }
-
-                    $childQuery = \Illuminate\Support\Facades\DB::connection('pgsql')
-                        ->table('Child')
-                        ->select('Child_Id', 'Child_Name')
-                        ->orderBy('Child_Name');
-                    if ($staffOrphanageId) {
-                        $childQuery->where('Orphanage_Id', $staffOrphanageId);
-                    }
-                    $dispenseChildren = $childQuery->get();
-                } catch (\Throwable) {
-                }
-            @endphp
             <div class="form-group">
                 <label class="form-label" for="dispense_child_input">Child Name *</label>
                 <select id="dispense_child_input" class="form-control" required>

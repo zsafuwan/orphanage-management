@@ -19,19 +19,14 @@ class CareRecordController extends Controller
 
     public function save(Request $request, string $resource, CareRecords $records)
     {
-        if ($resource === 'orphanage') {
-            $data = $request->validate([
-                'Orphanage_Name' => 'required|string|max:150',
-                'Orphanage_Address' => 'nullable|string|max:255',
-            ]);
-            $home = app(OrphanageDirectory::class)->findOrCreate($data['Orphanage_Name'], $data['Orphanage_Address'] ?? null);
-
-            return response()->json(['record' => $home]);
-        }
+        abort_if($resource === 'orphanage', 403);
 
         [$table, $key] = $records->definition($resource);
         $data = $request->validate($records->rules($resource));
         $id = $request->validate(['record_id' => 'nullable|integer|min:1'])['record_id'] ?? null;
+        if ($resource === 'child') {
+            app(OrphanageDirectory::class)->resolveIdOrName($data['Orphanage_Id']);
+        }
         $extra = $resource === 'medical'
             ? $request->validate([
                 'Next_Clinic_Date' => 'nullable|date_format:Y-m-d',

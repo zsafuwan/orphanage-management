@@ -212,13 +212,6 @@ class InventoryRecords
         ], 'category_id');
     }
 
-    public function findOrCreateOrphanage(string $locationName, ?string $address = null): int
-    {
-        $home = app(OrphanageDirectory::class)->findOrCreate($locationName, $address);
-
-        return (int) ($home['Orphanage_Id'] ?? 1);
-    }
-
     public function findOrCreateSupplier(string $supplierName, ?string $contactNumber = null): int
     {
         $conn = $this->db();
@@ -243,12 +236,12 @@ class InventoryRecords
         ], 'supplier_id');
     }
 
-    public function findOrCreateItem(string $name, ?string $categoryName = 'Medical', ?string $locationName = 'Ward Alpha Cupboard', int $initialQty = 0, int $minStock = 5): object
+    public function findOrCreateItem(string $name, ?string $categoryName = 'Medical', ?string $locationName = null, int $initialQty = 0, int $minStock = 5): object
     {
         $conn = $this->db();
         $name = mb_substr(trim($name), 0, 100);
         $categoryId = $this->findOrCreateCategory($categoryName ?: 'Medical');
-        $orphanageId = $this->findOrCreateOrphanage($locationName ?: 'Ward Alpha Cupboard');
+        $orphanageId = app(OrphanageDirectory::class)->forRequest($locationName)['Orphanage_Id'];
 
         $existing = $conn->table('inventory')
             ->whereRaw('LOWER(name) = LOWER(?)', [$name])

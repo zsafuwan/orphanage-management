@@ -12,7 +12,7 @@
 
 @section('content')
 @php
-    $dashboardAccount = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'admin');
+    $dashboardAccount = $portalAccount;
 @endphp
 <!-- Adminator Hero Section -->
 <section class="adminator-hero portal-dashboard-hero">
@@ -27,7 +27,7 @@
             </span>
         </div>
         <h1 class="hero-title">
-            Welcome back, <span class="accent-name">{{ $dashboardAccount['username'] }}</span>
+            Welcome back, <span class="accent-name">{{ $dashboardAccount['full_name'] }}</span>
         </h1>
     </div>
     <div class="hero-actions">

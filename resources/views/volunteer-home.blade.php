@@ -55,7 +55,13 @@
         <section class="vh-hero" aria-labelledby="vh-hero-heading">
             <div>
                 <span class="vh-eyebrow">VOLUNTEER &amp; COMMUNITY HOMEPAGE</span>
-                <h1 id="vh-hero-heading">Find nearby homes, join events, and track giving.</h1>
+                <h1 id="vh-hero-heading">
+                    @auth
+                        Welcome back, {{ auth()->user()->name }}
+                    @else
+                        Find nearby homes, join events, and track giving.
+                    @endauth
+                </h1>
                 <p>Explore Malaysian children's homes close to you, view how many volunteers and supporters have donated, sign up for campus activities, and browse past event records.</p>
                 <div class="vh-hero-cta">
                     <a href="{{ route('donate') }}" class="vh-btn-ghost">

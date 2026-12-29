@@ -64,7 +64,7 @@
             </div>
         </div>
         <div class="metric-val" style="color: #059669;" id="kpi_events_upcoming">Loading…</div>
-        <div class="metric-sub">Open for campus visits &amp; volunteers</div>
+        <div class="metric-sub">Events that haven’t started yet</div>
     </div>
 
     <div class="metric-card">

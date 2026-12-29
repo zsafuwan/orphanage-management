@@ -92,7 +92,7 @@
 
                     @if (config('fortify.login_page_enabled'))
                         @auth
-                            <a href="{{ app(\App\Services\LoginAccounts::class)->destination(auth()->user()->role) ?? route('dashboard') }}" class="nav-portal-link">
+                            <a href="{{ $portalDestination }}" class="nav-portal-link">
                                 <i class="fas fa-columns" aria-hidden="true"></i> Dashboard
                             </a>
                         @else

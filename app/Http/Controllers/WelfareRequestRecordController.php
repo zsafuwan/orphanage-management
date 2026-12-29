@@ -32,7 +32,7 @@ class WelfareRequestRecordController extends Controller
         ]);
 
         $requestedBy = $data['requested_by'] ?? 'Nurse Mary (Active Caregiver)';
-        $dormName = $data['dorm'] ?? 'Rumah Anak Yatim Kasih';
+        $dormName = $data['dorm'] ?? null;
         $now = now()->format('Y-m-d H:i:s');
         $lineItems = $data['line_items'] ?? [];
         if (empty($lineItems)) {
@@ -49,7 +49,7 @@ class WelfareRequestRecordController extends Controller
         $urgency = $data['urgency'] ?? 'High';
         $justification = $data['justification'] ?? 'Submitted by caregiver on duty.';
 
-        $masterHome = app(\App\Services\OrphanageDirectory::class)->findOrCreate($dormName);
+        $masterHome = app(\App\Services\OrphanageDirectory::class)->forRequest($dormName);
 
         try {
             $authUserId = auth()->check() ? (int) auth()->id() : 0;
@@ -190,7 +190,7 @@ class WelfareRequestRecordController extends Controller
             $decisionLabel = $isApproved ? 'Director Approved' : 'Director Rejected';
             $reviewerRole = 'Director';
             $reviewerName = $data['approved_by'] ?? 'Sister Sarah (Orphanage Director)';
-            $funding = $data['funding_source'] ?? 'Central Storeroom Inventory Allocation';
+            $funding = $data['funding_source'] ?? 'Inventory Allocation';
             $remarks = $data['remarks'] ?? ($isApproved ? 'Approved by Director for inventory supply fulfillment.' : 'Returned during Director inventory review.');
             $notifMsg = "WR #{$requestId} {$decisionLabel} by {$reviewerName} | Remarks: {$remarks}";
         } elseif ($isDirectorStage) {
@@ -438,8 +438,8 @@ class WelfareRequestRecordController extends Controller
         $data = $request->validate([
             'username' => 'required|string|max:100',
             'role' => 'nullable|string|max:50',
-            'email' => 'nullable|string|max:254',
-            'password' => 'nullable|string|min:8|max:255',
+            'email' => 'required|email|max:254',
+            'password' => 'required|string|min:8|max:255',
             'admin_id' => 'nullable|string|max:50',
             'staff_id' => 'nullable|integer|min:1',
             'orphanage_id' => 'nullable|integer|min:1',
@@ -457,12 +457,14 @@ class WelfareRequestRecordController extends Controller
         $orphanageName = ! empty($data['orphanage_name']) ? trim((string) $data['orphanage_name']) : null;
         $directory = app(\App\Services\OrphanageDirectory::class);
         if ($orphanageId !== null) {
-            $masterHome = $directory->findById($orphanageId);
+            $masterHome = $directory->resolveIdOrName($orphanageId);
             if ($masterHome && ! empty($masterHome['Orphanage_Name'])) {
                 $orphanageName = trim((string) $masterHome['Orphanage_Name']);
             }
         } elseif ($orphanageName !== null) {
-            $masterHome = $directory->findOrCreate($orphanageName, '');
+            $masterHome = strcasecmp($role, 'Director') === 0
+                ? $directory->register($orphanageName)
+                : $directory->resolveIdOrName($orphanageName);
             if (! empty($masterHome['Orphanage_Id'])) {
                 $orphanageId = (int) $masterHome['Orphanage_Id'];
             }
@@ -473,84 +475,48 @@ class WelfareRequestRecordController extends Controller
         $orphanageSuffix = $orphanageName ? " · Orphanage: {$orphanageName}" : '';
         $notifMsg = "New {$role} account provisioned: {$displayUsername}".(! empty($data['email']) ? " ({$data['email']})" : '').$orphanageSuffix;
 
+        $user = $records->createAuthUser($displayUsername, $role, $data['email'], $data['password']);
+        unset($user['Password'], $user['Remember_Token']);
         try {
-            $user = $records->upsertAuthUser(
-                $displayUsername,
-                $role,
-                ! empty($data['email']) ? (string) $data['email'] : null,
-                ! empty($data['password']) ? (string) $data['password'] : null
-            );
-            unset($user['Password'], $user['Remember_Token']);
             $notification = $records->createNotification(mb_substr($notifMsg, 0, 500), (int) $user['User_Id'], 'Unread');
-            $records->snapshot();
+        } catch (\Throwable) {
+            $notification = null;
+        }
 
-            if ($orphanageId !== null || $orphanageName !== null) {
-                $user['Orphanage_Id'] = $orphanageId;
-                $user['Orphanage_Name'] = $orphanageName;
-                LocalBackupStore::upsert(WelfareRequestRecords::BACKUP_KEY, 'user', 'User_Id', [
-                    'Username' => $user['Username'] ?? $displayUsername,
-                    'Role' => $user['Role'] ?? $role,
-                    'Email' => $user['Email'] ?? (! empty($data['email']) ? strtolower(trim((string) $data['email'])) : null),
-                    'Orphanage_Id' => $orphanageId,
-                    'Orphanage_Name' => $orphanageName,
-                ], isset($user['User_Id']) ? (int) $user['User_Id'] : null, WelfareRequestRecords::defaultSnapshot());
-            }
-
-            if (strcasecmp($role, 'Staff') === 0 && ! empty($user['User_Id'])) {
-                try {
-                    $staffDb = app(\App\Services\StaffVolunteerRecords::class)->db();
-                    if (! empty($data['staff_id'])) {
-                        $staffDb->table('staff')
-                            ->where('Staff_Id', (int) $data['staff_id'])
-                            ->update(['User_Id' => (int) $user['User_Id']]);
-                    } else {
-                        $staffDb->table('staff')
-                            ->whereNull('User_Id')
-                            ->whereRaw('LOWER(Name) = LOWER(?)', [$plainName])
-                            ->update(['User_Id' => (int) $user['User_Id']]);
-                    }
-                } catch (\Throwable) {
-                }
-            }
-
-            return response()->json([
-                'saved' => true,
-                'user' => $user,
-                'notification' => $notification,
-            ]);
-        } catch (\Throwable $e) {
-            $defaults = WelfareRequestRecords::defaultSnapshot();
-            $key = WelfareRequestRecords::BACKUP_KEY;
-            $emailVal = ! empty($data['email']) ? strtolower(trim((string) $data['email'])) : null;
-            $user = LocalBackupStore::findOrCreateBy($key, 'user', 'User_Id', 'Username', $displayUsername, [
-                'Username' => $displayUsername,
-                'Role' => $role,
-                'Email' => $emailVal,
+        if ($orphanageId !== null || $orphanageName !== null) {
+            $user['Orphanage_Id'] = $orphanageId;
+            $user['Orphanage_Name'] = $orphanageName;
+            LocalBackupStore::upsert(WelfareRequestRecords::BACKUP_KEY, 'user', 'User_Id', [
+                'Username' => $user['Username'] ?? $displayUsername,
+                'Role' => $user['Role'] ?? $role,
+                'Email' => $user['Email'] ?? (! empty($data['email']) ? strtolower(trim((string) $data['email'])) : null),
                 'Orphanage_Id' => $orphanageId,
                 'Orphanage_Name' => $orphanageName,
-            ], $defaults);
-            if ($orphanageId !== null || $orphanageName !== null || $emailVal !== null) {
-                $user = LocalBackupStore::upsert($key, 'user', 'User_Id', [
-                    'Username' => $user['Username'] ?? $displayUsername,
-                    'Role' => $user['Role'] ?? $role,
-                    'Email' => $emailVal ?? ($user['Email'] ?? null),
-                    'Orphanage_Id' => $orphanageId,
-                    'Orphanage_Name' => $orphanageName,
-                ], isset($user['User_Id']) ? (int) $user['User_Id'] : null, $defaults);
-            }
-            $notification = LocalBackupStore::upsert($key, 'notification', 'Notification_Id', [
-                'Message' => mb_substr($notifMsg, 0, 500),
-                'Status' => 'Unread',
-                'User_Id' => (int) ($user['User_Id'] ?? 1),
-            ], null, $defaults);
-
-            return response()->json([
-                'saved' => true,
-                'user' => $user,
-                'notification' => $notification,
-                'backup_failover' => true,
-            ]);
+            ], isset($user['User_Id']) ? (int) $user['User_Id'] : null, WelfareRequestRecords::defaultSnapshot(), false);
         }
+
+        if (strcasecmp($role, 'Staff') === 0 && ! empty($user['User_Id'])) {
+            try {
+                $staffDb = app(\App\Services\StaffVolunteerRecords::class)->db();
+                if (! empty($data['staff_id'])) {
+                    $staffDb->table('staff')
+                        ->where('Staff_Id', (int) $data['staff_id'])
+                        ->update(['User_Id' => (int) $user['User_Id']]);
+                } else {
+                    $staffDb->table('staff')
+                        ->whereNull('User_Id')
+                        ->whereRaw('LOWER(Name) = LOWER(?)', [$plainName])
+                        ->update(['User_Id' => (int) $user['User_Id']]);
+                }
+            } catch (\Throwable) {
+            }
+        }
+
+        return response()->json([
+            'saved' => true,
+            'user' => $user,
+            'notification' => $notification,
+        ]);
     }
 
     public function markNotificationsRead(Request $request, WelfareRequestRecords $records)
@@ -583,8 +549,12 @@ class WelfareRequestRecordController extends Controller
 
     public function save(Request $request, string $resource, WelfareRequestRecords $records)
     {
+        abort_if($resource === 'orphanage', 403);
         [$table, $key] = $records->definition($resource);
         $data = $request->validate($records->rules($resource));
+        if ($resource === 'welfare-request') {
+            $data['Orphanage_Id'] = app(\App\Services\OrphanageDirectory::class)->forRequest($data['Orphanage_Id'] ?? null)['Orphanage_Id'];
+        }
         $id = $request->validate(['record_id' => 'nullable|integer|min:1'])['record_id'] ?? null;
 
         if ($resource === 'approval-history' && empty($data['Decision_Date'])) {

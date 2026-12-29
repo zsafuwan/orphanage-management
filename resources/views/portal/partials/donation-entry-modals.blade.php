@@ -85,31 +85,6 @@
         <div style="border: 2px dashed #cbd5e1; border-radius: 8px; padding: 24px; background: #fafbfc;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px;">
                 <div>
-                    @php
-                        $receiptHeaderName = $portalOrphanageName ?? '';
-                        if ($receiptHeaderName === '' && auth()->check()) {
-                            $uid = (int) auth()->id();
-                            $snap = \App\Services\LocalBackupStore::read(
-                                \App\Services\WelfareRequestRecords::BACKUP_KEY,
-                                \App\Services\WelfareRequestRecords::defaultSnapshot()
-                            );
-                            foreach ($snap['user'] ?? [] as $uRow) {
-                                if ((int) ($uRow['User_Id'] ?? 0) === $uid && ! empty($uRow['Orphanage_Name'])) {
-                                    $receiptHeaderName = trim((string) $uRow['Orphanage_Name']);
-                                    break;
-                                }
-                            }
-                            if ($receiptHeaderName === '') {
-                                $rProfile = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'director');
-                                if (! empty($rProfile['affiliation']) && ! in_array($rProfile['affiliation'], ['IOWRMS', 'Unassigned Orphanage'], true)) {
-                                    $receiptHeaderName = $rProfile['affiliation'];
-                                }
-                            }
-                        }
-                        if ($receiptHeaderName === '') {
-                            $receiptHeaderName = $portalOrgName ?? 'IOWRMS';
-                        }
-                    @endphp
                     <h4 id="receipt_modal_org_name" style="font-size: 16px; font-weight: 800; color: #065f46; margin: 0 0 2px 0;">{{ $receiptHeaderName }}</h4>
                     <span style="font-size: 11px; color: #64748b;">Registered Non-Profit orphanage &bull; Tax Exemption Reg #MY-99482</span>
                 </div>

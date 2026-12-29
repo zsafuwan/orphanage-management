@@ -40,91 +40,6 @@
     <link rel="stylesheet" href="{{ asset('css/portal/table-alignment.css') }}?v={{ substr(hash_file('sha256', public_path('css/portal/table-alignment.css')), 0, 12) }}">
     @include('partials.global-loader-head')
 </head>
-@php
-    $isDirector = request()->routeIs('director.*') || request()->is('director*') || request('view') === 'director' || request('role') === 'director';
-    $isStaff = !$isDirector && (request()->routeIs('dashboard.staff') || request()->routeIs('staff.*') || request()->routeIs('*.staff') || request('view') === 'staff' || request('role') === 'staff');
-    $portalAccount = $portalAccount ?? app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), $isDirector ? 'director' : ($isStaff ? 'staff' : 'admin'));
-    $allowedPortalView = $portalAccount['is_authenticated'] ? $portalAccount['default_view'] : null;
-    $portalOrgName = 'IOWRMS';
-    $portalOrgAddress = '';
-    $portalOrgPhone = '';
-    $portalOrgEmail = '';
-    try {
-        $orgRow = \Illuminate\Support\Facades\DB::connection('pgsql')->table('Organization')->orderBy('Organization_Id')->first();
-        if ($orgRow) {
-            if (! empty($orgRow->Organization_Name)) {
-                $portalOrgName = trim((string) $orgRow->Organization_Name);
-            }
-            if (! empty($orgRow->Organization_Address)) {
-                $portalOrgAddress = trim((string) $orgRow->Organization_Address);
-            }
-            if (! empty($orgRow->Organization_ConNum)) {
-                $portalOrgPhone = trim((string) $orgRow->Organization_ConNum);
-            }
-            if (! empty($orgRow->Organization_Email)) {
-                $portalOrgEmail = trim((string) $orgRow->Organization_Email);
-            }
-        }
-    } catch (\Throwable) {
-    }
-    $portalOrphanageName = '';
-    $portalOrphanageAddress = '';
-    $portalOrphanageId = '';
-    if (! empty($portalAccount['is_authenticated']) && ($isDirector || $isStaff || in_array($portalAccount['default_view'] ?? '', ['director', 'staff'], true))) {
-        try {
-            $uid = (int) ($portalAccount['user_id'] ?? 0);
-            $orphId = null;
-            $snap = \App\Services\LocalBackupStore::read(
-                \App\Services\WelfareRequestRecords::BACKUP_KEY,
-                \App\Services\WelfareRequestRecords::defaultSnapshot()
-            );
-            foreach ($snap['user'] ?? [] as $uRow) {
-                if ((int) ($uRow['User_Id'] ?? 0) === $uid) {
-                    if (! empty($uRow['Orphanage_Id'])) {
-                        $orphId = (int) $uRow['Orphanage_Id'];
-                    }
-                    if (! empty($uRow['Orphanage_Name'])) {
-                        $portalOrphanageName = trim((string) $uRow['Orphanage_Name']);
-                    }
-                    break;
-                }
-            }
-            if (! $orphId && ($portalAccount['default_view'] ?? '') === 'staff') {
-                $mysqlSnap = \App\Services\LocalBackupStore::read(
-                    \App\Services\StaffVolunteerRecords::BACKUP_KEY,
-                    \App\Services\StaffVolunteerRecords::defaultSnapshot()
-                );
-                foreach ($mysqlSnap['staff'] ?? [] as $sRow) {
-                    if ((int) ($sRow['User_Id'] ?? 0) === $uid && ! empty($sRow['Orphanage_Id'])) {
-                        $orphId = (int) $sRow['Orphanage_Id'];
-                        break;
-                    }
-                }
-            }
-            if ($orphId) {
-                $portalOrphanageId = (string) $orphId;
-                foreach ($snap['orphanage'] ?? [] as $hRow) {
-                    if ((int) ($hRow['Orphanage_Id'] ?? 0) === $orphId) {
-                        if (! empty($hRow['Name'])) {
-                            $portalOrphanageName = trim((string) $hRow['Name']);
-                        }
-                        if (! empty($hRow['Address'])) {
-                            $portalOrphanageAddress = trim((string) $hRow['Address']);
-                        }
-                        break;
-                    }
-                }
-            }
-            if ($portalOrphanageName === '' && ! empty($portalAccount['affiliation']) && ! in_array($portalAccount['affiliation'], ['IOWRMS', 'Unassigned Orphanage'], true)) {
-                $portalOrphanageName = trim((string) $portalAccount['affiliation']);
-            }
-            if ($portalOrphanageAddress === '' && ! empty($portalAccount['address']) && $portalAccount['address'] !== 'Not set') {
-                $portalOrphanageAddress = trim((string) $portalAccount['address']);
-            }
-        } catch (\Throwable) {
-        }
-    }
-@endphp
 <body class="care-workspace {{ $isStaff || request()->routeIs('staff-volunteers', 'director.staff-volunteers', 'director.register-staff') ? 'care-staff' : '' }}" data-page="{{ request()->path() }}" data-sync="browser-local" data-portal-role="{{ $isDirector ? 'director' : ($isStaff ? 'staff' : 'admin') }}" data-portal-user-id="{{ $portalAccount['user_id'] ?? '' }}" data-portal-user-name="{{ $portalAccount['full_name'] }}" data-portal-user-username="{{ $portalAccount['username'] }}" data-portal-user-code="{{ $portalAccount['staff_code'] }}" data-portal-user-role="{{ $portalAccount['role_label'] }}" data-portal-user-email="{{ $portalAccount['email'] ?? '' }}" data-portal-user-phone="{{ ($portalAccount['phone'] ?? 'Not set') !== 'Not set' ? $portalAccount['phone'] : '' }}" data-portal-org-name="{{ $portalOrgName }}" data-portal-org-address="{{ $portalOrgAddress }}" data-portal-org-phone="{{ $portalOrgPhone }}" data-portal-org-email="{{ $portalOrgEmail }}" data-portal-orphanage-id="{{ $portalOrphanageId }}" data-portal-orphanage-name="{{ $portalOrphanageName }}" data-portal-orphanage-address="{{ $portalOrphanageAddress }}">
     @include('partials.global-loader')
     <div class="portal-wrapper tw:flex tw:min-h-screen">
@@ -350,19 +265,19 @@
                     @if($isDirector)
                         <a href="{{ route('director.profile') }}" class="topbar-user-link {{ request()->routeIs('director.profile*') ? 'active' : '' }}" title="Director Profile">
                             <span class="topbar-avatar" style="background: #3f4e63;">{{ $portalAccount['initials'] }}</span>
-                            <span class="topbar-username">{{ $portalAccount['username'] }}</span>
+                            <span class="topbar-username">{{ $portalAccount['full_name'] }}</span>
                             <span class="topbar-role-badge" style="background: #edf0f4; color: #3f4e63; border-color: #d6dde6;">{{ $portalAccount['short_role'] }}</span>
                         </a>
                     @elseif($isStaff)
                         <a href="{{ route('staff.profile') }}" class="topbar-user-link {{ request()->routeIs('profile*') || request()->routeIs('staff.profile*') ? 'active' : '' }}" title="My Staff Profile & Duty Status">
                             <span class="topbar-avatar" style="background: #2f6145;">{{ $portalAccount['initials'] }}</span>
-                            <span class="topbar-username">{{ $portalAccount['username'] }}</span>
+                            <span class="topbar-username">{{ $portalAccount['full_name'] }}</span>
                             <span class="topbar-role-badge" style="background: #eaf2ec; color: #2f6145; border-color: #cee0d3;">{{ $portalAccount['short_role'] }}</span>
                         </a>
                     @else
                         <a href="{{ route('profile') }}" class="topbar-user-link {{ request()->routeIs('profile*') || request()->routeIs('staff.profile*') ? 'active' : '' }}" title="My Profile & Security">
                             <span class="topbar-avatar">{{ $portalAccount['initials'] }}</span>
-                            <span class="topbar-username">{{ $portalAccount['username'] }}</span>
+                            <span class="topbar-username">{{ $portalAccount['full_name'] }}</span>
                             <span class="topbar-role-badge">{{ $portalAccount['short_role'] }}</span>
                         </a>
                     @endif

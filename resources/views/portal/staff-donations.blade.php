@@ -11,7 +11,7 @@
 
 @section('content')
 @php
-    $staffAccount = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'staff');
+    $staffAccount = $portalAccount;
 @endphp
 
 <!-- Staff Hero Header -->

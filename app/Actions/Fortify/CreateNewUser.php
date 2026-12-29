@@ -48,7 +48,7 @@ class CreateNewUser implements CreatesNewUsers
         ])->validate();
 
         $role = 'volunteer';
-        $row = $records->upsertAuthUser(
+        $row = $records->createAuthUser(
             (string) $input['name'],
             ucfirst($role),
             strtolower(trim((string) $input['email'])),

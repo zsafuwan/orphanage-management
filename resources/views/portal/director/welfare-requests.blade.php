@@ -11,7 +11,7 @@
 
 @section('content')
 @php
-    $directorAccount = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'director');
+    $directorAccount = $portalAccount;
 @endphp
 
 <!-- Director Header -->

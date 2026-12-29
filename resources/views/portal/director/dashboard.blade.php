@@ -10,7 +10,7 @@
 
 @section('content')
 @php
-    $directorAccount = app(\App\Services\PortalProfileService::class)->buildBasic(auth()->user(), 'director');
+    $directorAccount = $portalAccount;
 @endphp
 <div class="portal-container">
     <!-- Executive Welcome Banner -->
@@ -20,7 +20,7 @@
             <div class="director-hero-badge">
                 <i class="fas fa-crown"></i> Orphanage Management · Q{{ now()->quarter }} {{ now()->year }}
             </div>
-            <h1 class="director-hero-title">Welcome back, {{ $directorAccount['username'] }}</h1>
+            <h1 class="director-hero-title">Welcome back, {{ $directorAccount['full_name'] }}</h1>
         </div>
         <div class="director-hero-actions">
             <button type="button" class="director-btn-light" onclick="directEmergencyNotice()">

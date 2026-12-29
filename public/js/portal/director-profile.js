@@ -27,7 +27,7 @@ function syncDirectorDom(p) {
 
     $('.user-avatar, .topbar-avatar').text(p.initials || 'U');
     $('.user-meta-name').text(p.full_name || '');
-    $('.topbar-username').text(p.username || p.full_name || '');
+    $('.topbar-username').text(p.full_name || '');
 }
 
 function openDirectorEditModal() {
