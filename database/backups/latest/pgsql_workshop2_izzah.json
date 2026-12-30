@@ -1,36 +1,51 @@
 {
+    "item-category": [
+        {
+            "category_id": 2,
+            "category_name": "Medical"
+        },
+        {
+            "category_id": 3,
+            "category_name": "Hygiene"
+        },
+        {
+            "category_id": 4,
+            "category_name": "Linen"
+        },
+        {
+            "category_id": 5,
+            "category_name": "Nutrition"
+        },
+        {
+            "category_id": 6,
+            "category_name": "Education"
+        }
+    ],
+    "supplier": [
+        {
+            "supplier_id": 3,
+            "supplier_name": "Batch EDU001",
+            "contact_number": null
+        },
+        {
+            "supplier_id": 4,
+            "supplier_name": "Batch FOD005",
+            "contact_number": null
+        },
+        {
+            "supplier_id": 5,
+            "supplier_name": "Batch EDU007",
+            "contact_number": null
+        }
+    ],
     "inventory": [
         {
-            "item_id": 11,
-            "name": "Pencil",
-            "quantity": 20,
-            "minimum_stock": 5,
+            "item_id": 2,
+            "name": "pampers",
+            "quantity": 4,
+            "minimum_stock": 3,
             "orphanage_id": 2,
-            "category_id": 6
-        },
-        {
-            "item_id": 10,
-            "name": "Cooking oil",
-            "quantity": 3,
-            "minimum_stock": 5,
-            "orphanage_id": 2,
-            "category_id": 5
-        },
-        {
-            "item_id": 7,
-            "name": "ayam mentah",
-            "quantity": 50,
-            "minimum_stock": 5,
-            "orphanage_id": 2,
-            "category_id": 5
-        },
-        {
-            "item_id": 6,
-            "name": "Betadine",
-            "quantity": 10,
-            "minimum_stock": 5,
-            "orphanage_id": 2,
-            "category_id": 2
+            "category_id": 3
         },
         {
             "item_id": 3,
@@ -41,93 +56,45 @@
             "category_id": 4
         },
         {
-            "item_id": 2,
-            "name": "pampers",
-            "quantity": 4,
-            "minimum_stock": 3,
+            "item_id": 6,
+            "name": "Betadine",
+            "quantity": 10,
+            "minimum_stock": 5,
             "orphanage_id": 2,
-            "category_id": 3
-        }
-    ],
-    "item-category": [
-        {
-            "category_id": 6,
-            "category_name": "Education"
+            "category_id": 2
         },
         {
-            "category_id": 5,
-            "category_name": "Nutrition"
+            "item_id": 7,
+            "name": "ayam mentah",
+            "quantity": 50,
+            "minimum_stock": 5,
+            "orphanage_id": 2,
+            "category_id": 5
         },
         {
-            "category_id": 4,
-            "category_name": "Linen"
-        },
-        {
-            "category_id": 3,
-            "category_name": "Hygiene"
-        },
-        {
-            "category_id": 2,
-            "category_name": "Medical"
-        }
-    ],
-    "stock-issue": [
-        {
-            "issue_id": 3,
-            "quantity": 17,
-            "issue_date": "2026-12-20",
-            "purpose": "Routine Shift Physical Verification",
             "item_id": 10,
-            "request_item_id": null
+            "name": "Cooking oil",
+            "quantity": 3,
+            "minimum_stock": 5,
+            "orphanage_id": 2,
+            "category_id": 5
         },
         {
-            "issue_id": 2,
-            "quantity": 1,
-            "issue_date": "2026-12-13",
-            "purpose": "Child: anak toyol · cirit",
-            "item_id": 2,
-            "request_item_id": null
+            "item_id": 11,
+            "name": "Pencil",
+            "quantity": 20,
+            "minimum_stock": 5,
+            "orphanage_id": 2,
+            "category_id": 6
         }
     ],
     "stock-receipt": [
         {
-            "receipt_id": 9,
-            "quantity": 20,
-            "receipt_date": "2026-12-21",
-            "supplier_id": 5,
-            "item_id": 11,
-            "received_from": "Batch EDU007"
-        },
-        {
-            "receipt_id": 8,
-            "quantity": 20,
-            "receipt_date": "2026-12-20",
-            "supplier_id": 4,
-            "item_id": 10,
-            "received_from": "Batch FOD005"
-        },
-        {
-            "receipt_id": 6,
-            "quantity": 50,
-            "receipt_date": "2026-12-17",
-            "supplier_id": null,
-            "item_id": 7,
-            "received_from": "Initial Stock Entry"
-        },
-        {
-            "receipt_id": 5,
-            "quantity": 10,
-            "receipt_date": "2026-12-17",
-            "supplier_id": null,
-            "item_id": 6,
-            "received_from": "Initial Stock Entry"
-        },
-        {
-            "receipt_id": 4,
-            "quantity": 4,
+            "receipt_id": 2,
+            "quantity": 3,
             "receipt_date": "2026-12-13",
             "supplier_id": null,
-            "item_id": 3,
+            "item_id": 2,
             "received_from": "Initial Stock Entry"
         },
         {
@@ -139,49 +106,62 @@
             "received_from": "Initial Stock Entry"
         },
         {
-            "receipt_id": 2,
-            "quantity": 3,
+            "receipt_id": 4,
+            "quantity": 4,
             "receipt_date": "2026-12-13",
             "supplier_id": null,
-            "item_id": 2,
+            "item_id": 3,
             "received_from": "Initial Stock Entry"
-        }
-    ],
-    "supplier": [
-        {
-            "supplier_id": 5,
-            "supplier_name": "Batch EDU007",
-            "contact_number": null
         },
         {
+            "receipt_id": 5,
+            "quantity": 10,
+            "receipt_date": "2026-12-17",
+            "supplier_id": null,
+            "item_id": 6,
+            "received_from": "Initial Stock Entry"
+        },
+        {
+            "receipt_id": 6,
+            "quantity": 50,
+            "receipt_date": "2026-12-17",
+            "supplier_id": null,
+            "item_id": 7,
+            "received_from": "Initial Stock Entry"
+        },
+        {
+            "receipt_id": 8,
+            "quantity": 20,
+            "receipt_date": "2026-12-20",
             "supplier_id": 4,
-            "supplier_name": "Batch FOD005",
-            "contact_number": null
+            "item_id": 10,
+            "received_from": "Batch FOD005"
         },
         {
-            "supplier_id": 3,
-            "supplier_name": "Batch EDU001",
-            "contact_number": null
+            "receipt_id": 9,
+            "quantity": 20,
+            "receipt_date": "2026-12-21",
+            "supplier_id": 5,
+            "item_id": 11,
+            "received_from": "Batch EDU007"
         }
     ],
-    "orphanage": [
+    "stock-issue": [
         {
-            "orphanage_id": 2,
-            "organization_id": 1,
-            "name": "Rumah Anak Yatim Kasih",
-            "address": "selayang selangor"
+            "issue_id": 2,
+            "quantity": 1,
+            "issue_date": "2026-12-13",
+            "purpose": "Child: anak toyol · cirit",
+            "item_id": 2,
+            "request_item_id": null
         },
         {
-            "orphanage_id": 4,
-            "organization_id": 1,
-            "name": "rumah anak yatim kampung pisang",
-            "address": "HopeHaven Campus"
-        },
-        {
-            "orphanage_id": 5,
-            "organization_id": 1,
-            "name": "rumah anak yatim kampung nenas",
-            "address": "HopeHaven Campus"
+            "issue_id": 3,
+            "quantity": 17,
+            "issue_date": "2026-12-20",
+            "purpose": "Routine Shift Physical Verification",
+            "item_id": 10,
+            "request_item_id": null
         }
     ]
 }

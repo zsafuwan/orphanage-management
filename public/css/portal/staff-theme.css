@@ -196,137 +196,21 @@
   border-left-color: #bd945c;
   background: #fcf8ee;
 }
-.care-staff .duty-alert-card,
-.duty-alert-card {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: flex-start !important;
-  gap: 14px;
-  padding: 16px 46px 16px 16px !important;
-  border-radius: 16px !important;
-  background: #fafbf5;
-  border: 1px solid #e1e7d5 !important;
-  border-left: 4px solid #306044 !important;
-  box-shadow: 0 6px 18px -12px rgba(24, 49, 35, 0.18) !important;
-  text-align: left !important;
-  position: relative;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+.care-staff .duty-alert-card {
+  border-radius: 15px;
+  box-shadow: none;
 }
-
-.duty-alert-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 24px -12px rgba(24, 49, 35, 0.24) !important;
+.care-staff .duty-alert-card.alert-clinical {
+  background: #fff8f4;
+  border-color: #ead9ce;
 }
-
-.care-staff .duty-alert-card.alert-clinical,
-.duty-alert-card.alert-clinical {
-  background: linear-gradient(135deg, #fffaf8 0%, #fff4f0 100%);
-  border-color: #f0d7ce !important;
-  border-left-color: #c2410c !important;
+.care-staff .duty-alert-card.alert-medication {
+  background: #fdfbf3;
+  border-color: #e9dfc1;
 }
-
-.care-staff .duty-alert-card.alert-medication,
-.duty-alert-card.alert-medication {
-  background: linear-gradient(135deg, #fdfcf6 0%, #f6f8ec 100%);
-  border-color: #e1e7d5 !important;
-  border-left-color: #306044 !important;
-}
-
-.care-staff .duty-alert-card.alert-supplies,
-.duty-alert-card.alert-supplies {
-  background: linear-gradient(135deg, #f7fbf3 0%, #eef5e6 100%);
-  border-color: #d4e1c5 !important;
-  border-left-color: #2f6145 !important;
-}
-
-.duty-alert-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: #eaf0df;
-  color: #254331;
-  font-size: 16px;
-}
-
-.duty-alert-card.alert-clinical .duty-alert-icon {
-  background: #feece6;
-  color: #c2410c;
-}
-
-.duty-alert-body {
-  flex: 1;
-  min-width: 0;
-  text-align: left !important;
-}
-
-.duty-alert-top-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.duty-alert-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: rgba(48, 96, 68, 0.1);
-  color: #254331;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.duty-alert-card.alert-clinical .duty-alert-tag {
-  background: rgba(194, 65, 12, 0.1);
-  color: #9a3412;
-}
-
-.duty-alert-card .duty-alert-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: #183123;
-  line-height: 1.35;
-  text-align: left !important;
-}
-
-.duty-alert-card .duty-alert-desc {
-  font-size: 12.5px;
-  color: #5d6c5b;
-  line-height: 1.45;
-  margin-top: 3px;
-  text-align: left !important;
-}
-
-.duty-dismiss-btn {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  border: 1px solid #d4e1c5;
-  background: rgba(255, 255, 255, 0.9);
-  color: #5d6c5b;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  cursor: pointer;
-  padding: 0;
-  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-}
-
-.duty-dismiss-btn:hover {
-  background: #254331;
-  border-color: #254331;
-  color: #fafbf5;
+.care-staff .duty-alert-card.alert-supplies {
+  background: #f4f8ee;
+  border-color: #d9e5c9;
 }
 .care-staff .staff-duty-modal-card {
   border-radius: 20px;

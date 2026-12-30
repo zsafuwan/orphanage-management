@@ -1,91 +1,13 @@
-/* Global center text alignment for all portal tables and data grids */
 .portal-content table > :is(thead, tbody, tfoot) > tr > :is(th, td),
 .portal-modal table > :is(thead, tbody, tfoot) > tr > :is(th, td),
-.director-modal table > :is(thead, tbody, tfoot) > tr > :is(th, td),
-.modal-overlay table > :is(thead, tbody, tfoot) > tr > :is(th, td) {
-    text-align: center !important;
-    vertical-align: middle !important;
-    padding-left: 16px;
-    padding-right: 16px;
+.director-modal table > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+  text-align: center !important;
+  vertical-align: middle;
+  padding-left: 16px;
+  padding-right: 16px;
 }
 
-.portal-content table :is(th, td) > *,
-.portal-modal table :is(th, td) > *,
-.director-modal table :is(th, td) > * {
-    text-align: center !important;
-    margin-left: auto;
-    margin-right: auto;
-}
-
-.portal-content table :is(th, td) :is(
-    .user-cell,
-    .action-group,
-    .inventory-review-actions,
-    .table-actions,
-    .cell-actions,
-    .donor-cell,
-    .staff-cell,
-    .child-cell,
-    .badge-group,
-    div[style*="display: flex"],
-    div[style*="display:flex"]
-),
-.portal-modal table :is(th, td) :is(.user-cell, .action-group, div[style*="display: flex"], div[style*="display:flex"]),
-.director-modal table :is(th, td) :is(.user-cell, .action-group, div[style*="display: flex"], div[style*="display:flex"]) {
-    justify-content: center !important;
-    align-items: center !important;
-    text-align: center !important;
-}
-
-/* Center-align data grids and metric/summary/item grid cards according to their labels */
-.portal-content :is(
-    [class*="-grid"]:not(form):not(.form-grid),
-    .data-grid,
-    .kpi-grid,
-    .stats-grid,
-    .inv-stats-row,
-    .fund-cards-grid,
-    .children-grid,
-    .staff-grid,
-    .volunteer-grid,
-    .donations-grid,
-    .events-grid,
-    .inventory-grid
-) > :not(form):not(.form-group) {
-    text-align: center !important;
-}
-
-.portal-content :is(
-    [class*="-grid"]:not(form):not(.form-grid),
-    .data-grid,
-    .kpi-grid,
-    .stats-grid,
-    .inv-stats-row,
-    .fund-cards-grid,
-    .children-grid,
-    .staff-grid,
-    .volunteer-grid,
-    .donations-grid,
-    .events-grid,
-    .inventory-grid
-) > :not(form):not(.form-group) :is(h1, h2, h3, h4, h5, p, small, .stat-label, .stat-val, .inv-stat-val, .inv-stat-lbl, .kpi-label, .kpi-value, .card-title, .card-subtitle) {
-    text-align: center !important;
-}
-
-.portal-content :is(
-    [class*="-grid"]:not(form):not(.form-grid),
-    .data-grid,
-    .kpi-grid,
-    .stats-grid,
-    .inv-stats-row
-) > :not(form):not(.form-group) :is(.card-actions, .card-footer, .card-meta, .badge-row, .action-row) {
-    justify-content: center !important;
-}
-
-/* Keep form inputs and form labels cleanly left-aligned inside modals/forms */
-.portal-content form :is(label, input, textarea, select),
-.portal-modal form :is(label, input, textarea, select),
-.director-modal form :is(label, input, textarea, select),
-.modal-overlay form :is(label, input, textarea, select) {
-    text-align: left !important;
+.portal-content table :is(th, td) :is(.user-cell, .action-group, div[style*="display: flex"], div[style*="display:flex"]) {
+  justify-content: center !important;
+  text-align: center;
 }
