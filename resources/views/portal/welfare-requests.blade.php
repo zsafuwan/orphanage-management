@@ -178,7 +178,7 @@
         <div class="modal-header">
             <div>
                 <h3 class="modal-title" style="color: #065f46;">Approve Welfare Request</h3>
-                <p class="modal-sub" id="approve_modal_sub">Ticket WR-2026-044 &bull; Elijah Liam Ramos</p>
+                <p class="modal-sub" id="approve_modal_sub">—</p>
             </div>
             <button class="modal-close-btn" onclick="closeAdminModal('modal_admin_approve')">&times;</button>
         </div>
@@ -188,8 +188,8 @@
 
             <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px;">
                 <div style="font-size: 11px; color: #166534; font-weight: 700; text-transform: uppercase;">Request Total Amount</div>
-                <div style="font-size: 20px; font-weight: 800; color: #15803d;" id="approve_modal_cost">RM 117.00</div>
-                <div style="font-size: 12px; color: #166534; margin-top: 2px;" id="approve_modal_title">Secondary School Exam Review Books</div>
+                <div style="font-size: 20px; font-weight: 800; color: #15803d;" id="approve_modal_cost">RM 0.00</div>
+                <div style="font-size: 12px; color: #166534; margin-top: 2px;" id="approve_modal_title">—</div>
             </div>
 
             <div class="form-group">
@@ -210,7 +210,7 @@
 
             <div class="form-group">
                 <label class="form-label">Administrative Approval Remarks & Directives *</label>
-                <textarea id="approve_remarks" class="form-control" rows="2" placeholder="e.g. Approved for procurement. Receipt voucher issued to storeroom Manager..." required>Approved unconditionally for beneficiary welfare.</textarea>
+                <textarea id="approve_remarks" class="form-control" rows="2" placeholder="e.g. Approved for procurement. Receipt voucher issued to storeroom Manager..." required></textarea>
             </div>
 
             <div class="modal-footer">
@@ -231,7 +231,7 @@
         <div class="modal-header">
             <div>
                 <h3 class="modal-title" style="color: #991b1b;">Decline Welfare Request</h3>
-                <p class="modal-sub" id="reject_modal_sub">Ticket WR-2026-044 &bull; Elijah Liam Ramos</p>
+                <p class="modal-sub" id="reject_modal_sub">—</p>
             </div>
             <button class="modal-close-btn" onclick="closeAdminModal('modal_admin_reject')">&times;</button>
         </div>

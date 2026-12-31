@@ -227,7 +227,7 @@
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Quantity Needed *</label>
-                    <input type="number" id="req_qty_input" class="form-control" value="2" min="1" required>
+                    <input type="number" id="req_qty_input" class="form-control" placeholder="Enter quantity" min="1" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Priority *</label>

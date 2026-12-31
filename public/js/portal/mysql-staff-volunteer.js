@@ -1382,11 +1382,11 @@
             const role = (document.getElementById('staff_role_select')?.value || '').trim();
             const shiftSelect = document.getElementById('staff_shift_select');
             const shift = shiftSelect && shiftSelect.value ? shiftSelect.options[shiftSelect.selectedIndex].text : '';
-            const password = document.getElementById('staff_password_input')?.value?.trim() || 'Caregiver@2026';
+            const password = document.getElementById('staff_password_input')?.value?.trim() || '';
             const orphanageId = Number(document.getElementById('staff_orphanage_id')?.value) || Number(getActiveDirector().Orphanage_Id || 1);
             const authCheck = document.getElementById('director_authorizer_check');
 
-            if (!name || !email || !phone || !role || !shift) {
+            if (!name || !email || !phone || !role || !shift || !password) {
                 alert('Please complete all required staff details.');
                 return;
             }
@@ -1410,7 +1410,7 @@
                     Duty_name: shift
                 });
 
-                const newStaffId = res.record?.Staff_Id ? staffCode(res.record.Staff_Id) : (document.getElementById('staff_id_input')?.value || 'HH-CARE-09');
+                const newStaffId = res.record?.Staff_Id ? staffCode(res.record.Staff_Id) : (document.getElementById('staff_id_input')?.value || '');
                 const homeObj = getOrphanageById(orphanageId);
                 const orphanageName = (homeObj?.Name || getActiveDirector().Orphanage_Name || document.getElementById('staff_orphanage_name')?.value || '')
                     .replace(/\s*\([^)]*\)\s*$/, '')

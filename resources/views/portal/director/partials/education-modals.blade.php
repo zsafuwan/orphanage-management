@@ -9,7 +9,7 @@
             <!-- Header Student Info -->
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #e2e8f0;">
                 <div>
-                    <h2 id="portfolio_student_name" style="font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 3px;">Daniel Arif Bin Rosli</h2>
+                    <h2 id="portfolio_student_name" style="font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 3px;">—</h2>
                     <p style="margin: 0;">School Name: <span id="portfolio_school_name">Not recorded</span></p>
                 </div>
             </div>
@@ -17,7 +17,7 @@
             <p style="margin-bottom: 18px;">School Attendance: <span id="portfolio_attendance" style="color: #059669;">Not recorded</span></p>
 
             <!-- Subject Scorecard Table -->
-            <label style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 8px;">Term 2 Mid-Year Examination Results</label>
+            <label style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 8px;">Examination Results</label>
             <table class="scorecard-table">
                 <thead>
                     <tr>
@@ -70,7 +70,7 @@
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
                 <div>
                     <label for="update_grade_average" style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Term Average (%)</label>
-                    <input type="number" id="update_grade_average" min="0" max="100" value="86" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; font-size: 13px; outline: none;">
+                    <input type="number" id="update_grade_average" min="0" max="100" placeholder="0 - 100" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; font-size: 13px; outline: none;">
                 </div>
                 <div>
                     <label for="update_grade_standing" style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Standing</label>

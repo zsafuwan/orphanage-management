@@ -337,7 +337,7 @@
                             <i class="fas fa-temperature-high"></i> Body Temp *
                         </label>
                         <div class="staff-input-suffix-wrap">
-                            <input type="number" step="0.1" id="vitals_temp" class="staff-input-control" value="36.7" required>
+                            <input type="number" step="0.1" id="vitals_temp" class="staff-input-control" placeholder="e.g. 36.7" required>
                             <span class="staff-input-suffix">°C</span>
                         </div>
                     </div>
@@ -346,7 +346,7 @@
                             <i class="fas fa-heartbeat"></i> Heart Rate *
                         </label>
                         <div class="staff-input-suffix-wrap">
-                            <input type="number" id="vitals_pulse" class="staff-input-control" value="78" required>
+                            <input type="number" id="vitals_pulse" class="staff-input-control" placeholder="e.g. 78" required>
                             <span class="staff-input-suffix">BPM</span>
                         </div>
                     </div>
@@ -402,7 +402,7 @@
                     <label class="staff-field-label">
                         <i class="fas fa-clock"></i> Shift Identification
                     </label>
-                    <input type="text" class="staff-input-control" value="Morning Shift (08:00 - 16:00) · Lead Caregiver" readonly style="background: #f1f5f9; color: #475569;">
+                    <input type="text" class="staff-input-control" value="{{ $staffAccount['shift_label'] }} · {{ $staffAccount['role_label'] }}" readonly style="background: #f1f5f9; color: #475569;">
                 </div>
 
                 <div class="staff-field-group">
@@ -517,7 +517,7 @@
                     </div>
                     <div class="staff-field-group">
                         <label class="staff-field-label">Date of Birth</label>
-                        <input type="date" id="staff_add_dob" class="staff-input-control" value="2017-06-15" max="{{ now()->format('Y-m-d') }}" required>
+                        <input type="date" id="staff_add_dob" class="staff-input-control" max="{{ now()->format('Y-m-d') }}" required>
                     </div>
                 </div>
 
@@ -579,17 +579,17 @@
 
                 <div class="staff-field-group">
                     <label class="staff-field-label" for="staff_paper_school">School Name</label>
-                    <input type="text" id="staff_paper_school" class="staff-input-control" value="Hope Junior Academy" placeholder="e.g. Hope Junior Academy">
+                    <input type="text" id="staff_paper_school" class="staff-input-control" placeholder="e.g. SK Taman Melawati">
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
                     <div class="staff-field-group">
                         <label class="staff-field-label">Exam / Paper Name *</label>
-                        <input type="text" id="staff_paper_exam_name" class="staff-input-control" value="Term 2 Assessment Paper" placeholder="Exam Name" required>
+                        <input type="text" id="staff_paper_exam_name" class="staff-input-control" placeholder="e.g. Mid-Year Exam, Final Exam" required>
                     </div>
                     <div class="staff-field-group">
-                        <label class="staff-field-label">Academic Term</label>
-                        <input type="text" id="staff_paper_term" class="staff-input-control" value="Term 2 · 2026" placeholder="Term">
+                        <label class="staff-field-label">Academic Year *</label>
+                        <input type="text" id="staff_paper_term" class="staff-input-control" value="{{ now()->format('Y') }}" maxlength="9" placeholder="e.g. {{ now()->format('Y') }}" required>
                     </div>
                 </div>
 
@@ -622,7 +622,7 @@
                     <div style="display: flex; justify-content: space-between; align-items: center; background: #eff6ff; padding: 10px 14px; border-radius: 8px; border: 1px solid #bfdbfe; margin-top: 10px;">
                         <div>
                             <span style="font-size: 12px; font-weight: 700; color: #1e40af;">Calculated Average:</span>
-                            <strong id="staff_paper_avg_preview" style="font-size: 16px; color: #2563eb; margin-left: 6px;">87%</strong>
+                            <strong id="staff_paper_avg_preview" style="font-size: 16px; color: #2563eb; margin-left: 6px;">0%</strong>
                         </div>
                     </div>
                 </div>
@@ -708,12 +708,12 @@
 
                 <div class="staff-field-group">
                     <label class="staff-field-label">Next Scheduled Clinic Review</label>
-                    <input type="date" id="staff_med_clinic_date" class="staff-input-control" value="2026-11-20" data-open-picker>
+                    <input type="date" id="staff_med_clinic_date" class="staff-input-control" data-open-picker>
                 </div>
 
                 <div class="staff-field-group">
                     <label class="staff-field-label">Attending Doctor / Clinic</label>
-                    <input type="text" id="staff_med_doctor" class="staff-input-control" value="Dr. Angela Reyes (Klinik Kesihatan Titiwangsa)">
+                    <input type="text" id="staff_med_doctor" class="staff-input-control" placeholder="e.g. Attending doctor or clinic">
                 </div>
 
                 <div class="staff-field-group">
@@ -1167,24 +1167,14 @@
     }
 
     function resetStaffSubjectRows() {
-        var defaultSubjects = [
-            { name: 'Mathematics', score: 86 },
-            { name: 'Science', score: 88 },
-            { name: 'English Language', score: 92 },
-            { name: 'Bahasa Melayu', score: 85 }
-        ];
-
-        var html = '';
-        defaultSubjects.forEach(function(s) {
-            html += `
-                <div class="subject-score-row" style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; background: #f8fafc; padding: 6px 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
-                    <input type="text" class="staff-input-control staff-subj-name" value="${s.name}" placeholder="Subject">
-                    <input type="number" min="0" max="100" class="staff-input-control staff-subj-score" value="${s.score}" placeholder="Marks %" oninput="calculateStaffPaperTotals()">
-                    <input type="text" class="staff-input-control staff-subj-grade" value="${staffScoreToGrade(s.score)}" readonly style="text-align: center; font-weight: 700; background: #e2e8f0;">
-                    <button type="button" style="background: none; border: none; color: #ef4444; font-size: 16px; cursor: pointer;" onclick="$(this).closest('.subject-score-row').remove(); calculateStaffPaperTotals();">&times;</button>
-                </div>
-            `;
-        });
+        var html = `
+            <div class="subject-score-row" style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; background: #f8fafc; padding: 6px 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                <input type="text" class="staff-input-control staff-subj-name" value="" placeholder="Subject">
+                <input type="number" min="0" max="100" class="staff-input-control staff-subj-score" value="" placeholder="Marks %" oninput="calculateStaffPaperTotals()">
+                <input type="text" class="staff-input-control staff-subj-grade" value="—" readonly style="text-align: center; font-weight: 700; background: #e2e8f0;">
+                <button type="button" style="background: none; border: none; color: #ef4444; font-size: 16px; cursor: pointer;" onclick="$(this).closest('.subject-score-row').remove(); calculateStaffPaperTotals();">&times;</button>
+            </div>
+        `;
         $('#staff_subjects_container').html(html);
         calculateStaffPaperTotals();
     }
@@ -1192,9 +1182,9 @@
     function addStaffSubjectRow() {
         var html = `
             <div class="subject-score-row" style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; background: #f8fafc; padding: 6px 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
-                <input type="text" class="staff-input-control staff-subj-name" value="Creative Arts" placeholder="Subject">
-                <input type="number" min="0" max="100" class="staff-input-control staff-subj-score" value="90" placeholder="Marks %" oninput="calculateStaffPaperTotals()">
-                <input type="text" class="staff-input-control staff-subj-grade" value="A+" readonly style="text-align: center; font-weight: 700; background: #e2e8f0;">
+                <input type="text" class="staff-input-control staff-subj-name" value="" placeholder="Subject">
+                <input type="number" min="0" max="100" class="staff-input-control staff-subj-score" value="" placeholder="Marks %" oninput="calculateStaffPaperTotals()">
+                <input type="text" class="staff-input-control staff-subj-grade" value="—" readonly style="text-align: center; font-weight: 700; background: #e2e8f0;">
                 <button type="button" style="background: none; border: none; color: #ef4444; font-size: 16px; cursor: pointer;" onclick="$(this).closest('.subject-score-row').remove(); calculateStaffPaperTotals();">&times;</button>
             </div>
         `;
@@ -1212,7 +1202,7 @@
             count++;
         });
 
-        var avg = count > 0 ? Math.round(total / count) : 85;
+        var avg = count > 0 ? Math.round(total / count) : 0;
         $('#staff_paper_avg_preview').text(avg + '%');
     }
 
@@ -1299,8 +1289,8 @@
         $('#staff_med_allergies').val(med.allergies || 'None');
         $('#staff_med_prescriptions').val(med.medications || 'None');
         $('#staff_med_immunization').val(med.immunization || 'Up to Date');
-        $('#staff_med_clinic_date').val(med.nextClinicDate || '2026-11-20');
-        $('#staff_med_doctor').val(med.clinicDoctor || 'Dr. Angela Reyes');
+        $('#staff_med_clinic_date').val(med.nextClinicDate || '');
+        $('#staff_med_doctor').val(med.clinicDoctor && med.clinicDoctor !== 'Not recorded' ? med.clinicDoctor : '');
         $('#staff_med_notes').val(med.medicalNotes || '');
     }
 
@@ -1343,8 +1333,8 @@
         var gender = $('#staff_add_gender').val();
         var dob = $('#staff_add_dob').val();
         var dorm = $('#staff_add_dorm').val();
-        var school = $('#staff_add_school').val().trim() || 'Hope Junior Academy';
-        var grade = $('#staff_add_grade').val().trim() || 'Grade 3';
+        var school = $('#staff_add_school').val().trim();
+        var grade = $('#staff_add_grade').val().trim();
         var bloodType = $('#staff_add_blood').val();
         var condition = $('#staff_add_condition').val().trim() || 'Healthy';
         var allergies = $('#staff_add_allergies').val().trim() || 'None';

@@ -43,7 +43,15 @@
             "Child_Date_Of_Birth": "2017-07-15",
             "Child_Gender": "Male",
             "Orphanage_Id": 2,
-            "Child_Photo_Path": null
+            "Child_Photo_Path": "child-photos\/pqhKxMyof9uZGrpoxYXN2Um1KRsZipMpJ73zOJxw.jpg"
+        },
+        {
+            "Child_Id": 28,
+            "Child_Name": "anak cong",
+            "Child_Date_Of_Birth": "2017-06-15",
+            "Child_Gender": "Male",
+            "Orphanage_Id": 2,
+            "Child_Photo_Path": "child-photos\/d1GM1MPGccInxDUh9npnaykA7JiurhsA2cNbHl8A.jpg"
         }
     ],
     "education": [
@@ -53,6 +61,34 @@
             "Child_Attendance": 270,
             "Child_Id": 27,
             "Child_Result": "71.25"
+        },
+        {
+            "Education_Id": 4,
+            "Academic_Year": "2027",
+            "Child_Attendance": 365,
+            "Child_Id": 28,
+            "Child_Result": "87.75"
+        },
+        {
+            "Education_Id": 5,
+            "Academic_Year": "darjah 6",
+            "Child_Attendance": null,
+            "Child_Id": 27,
+            "Child_Result": "87.75"
+        },
+        {
+            "Education_Id": 6,
+            "Academic_Year": "darjah 2",
+            "Child_Attendance": null,
+            "Child_Id": 27,
+            "Child_Result": "87.75"
+        },
+        {
+            "Education_Id": 7,
+            "Academic_Year": "darjah 6",
+            "Child_Attendance": null,
+            "Child_Id": 27,
+            "Child_Result": "87.75"
         }
     ],
     "medical": [
@@ -83,6 +119,20 @@
             "Medical_Treatment": "Prescriptions: None | Allergies: peanut allergy | Blood: AB- | Immunization: Up to Date | Doctor: octo clinic | Notes: prepare penicilin",
             "Medical_Record_Date": "2026-12-22",
             "Child_Id": 27
+        },
+        {
+            "Medical_Id": 30,
+            "Medical_Diagnosis": "semput",
+            "Medical_Treatment": "Allergies: susu",
+            "Medical_Record_Date": "2026-12-31",
+            "Child_Id": 28
+        },
+        {
+            "Medical_Id": 31,
+            "Medical_Diagnosis": "semput",
+            "Medical_Treatment": "Prescriptions: None | Allergies: susu | Blood: O+ | Immunization: Incomplete | Doctor: Not recorded",
+            "Medical_Record_Date": "2027-01-01",
+            "Child_Id": 28
         }
     ],
     "appointment": [
@@ -97,6 +147,12 @@
             "Appointment_Date": "2026-11-20",
             "Appointment_Purpose": "octo clinic",
             "Child_Id": 27
+        },
+        {
+            "Appointment_Id": 5,
+            "Appointment_Date": "2026-11-20",
+            "Appointment_Purpose": "Not recorded",
+            "Child_Id": 28
         }
     ],
     "followup": [
@@ -116,6 +172,30 @@
             "Followup_Id": 6,
             "Followup_Date": "2026-12-22",
             "Followup_Remarks": "[ACADEMIC #3] School: sk tanjung rambutan | Exam: peperiksaan pertengahan tahun | ExamDate: 2026-12-22 | Remarks: need improvement on mathematic",
+            "Child_Id": 27
+        },
+        {
+            "Followup_Id": 7,
+            "Followup_Date": "2026-12-31",
+            "Followup_Remarks": "[ACADEMIC #4] School: sk pudu | Exam: Term 2 Assessment Paper | ExamDate: 2026-12-31",
+            "Child_Id": 28
+        },
+        {
+            "Followup_Id": 8,
+            "Followup_Date": "2026-12-31",
+            "Followup_Remarks": "[ACADEMIC #5] School: Hope Junior Academy | Exam: Term 2 Assessment Paper | ExamDate: 2026-12-31",
+            "Child_Id": 27
+        },
+        {
+            "Followup_Id": 9,
+            "Followup_Date": "2026-12-31",
+            "Followup_Remarks": "[ACADEMIC #6] School: Hope Junior Academy | Exam: Term 2 Assessment Paper | ExamDate: 2026-12-31",
+            "Child_Id": 27
+        },
+        {
+            "Followup_Id": 10,
+            "Followup_Date": "2026-12-31",
+            "Followup_Remarks": "[ACADEMIC #7] School: Hope Junior Academy | Exam: peperiksaan pertengahan tahun | ExamDate: 2026-12-31",
             "Child_Id": 27
         }
     ],
@@ -158,6 +238,102 @@
         },
         {
             "Education_Id": 3,
+            "Subject_Id": 12,
+            "Subject_Score": "85",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 4,
+            "Subject_Id": 9,
+            "Subject_Score": "86",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 4,
+            "Subject_Id": 10,
+            "Subject_Score": "88",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 4,
+            "Subject_Id": 11,
+            "Subject_Score": "92",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 4,
+            "Subject_Id": 12,
+            "Subject_Score": "85",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 5,
+            "Subject_Id": 9,
+            "Subject_Score": "86",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 5,
+            "Subject_Id": 10,
+            "Subject_Score": "88",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 5,
+            "Subject_Id": 11,
+            "Subject_Score": "92",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 5,
+            "Subject_Id": 12,
+            "Subject_Score": "85",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 6,
+            "Subject_Id": 9,
+            "Subject_Score": "86",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 6,
+            "Subject_Id": 10,
+            "Subject_Score": "88",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 6,
+            "Subject_Id": 11,
+            "Subject_Score": "92",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 6,
+            "Subject_Id": 12,
+            "Subject_Score": "85",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 7,
+            "Subject_Id": 9,
+            "Subject_Score": "86",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 7,
+            "Subject_Id": 10,
+            "Subject_Score": "88",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 7,
+            "Subject_Id": 11,
+            "Subject_Score": "92",
+            "Subject_Grade": "A"
+        },
+        {
+            "Education_Id": 7,
             "Subject_Id": 12,
             "Subject_Score": "85",
             "Subject_Grade": "A"

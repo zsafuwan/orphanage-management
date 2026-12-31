@@ -299,8 +299,11 @@
         });
         ['paper_term','staff_paper_term'].forEach(id => {
             const field=document.getElementById(id); if (!field) return;
-            field.value=String(new Date().getFullYear());field.maxLength=9;
-            const label=field.closest('.form-group,.staff-field-group')?.querySelector('label');if(label)label.textContent='Academic year *';
+            if (!field.value || /term\s*2/i.test(field.value)) {
+                field.value=String(new Date().getFullYear());
+            }
+            field.maxLength=9;
+            const label=field.closest('.form-group,.staff-field-group')?.querySelector('label');if(label)label.textContent='Academic Year *';
         });
         const noteButton=document.querySelector('#modal_add_clinical_note .btn-dossier');
         if(noteButton)noteButton.innerHTML='<i class="fas fa-save"></i> Save follow-up note';

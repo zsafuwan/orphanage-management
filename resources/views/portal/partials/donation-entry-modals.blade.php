@@ -27,7 +27,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Amount (RM) / Fair Value *</label>
-                    <input type="number" id="staff_don_amount" class="form-control" value="250.00" min="1" step="0.5" required>
+                    <input type="number" id="staff_don_amount" class="form-control" placeholder="Enter amount" min="1" step="0.5" required>
                 </div>
             </div>
 

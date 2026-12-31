@@ -12,7 +12,7 @@
             </div>
             <div class="form-row">
                 <div class="form-group"><label for="stock_item_qty" class="form-label">Current Stock Count *</label><input id="stock_item_qty" type="number" min="0" step="1" class="form-control" value="0" required></div>
-                <div class="form-group"><label for="stock_item_min" class="form-label">Low Stock Alert At *</label><input id="stock_item_min" type="number" min="0" step="1" class="form-control" value="5" required></div>
+                <div class="form-group"><label for="stock_item_min" class="form-label">Low Stock Alert At *</label><input id="stock_item_min" type="number" min="0" step="1" class="form-control" placeholder="e.g. 5" required></div>
             </div>
             <div class="form-row">
                 <div class="form-group"><label for="stock_item_batch" class="form-label">Batch Number</label><input id="stock_item_batch" type="text" class="form-control" maxlength="80" placeholder="Optional"></div>

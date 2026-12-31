@@ -210,11 +210,11 @@
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Quantity Received</label>
-                    <input type="number" id="receipt_qty_input" class="form-control" value="25" min="1" required>
+                    <input type="number" id="receipt_qty_input" class="form-control" placeholder="Enter quantity" min="1" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Supplier / Merchant</label>
-                    <input type="text" id="receipt_supplier_input" class="form-control" value="Evergreen Food Staples Ltd">
+                    <input type="text" id="receipt_supplier_input" class="form-control" placeholder="Enter supplier name">
                 </div>
             </div>
 
@@ -256,7 +256,7 @@
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Quantity to Issue</label>
-                    <input type="number" class="form-control" value="5" min="1" required>
+                    <input type="number" class="form-control" placeholder="Enter quantity" min="1" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Destination</label>
@@ -317,7 +317,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Lead Time (Days)</label>
-                    <input type="number" class="form-control" value="3">
+                    <input type="number" class="form-control" placeholder="Days">
                 </div>
             </div>
 

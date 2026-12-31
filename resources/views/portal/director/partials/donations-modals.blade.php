@@ -8,17 +8,17 @@
         <div class="director-modal-body">
             <div style="margin-bottom: 16px;">
                 <label style="font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;">Institutional Grantor</label>
-                <div id="grant_release_grantor" style="font-size: 16px; font-weight: 800; color: #0f172a;">Yayasan Hasanah</div>
+                <div id="grant_release_grantor" style="font-size: 16px; font-weight: 800; color: #0f172a;">—</div>
             </div>
 
             <div class="dossier-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 16px;">
                 <div class="dossier-box">
                     <div class="dossier-box-label">Approved Grant Total</div>
-                    <div class="dossier-box-value" id="grant_release_total" style="color: #4f46e5;">RM 50,000.00</div>
+                    <div class="dossier-box-value" id="grant_release_total" style="color: #4f46e5;">RM 0.00</div>
                 </div>
                 <div class="dossier-box">
                     <div class="dossier-box-label">Next Tranche Allocation</div>
-                    <div class="dossier-box-value" id="grant_release_tranche" style="color: #059669;">RM 12,500.00</div>
+                    <div class="dossier-box-value" id="grant_release_tranche" style="color: #059669;">RM 0.00</div>
                 </div>
             </div>
 

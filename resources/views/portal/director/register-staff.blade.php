@@ -143,11 +143,11 @@
                 <div class="form-group-grid">
                     <div class="dir-input-group">
                         <label for="staff_id_input">Assigned Staff Access ID</label>
-                        <input type="text" id="staff_id_input" class="dir-input" value="HH-CARE-01" style="font-family: monospace; font-weight: 700; background: #f8fafc;" readonly>
+                        <input type="text" id="staff_id_input" class="dir-input" placeholder="Auto-generated" style="font-family: monospace; font-weight: 700; background: #f8fafc;" readonly>
                     </div>
                     <div class="dir-input-group">
                         <label for="staff_password_input">Initial Temporary Access Password *</label>
-                        <input type="text" id="staff_password_input" class="dir-input" value="Caregiver@2026" style="font-family: monospace;" required>
+                        <input type="text" id="staff_password_input" class="dir-input" placeholder="Enter temporary password" style="font-family: monospace;" required>
                     </div>
                 </div>
 

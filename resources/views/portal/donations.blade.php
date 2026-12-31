@@ -464,7 +464,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Amount (RM) or Value</label>
-                    <input type="number" id="don_amount_input" class="form-control" value="500" min="1" required>
+                    <input type="number" id="don_amount_input" class="form-control" placeholder="Enter amount" min="1" required>
                 </div>
             </div>
 

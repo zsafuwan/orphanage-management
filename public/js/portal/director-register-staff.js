@@ -71,11 +71,11 @@ function submitStaffRegistration(e) {
     const role = (document.getElementById('staff_role_select')?.value || '').trim();
     const shiftSelect = document.getElementById('staff_shift_select');
     const shift = shiftSelect.value ? shiftSelect.options[shiftSelect.selectedIndex].text : '';
-    const staffId = document.getElementById('staff_id_input').value.trim() || 'HH-CARE-09';
-    const password = document.getElementById('staff_password_input').value.trim() || 'Caregiver@2026';
+    const staffId = document.getElementById('staff_id_input').value.trim();
+    const password = document.getElementById('staff_password_input').value.trim();
     const authCheck = document.getElementById('director_authorizer_check');
 
-    if (!name || !email || !phone || !role || !shift) {
+    if (!name || !email || !phone || !role || !shift || !password) {
         alert('Please complete all required staff details.');
         return;
     }

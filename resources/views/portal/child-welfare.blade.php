@@ -196,7 +196,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Date of Birth</label>
-                    <input type="date" id="reg_child_dob" class="form-control" value="2017-06-15" max="{{ now()->format('Y-m-d') }}" required>
+                    <input type="date" id="reg_child_dob" class="form-control" max="{{ now()->format('Y-m-d') }}" required>
                 </div>
             </div>
 
@@ -251,17 +251,17 @@
 
             <div class="form-group">
                 <label class="form-label" for="paper_school_name">School Name</label>
-                <input type="text" id="paper_school_name" class="form-control" placeholder="e.g. Hope Junior Academy" value="Hope Junior Academy">
+                <input type="text" id="paper_school_name" class="form-control" placeholder="e.g. SK Taman Melawati">
             </div>
 
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Exam / Paper Name *</label>
-                    <input type="text" id="paper_exam_name" class="form-control" placeholder="e.g. Mid-Year Examination Paper" value="Term 2 Assessment Paper" required>
+                    <input type="text" id="paper_exam_name" class="form-control" placeholder="e.g. Mid-Year Exam, Final Exam" required>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Academic Term / Semester</label>
-                    <input type="text" id="paper_term" class="form-control" placeholder="e.g. Term 2 · 2026" value="Term 2 · 2026" required>
+                    <label class="form-label">Academic Year *</label>
+                    <input type="text" id="paper_term" class="form-control" placeholder="e.g. {{ now()->format('Y') }}" value="{{ now()->format('Y') }}" maxlength="9" required>
                 </div>
             </div>
 
@@ -294,8 +294,8 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; background: #e0f2fe; padding: 10px 14px; border-radius: 8px; border: 1px solid #bae6fd; margin-top: 10px;">
                     <div>
                         <span style="font-size: 12px; font-weight: 700; color: #0369a1;">Calculated Average Score:</span>
-                        <strong id="paper_avg_score_preview" style="font-size: 16px; color: #0284c7; margin-left: 6px;">88%</strong>
-                        <input type="hidden" id="paper_avg_score_hidden" value="88">
+                        <strong id="paper_avg_score_preview" style="font-size: 16px; color: #0284c7; margin-left: 6px;">0%</strong>
+                        <input type="hidden" id="paper_avg_score_hidden" value="0">
                     </div>
                 </div>
             </div>
@@ -376,12 +376,12 @@
 
             <div class="form-group">
                 <label class="form-label">Next Clinic Visit</label>
-                <input type="date" id="med_next_clinic_date" class="form-control" value="2026-11-20" data-open-picker>
+                <input type="date" id="med_next_clinic_date" class="form-control" data-open-picker>
             </div>
 
             <div class="form-group">
                 <label class="form-label">Doctor / Clinic</label>
-                <input type="text" id="med_doctor_input" class="form-control" placeholder="e.g. Dr. Angela Reyes (Klinik Kesihatan Titiwangsa)" value="Dr. Angela Reyes">
+                <input type="text" id="med_doctor_input" class="form-control" placeholder="e.g. Attending doctor or clinic">
             </div>
 
             <div class="form-group">
@@ -428,7 +428,7 @@
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Appointment Date</label>
-                    <input type="date" class="form-control" value="2026-11-15">
+                    <input type="date" class="form-control">
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="health_appointment_clinic">Clinic</label>

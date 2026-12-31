@@ -29,292 +29,7 @@
         return src;
     }
 
-    // Initial Seed Data with Complete Medical and Academic Records
-    const DEFAULT_CHILDREN = [
-        {
-            id: 'CH-2024-001',
-            name: 'Maya Angelika Cruz',
-            preferredName: 'Maya',
-            gender: 'Female',
-            dob: '2015-05-14',
-            age: 11,
-            dorm: 'St. Clare Cottage',
-            room: 'Room 2B',
-            school: 'St. Jude Elementary',
-            schoolId: 'STJ-5044',
-            grade: 'Grade 5',
-            status: 'Active Ward',
-            avatar: makeMonogramAvatar('Maya Angelika Cruz'),
-            admissionDate: '2022-03-15',
-            basicMedical: {
-                bloodType: 'O+',
-                condition: 'Mild Pediatric Asthma & Seasonal Allergies',
-                allergies: 'Penicillin, Peanuts (Mild)',
-                medications: 'Multivitamin syrup once daily',
-                immunization: 'Up to Date',
-                nextClinicDate: '2026-10-25',
-                nextClinicSpecialty: 'Pediatric Dental Screening & Extraction',
-                clinicDoctor: 'Dr. Angela Reyes',
-                clinicLocation: 'Klinik Kesihatan Titiwangsa',
-                medicalNotes: 'Maya is thriving emotionally. Shows high artistic aptitude. Has mild sensitivity to peanuts; inhaler on standby.'
-            },
-            academic: {
-                attendance: 96,
-                gpa: 3.85,
-                academicStanding: 'Distinction',
-                paperResults: [
-                    {
-                        examName: 'Mid-Year Final Paper Examination',
-                        term: 'Term 1 · 2026',
-                        date: '2026-06-20',
-                        subjects: [
-                            { name: 'Mathematics', score: 92, grade: 'A' },
-                            { name: 'Science', score: 94, grade: 'A' },
-                            { name: 'English Language', score: 96, grade: 'A+' },
-                            { name: 'Visual Arts', score: 98, grade: 'A+' }
-                        ],
-                        overallScore: 95,
-                        gpa: 3.85,
-                        status: 'Distinction',
-                        remarks: 'Outstanding performance across STEM and creative arts papers. Top 3 in regional science exhibition.'
-                    }
-                ]
-            },
-            timeline: [
-                {
-                    date: '2022-03-15',
-                    title: 'Orphanage Admission & Guardian Intake',
-                    category: 'intake',
-                    detail: 'Official admission into St. Clare Cottage under guardianship court order #SW-2022/88.'
-                },
-                {
-                    date: '2023-01-10',
-                    title: 'St. Jude Elementary Enrollment - Grade 2',
-                    category: 'academic',
-                    detail: 'Enrolled under HopeHaven Education Scholarship fund. Assigned mentor Sister Teresa.'
-                },
-                {
-                    date: '2025-05-18',
-                    title: 'Optometry Screening & Eyeglass Prescription',
-                    category: 'medical',
-                    detail: 'Completed routine pediatric vision review. Prescribed reading lenses (-1.25 D).'
-                },
-                {
-                    date: '2026-06-20',
-                    title: 'Midterm Distinction Honors (GPA 3.85)',
-                    category: 'academic',
-                    detail: 'Awarded Grade 5 Distinction standing. Scored 95% overall average across all papers.'
-                }
-            ]
-        },
-        {
-            id: 'CH-2023-019',
-            name: 'Samuel Christian O’Connor',
-            preferredName: 'Sammy',
-            gender: 'Male',
-            dob: '2017-08-22',
-            age: 9,
-            dorm: 'St. Francis Boys Hall',
-            room: 'Room 1A',
-            school: 'Hope Junior Academy',
-            schoolId: 'HJA-3012',
-            grade: 'Grade 3',
-            status: 'Active Ward',
-            avatar: makeMonogramAvatar('Lucas Ethan Tan'),
-            admissionDate: '2023-02-10',
-            basicMedical: {
-                bloodType: 'A+',
-                condition: 'Exercise-Induced Bronchial Asthma',
-                allergies: 'Dust mites, Shellfish',
-                medications: 'Salbutamol 100mcg inhaler before physical sports',
-                immunization: 'Up to Date',
-                nextClinicDate: '2026-11-14',
-                nextClinicSpecialty: 'Asthma Pulmonary Function Review',
-                clinicDoctor: 'Dr. Angela Reyes',
-                clinicLocation: 'Klinik Kesihatan Titiwangsa',
-                medicalNotes: 'Energetic and passionate about soccer. Dorm staff briefed to monitor breathing during cold weather sports.'
-            },
-            academic: {
-                attendance: 91,
-                gpa: 3.40,
-                academicStanding: 'Good',
-                paperResults: [
-                    {
-                        examName: 'First Term Assessment Paper',
-                        term: 'Term 1 · 2026',
-                        date: '2026-05-12',
-                        subjects: [
-                            { name: 'Mathematics', score: 86, grade: 'B+' },
-                            { name: 'Reading & Phonics', score: 88, grade: 'B+' },
-                            { name: 'Physical Education', score: 99, grade: 'A+' }
-                        ],
-                        overallScore: 91,
-                        gpa: 3.40,
-                        status: 'Good',
-                        remarks: 'Solid grasp of fundamental arithmetic. Reading fluency improving week-on-week.'
-                    }
-                ]
-            },
-            timeline: [
-                {
-                    date: '2023-02-10',
-                    title: 'Orphanage Residential Admission',
-                    category: 'intake',
-                    detail: 'Placed in St. Francis Boys Hall. General pediatric health baselines recorded.'
-                },
-                {
-                    date: '2024-03-05',
-                    title: 'Clinical Asthma Care Protocol Established',
-                    category: 'medical',
-                    detail: 'Assessed at general hospital. Inhaler spacer kit issued and kept in dispensary.'
-                },
-                {
-                    date: '2026-05-12',
-                    title: 'Term 1 Assessment Completed (GPA 3.40)',
-                    category: 'academic',
-                    detail: 'Passed all Grade 3 papers with strong PE performance and consistent reading progress.'
-                }
-            ]
-        },
-        {
-            id: 'CH-2022-008',
-            name: 'Elijah Liam Ramos',
-            preferredName: 'Eli',
-            gender: 'Male',
-            dob: '2011-03-05',
-            age: 15,
-            dorm: 'St. Francis Boys Hall',
-            room: 'Room 3C',
-            school: 'Hope Memorial High School',
-            schoolId: 'HMH-9082',
-            grade: 'Grade 9',
-            status: 'Active Ward',
-            avatar: makeMonogramAvatar('Elijah Nathan Gomez'),
-            admissionDate: '2022-01-14',
-            basicMedical: {
-                bloodType: 'B+',
-                condition: 'Mild Myopia (Corrective Glasses)',
-                allergies: 'None known',
-                medications: 'None currently prescribed',
-                immunization: 'Up to Date',
-                nextClinicDate: '2026-10-30',
-                nextClinicSpecialty: 'Adolescent Wellness & Optometry Review',
-                clinicDoctor: 'Dr. Kelvin Tan',
-                clinicLocation: 'Orphanage Clinic',
-                medicalNotes: 'Fit and active. Requires reminder to keep corrective lenses on during computer classes.'
-            },
-            academic: {
-                attendance: 88,
-                gpa: 3.10,
-                academicStanding: 'Needs Math Support',
-                paperResults: [
-                    {
-                        examName: 'Mid-Year Comprehensive Paper',
-                        term: 'Term 1 · 2026',
-                        date: '2026-06-18',
-                        subjects: [
-                            { name: 'Algebra I', score: 76, grade: 'C+' },
-                            { name: 'General Biology', score: 83, grade: 'B' },
-                            { name: 'Computer Studies', score: 93, grade: 'A' }
-                        ],
-                        overallScore: 84,
-                        gpa: 3.10,
-                        status: 'Needs Math Support',
-                        remarks: 'Excels in computer lab work. Assigned 2x weekly math tutoring with volunteer David.'
-                    }
-                ]
-            },
-            timeline: [
-                {
-                    date: '2022-01-14',
-                    title: 'Adolescent Care Intake & Dorm Placement',
-                    category: 'intake',
-                    detail: 'Transferred to HopeHaven. Assigned to St. Francis Senior Hall.'
-                },
-                {
-                    date: '2024-08-20',
-                    title: 'Secondary School Placement & Vocational Orientation',
-                    category: 'academic',
-                    detail: 'Commenced secondary education at Hope Memorial High School with focus on IT.'
-                },
-                {
-                    date: '2026-06-18',
-                    title: 'Mid-Year Paper Results Logged',
-                    category: 'academic',
-                    detail: 'Algebra score logged at 76%. Academic support plan initiated.'
-                }
-            ]
-        },
-        {
-            id: 'CH-2025-032',
-            name: 'Hannah Grace Morales',
-            preferredName: 'Hannah',
-            gender: 'Female',
-            dob: '2019-11-19',
-            age: 7,
-            dorm: 'St. Clare Cottage',
-            room: 'Room 1B',
-            school: 'Hope Junior Academy',
-            schoolId: 'HJA-1005',
-            grade: 'Grade 1',
-            status: 'Active Ward',
-            avatar: makeMonogramAvatar('Chloe Mei Lin'),
-            admissionDate: '2025-04-10',
-            basicMedical: {
-                bloodType: 'O+',
-                condition: 'Healthy / Mild Articulation Delay (Speech Therapy)',
-                allergies: 'Lactose Intolerance (Soy/Oat Milk Provided)',
-                medications: 'Pediatric chewable calcium supplement',
-                immunization: 'Up to Date',
-                nextClinicDate: '2026-11-05',
-                nextClinicSpecialty: 'Speech & Articulation Review',
-                clinicDoctor: 'Dr. Siti Nurhaliza',
-                clinicLocation: 'Klinik Kanak-Kanak Seri Petaling',
-                medicalNotes: 'Speech clarity significantly improved. Needs dairy-free alternatives for breakfast.'
-            },
-            academic: {
-                attendance: 98,
-                gpa: 3.90,
-                academicStanding: 'Distinction',
-                paperResults: [
-                    {
-                        examName: 'Grade 1 Foundation Paper',
-                        term: 'Term 1 · 2026',
-                        date: '2026-06-10',
-                        subjects: [
-                            { name: 'Literacy & Phonics', score: 95, grade: 'A+' },
-                            { name: 'Early Numeracy', score: 94, grade: 'A' },
-                            { name: 'Creative Arts', score: 99, grade: 'A+' }
-                        ],
-                        overallScore: 96,
-                        gpa: 3.90,
-                        status: 'Distinction',
-                        remarks: 'Remarkable memory and phonics progress. Warm and cheerful classroom demeanor.'
-                    }
-                ]
-            },
-            timeline: [
-                {
-                    date: '2025-04-10',
-                    title: 'Intake Admission to St. Clare Junior Dorm',
-                    category: 'intake',
-                    detail: 'Young ward admitted with comprehensive initial pediatric screening completed.'
-                },
-                {
-                    date: '2025-09-12',
-                    title: 'Speech Articulation Therapy Commenced',
-                    category: 'medical',
-                    detail: 'Bi-weekly sessions scheduled with speech therapist Dr. Siti.'
-                },
-                {
-                    date: '2026-06-10',
-                    title: 'Grade 1 Foundation Paper Distinction',
-                    category: 'academic',
-                    detail: 'Achieved 96% overall average score. Awarded Star Reader certificate.'
-                }
-            ]
-        }
-    ];
+    const DEFAULT_CHILDREN = [];
 
     // Data Store API
     window.HopeHavenChildStore = {
@@ -363,27 +78,27 @@
                 name: childData.name || 'New Child Ward',
                 preferredName: childData.preferredName || (childData.name ? childData.name.split(' ')[0] : 'Ward'),
                 gender: childData.gender || 'Female',
-                dob: childData.dob || '2017-01-01',
+                dob: childData.dob || '',
                 age: childData.age || this.calculateAge(childData.dob),
-                dorm: childData.dorm || 'St. Clare Cottage',
-                room: childData.room || 'Room 1A',
-                school: childData.school || 'Hope Junior Academy',
+                dorm: childData.dorm || '',
+                room: childData.room || '',
+                school: childData.school || '',
                 schoolId: childData.schoolId || `SCH-${Math.floor(1000 + Math.random() * 9000)}`,
-                grade: childData.grade || 'Grade 3',
+                grade: childData.grade || '',
                 status: 'Active Ward',
                 avatar: childData.avatar || this.getDefaultAvatar(childData.gender),
                 admissionDate: childData.admissionDate || new Date().toISOString().split('T')[0],
                 basicMedical: {
                     bloodType: childData.bloodType || 'O+',
-                    condition: childData.condition || 'Healthy / No Chronic Condition',
+                    condition: childData.condition || 'Healthy',
                     allergies: childData.allergies || 'None recorded',
                     medications: childData.medications || 'None currently prescribed',
                     immunization: childData.immunization || 'Up to Date',
-                    nextClinicDate: childData.nextClinicDate || '2026-12-01',
-                    nextClinicSpecialty: childData.nextClinicSpecialty || 'General Pediatric Wellness Review',
-                    clinicDoctor: childData.clinicDoctor || 'Dr. Angela Reyes',
-                    clinicLocation: childData.clinicLocation || 'Orphanage Clinic',
-                    medicalNotes: childData.medicalNotes || 'Initial medical baseline recorded upon admission.'
+                    nextClinicDate: childData.nextClinicDate || '',
+                    nextClinicSpecialty: childData.nextClinicSpecialty || '',
+                    clinicDoctor: childData.clinicDoctor || '',
+                    clinicLocation: childData.clinicLocation || '',
+                    medicalNotes: childData.medicalNotes || ''
                 },
                 academic: {
                     attendance: childData.attendance || 95,
@@ -467,7 +182,7 @@
                 immunization: medData.immunization || child.basicMedical.immunization || 'Up to Date',
                 nextClinicDate: medData.nextClinicDate ?? child.basicMedical.nextClinicDate,
                 nextClinicSpecialty: medData.nextClinicSpecialty || child.basicMedical.nextClinicSpecialty || 'General Checkup',
-                clinicDoctor: medData.clinicDoctor || child.basicMedical.clinicDoctor || 'Dr. Angela Reyes',
+                clinicDoctor: medData.clinicDoctor || child.basicMedical.clinicDoctor || '',
                 clinicLocation: medData.clinicLocation || child.basicMedical.clinicLocation || 'Orphanage Clinic',
                 medicalNotes: medData.medicalNotes ?? child.basicMedical.medicalNotes ?? ''
             };
@@ -936,8 +651,8 @@
             $('#med_allergies_input').val(med.allergies || 'None');
             $('#med_prescriptions_input').val(med.medications || 'None');
             $('#med_immunization_select').val(med.immunization || 'Up to Date');
-            $('#med_next_clinic_date').val(med.nextClinicDate || '2026-11-15');
-            $('#med_doctor_input').val(med.clinicDoctor || 'Dr. Angela Reyes');
+            $('#med_next_clinic_date').val(med.nextClinicDate || '');
+            $('#med_doctor_input').val(med.clinicDoctor && med.clinicDoctor !== 'Not recorded' ? med.clinicDoctor : '');
             $('#med_notes_input').val(med.medicalNotes || '');
         },
 
@@ -1037,24 +752,14 @@
         },
 
         resetSubjectRows: function() {
-            const defaultSubjects = [
-                { name: 'Mathematics', score: 85 },
-                { name: 'Science', score: 88 },
-                { name: 'English Language', score: 90 },
-                { name: 'Bahasa Melayu', score: 86 }
-            ];
-
-            let html = '';
-            defaultSubjects.forEach(s => {
-                html += `
-                    <div class="subject-score-row">
-                        <input type="text" class="form-control subject-name-input" value="${this.escape(s.name)}" placeholder="Subject Name">
-                        <input type="number" class="form-control subject-score-input" value="${s.score}" min="0" max="100" placeholder="Marks %">
-                        <input type="text" class="form-control subject-grade-preview" value="${this.scoreToGrade(s.score)}" readonly style="background: #f1f5f9; text-align: center; font-weight: 700;">
-                        <button type="button" class="subject-remove-btn" onclick="$(this).closest('.subject-score-row').remove(); ChildWelfareUI.calculatePaperResultAverages();" title="Remove Subject">&times;</button>
-                    </div>
-                `;
-            });
+            const html = `
+                <div class="subject-score-row">
+                    <input type="text" class="form-control subject-name-input" value="" placeholder="Subject Name">
+                    <input type="number" class="form-control subject-score-input" value="" min="0" max="100" placeholder="Marks %">
+                    <input type="text" class="form-control subject-grade-preview" value="—" readonly style="background: #f1f5f9; text-align: center; font-weight: 700;">
+                    <button type="button" class="subject-remove-btn" onclick="$(this).closest('.subject-score-row').remove(); ChildWelfareUI.calculatePaperResultAverages();" title="Remove Subject">&times;</button>
+                </div>
+            `;
 
             $('#subjects_container').html(html);
             this.calculatePaperResultAverages();
@@ -1063,9 +768,9 @@
         addSubjectRow: function() {
             const html = `
                 <div class="subject-score-row">
-                    <input type="text" class="form-control subject-name-input" value="Creative Arts" placeholder="Subject Name">
-                    <input type="number" class="form-control subject-score-input" value="90" min="0" max="100" placeholder="Marks %">
-                    <input type="text" class="form-control subject-grade-preview" value="A+" readonly style="background: #f1f5f9; text-align: center; font-weight: 700;">
+                    <input type="text" class="form-control subject-name-input" value="" placeholder="Subject Name">
+                    <input type="number" class="form-control subject-score-input" value="" min="0" max="100" placeholder="Marks %">
+                    <input type="text" class="form-control subject-grade-preview" value="—" readonly style="background: #f1f5f9; text-align: center; font-weight: 700;">
                     <button type="button" class="subject-remove-btn" onclick="$(this).closest('.subject-score-row').remove(); ChildWelfareUI.calculatePaperResultAverages();" title="Remove Subject">&times;</button>
                 </div>
             `;
@@ -1132,8 +837,8 @@
         const gender = $('#reg_child_gender').val();
         const dob = $('#reg_child_dob').val();
         const dorm = $('#reg_child_dorm').val();
-        const school = $('#reg_child_school').val().trim() || 'Hope Junior Academy';
-        const grade = $('#reg_child_grade').val().trim() || 'Grade 3';
+        const school = $('#reg_child_school').val().trim();
+        const grade = $('#reg_child_grade').val().trim();
         const bloodType = $('#reg_child_blood').val();
         const condition = $('#reg_child_condition').val().trim() || 'Healthy / No Chronic Condition';
         const allergies = $('#reg_child_allergies').val().trim() || 'None recorded';
@@ -1174,8 +879,8 @@
         const child = window.HopeHavenChildStore.getById(childId);
         if (!child) return;
 
-        const examName = $('#paper_exam_name').val().trim() || 'Term Paper Examination';
-        const term = $('#paper_term').val().trim() || 'Term 2 · 2026';
+        const examName = $('#paper_exam_name').val().trim() || 'Academic Exam';
+        const term = $('#paper_term').val().trim() || String(new Date().getFullYear());
         const examDate = $('#paper_exam_date').val() || new Date().toISOString().split('T')[0];
         const status = 'Recorded';
         const remarks = $('#paper_remarks_input').val().trim();

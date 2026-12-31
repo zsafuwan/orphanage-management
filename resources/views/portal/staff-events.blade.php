@@ -176,7 +176,7 @@
 
                 <div class="form-group">
                     <label class="form-label" for="event_capacity_input">Participant Capacity *</label>
-                    <input type="number" id="event_capacity_input" class="form-control" value="30" min="1" max="500" required>
+                    <input type="number" id="event_capacity_input" class="form-control" placeholder="Enter capacity" min="1" max="500" required>
                 </div>
             </div>
 
