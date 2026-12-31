@@ -171,16 +171,33 @@ class CareRecordController extends Controller
             throw $error;
         }
 
+        if ($path) {
+            $photos->syncToDatabase((int) $id, $path);
+        }
+
         return response()->json(['record' => DB::table('Child')->where('Child_Id', $id)->first()]);
     }
 
-    public function photo(string $child)
+    public function photo(string $child, ChildPhotos $photos)
     {
         $row = DB::table('Child')->where('Child_Id', $child)->first();
         abort_unless($row && $row->Child_Photo_Path && preg_match('~^child-photos/[a-zA-Z0-9]+\.(jpg|jpeg|png|webp)$~', $row->Child_Photo_Path), 404);
-        abort_unless(Storage::disk('local')->exists($row->Child_Photo_Path), 404);
 
-        return Storage::disk('local')->response($row->Child_Photo_Path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+        if (Storage::disk('local')->exists($row->Child_Photo_Path)) {
+            return Storage::disk('local')->response($row->Child_Photo_Path, null, [
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
+        $remote = $photos->fetchFromDatabase((int) $child, (string) $row->Child_Photo_Path);
+        abort_unless($remote !== null, 404);
+
+        return response($remote['bytes'], 200, [
+            'Content-Type' => $remote['mime'],
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function updatePhoto(Request $request, string $child, ChildPhotos $photos)
@@ -200,6 +217,7 @@ class CareRecordController extends Controller
             $photos->discard($path);
             throw $error;
         }
+        $photos->syncToDatabase((int) $child, $path);
         $photos->discard($old);
 
         return response()->json(['saved' => true]);
@@ -230,6 +248,7 @@ class CareRecordController extends Controller
             return $row->Child_Photo_Path;
         });
 
+        $photos->deleteFromDatabase($childId);
         $photos->discard($oldPhoto);
 
         return response()->json(['deleted' => true, 'Child_Id' => $childId]);
